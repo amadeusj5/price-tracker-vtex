@@ -74,7 +74,7 @@ Mensajes:
 ## 6. Diseño
 
 - **Móvil primero** (360–430 px de ancho); en escritorio, una columna centrada de hasta 720 px.
-- Estructura: título "¿Es buena oferta?", subtítulo "Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio", campo de texto con botón **Pegar** (`navigator.clipboard.readText()` si está disponible), botón **Ver historial**, y debajo el widget.
+- Estructura: título "¿Cuánto costaba antes?", subtítulo "Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio", campo de texto con botón **Pegar** (`navigator.clipboard.readText()` si está disponible), botón **Ver historial**, y debajo el widget.
 - Debajo del widget: nombre del producto, tienda y un enlace "Abrir en la tienda" (`product.url`, con `rel="noopener"`).
 - Pie: "Proyecto personal · Datos públicos de las tiendas · Solo precios públicos" y un enlace al repo.
 - Campo de texto con `inputmode="url"`, `autocomplete="off"` y `enterkeyhint="go"`.
@@ -123,8 +123,8 @@ API_BASE_URL=https://<worker>.workers.dev npm run build -w landing   # build de 
 - `landing/dist/_headers` (Cloudflare Pages) fija una CSP que solo permite `'self'` y el origen de `API_BASE_URL`, además de `Referrer-Policy: no-referrer`.
 
 ### Decisiones
-- **Título:** se usa "¿Cuánto costaba antes?" en lugar de "¿Es buena oferta?" (§6), porque la palabra "oferta" está prohibida en la interfaz (00 §2 y §11).
-- Los errores (§4) los muestra la landing con sus propios mensajes y su botón "Reintentar"; el widget solo se monta en `loading` y `ready`. Así no dependemos del evento `ptni:retry` del widget.
+- **Título:** "¿Cuánto costaba antes?" (§6). El original usaba una palabra prohibida en la interfaz (00 §2 y §11); §6 ya está corregido.
+- Los errores (§4) los muestra la landing con sus propios mensajes y su botón "Reintentar"; el widget solo se monta en `loading` y `ready`, así que la landing no usa `onRetry`.
 - La URL pegada se normaliza a `https://host/ruta/p[?skuId=N]` (sin `utm_*` ni fragmento) antes de llamar al Worker y al escribirla en `?url=`.
 - `product.url` de la API solo se usa como enlace si pasa la misma validación que la entrada del usuario.
 
@@ -146,4 +146,3 @@ Pruebas en emulación con Playwright 1.57: Chromium como "Pixel 7" (Chrome Andro
 1. Crear el proyecto de Cloudflare Pages (Direct Upload) y guardar su nombre en la variable de repo `CLOUDFLARE_PAGES_PROJECT`.
 2. Guardar la URL del Worker en la variable de repo `API_BASE_URL`.
 3. Secrets `CLOUDFLARE_API_TOKEN` (con permiso de Pages) y `CLOUDFLARE_ACCOUNT_ID`. El workflow falla con un mensaje claro si falta alguno.
-4. Al integrar en `main`: regenerar y commitear `package-lock.json` (`npm install`), porque `deploy-landing.yml` usa `npm ci`.
