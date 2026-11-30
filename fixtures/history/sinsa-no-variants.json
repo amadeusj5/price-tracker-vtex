@@ -17,7 +17,10 @@
     { "t": "2026-11-05T12:00:00Z", "price": 540.00, "list_price": 540.00, "available": true },
     { "t": "2026-11-27T06:00:00Z", "price": 522.57, "list_price": 522.57, "available": true }
   ],
-  "gaps": [],
+  "gaps": [
+    { "from": "2026-10-12T00:00:00Z", "to": "2026-10-14T06:00:00Z" },
+    { "from": "2026-11-19T18:00:00Z", "to": "2026-11-21T12:00:00Z" }
+  ],
   "stats": {
     "history_days": 121,
     "median_price_90d": 540.00,

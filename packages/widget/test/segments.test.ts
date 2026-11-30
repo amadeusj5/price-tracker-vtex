@@ -17,7 +17,7 @@ describe('buildSegments', () => {
     const gapSegments = segments.filter((segment) => segment.gap);
     expect(gapSegments.map(({ from, to }) => [new Date(from).toISOString(), new Date(to).toISOString()])).toEqual([
       ['2026-10-12T00:00:00.000Z', '2026-10-14T06:00:00.000Z'],
-      ['2026-11-20T00:00:00.000Z', '2026-11-21T12:00:00.000Z'],
+      ['2026-11-19T18:00:00.000Z', '2026-11-21T12:00:00.000Z'],
     ]);
     expect(gapSegments.every((segment) => segment.price === null && segment.listPrice === null)).toBe(true);
   });
