@@ -182,14 +182,14 @@ def weighted_median(ranked_cte: str) -> str:
 
 
 def clamped_ratio(current: str, reference: str) -> str:
-    """(current - reference) / reference as NUMERIC(6,4).
+    """(current - reference) / reference as NUMERIC(8,4).
 
-    Clamped to ±99.9999 so one absurd price cannot overflow the column and abort the whole
+    Clamped to ±9999.9999 so one absurd price cannot overflow the column and abort the whole
     statement. The CASE matters: greatest()/least() skip NULLs, so they alone would turn a
-    missing reference into -99.9999.
+    missing reference into -9999.9999.
     """
     ratio = f"round(({current} - {reference}) / {reference}, 4)"
-    return f"CASE WHEN {ratio} IS NULL THEN NULL ELSE least(greatest({ratio}, -99.9999), 99.9999) END"
+    return f"CASE WHEN {ratio} IS NULL THEN NULL ELSE least(greatest({ratio}, -9999.9999), 9999.9999) END"
 
 
 STATS_SQL = STATS_SQL_TEMPLATE.format(

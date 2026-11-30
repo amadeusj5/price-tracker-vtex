@@ -151,10 +151,10 @@ def test_min_price_90d_includes_the_price_still_in_effect(conn):
 
 
 def test_extreme_ratios_are_clamped_instead_of_failing(conn):
-    sku = Scenario(conn, "case_clamp").runs(range(120, -1, -1)).event(120, "1.00").event(0, "500.00")
+    sku = Scenario(conn, "case_clamp").runs(range(120, -1, -1)).event(120, "1.00").event(0, "20000.00")
     analyze(conn)
 
-    assert sku.stats()["pct_vs_median_90d"] == Decimal("99.9999")
+    assert sku.stats()["pct_vs_median_90d"] == Decimal("9999.9999")
 
 
 def test_every_active_sku_gets_a_row_and_reruns_update_it(conn):

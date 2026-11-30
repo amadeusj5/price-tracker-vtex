@@ -75,12 +75,12 @@ CREATE TABLE price_stats (
   computed_at            TIMESTAMPTZ NOT NULL,
   history_days           INT NOT NULL,
   median_price_90d       NUMERIC(12,2),        -- precio habitual (ver doc 01 §6); NULL si no hay datos
-  pct_vs_median_90d      NUMERIC(6,4),         -- (actual - mediana) / mediana; 0.18 = +18 %
+  pct_vs_median_90d      NUMERIC(8,4),         -- (actual - mediana) / mediana; 0.18 = +18 %
   min_price_all          NUMERIC(12,2),
   max_price_all          NUMERIC(12,2),
   min_price_90d          NUMERIC(12,2),
-  pct_vs_min_all         NUMERIC(6,4),         -- (actual - mínimo histórico) / mínimo
-  list_price_change_30d  NUMERIC(6,4)          -- cambio del precio "antes": máx. últimos 30 d vs. mediana previa
+  pct_vs_min_all         NUMERIC(8,4),         -- (actual - mínimo histórico) / mínimo
+  list_price_change_30d  NUMERIC(8,4)          -- cambio del precio "antes": máx. últimos 30 d vs. mediana previa
 );
 
 -- Seed from config/stores.yaml. The collector also upserts its store row on every run,

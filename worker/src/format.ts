@@ -6,7 +6,7 @@ export function toMoney(value: string | null): number | null {
   return Math.round(Number(value) * 100) / 100;
 }
 
-/** Ratios are NUMERIC(6,4) (0.1800 = +18 %): rounding them to 2 decimals would lose precision. */
+/** Ratios are NUMERIC(8,4) (0.1800 = +18 %): rounding them to 2 decimals would lose precision. */
 export function toRatio(value: string | null): number | null {
   if (value === null) return null;
   return Math.round(Number(value) * 10000) / 10000;
