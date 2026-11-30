@@ -138,7 +138,7 @@ class VtexClient:
                     failure = f"HTTP {response.status_code}"
             if attempt >= len(self.retry_waits):
                 raise VtexError(f"giving up on {url} after {attempt} retries: {failure}")
-            wait = self.retry_waits[attempt] + random.uniform(0, 0.5)
+            wait = self.retry_waits[attempt] * random.uniform(1.0, 1.25)
             log.warning("retrying %s in %.1fs (%s)", url, wait, failure)
             attempt += 1
             await asyncio.sleep(wait)
@@ -152,18 +152,20 @@ class VtexClient:
         response = await self._get(SEARCH_PATH, params + [("_from", 0), ("_to", 0)])
         return parse_total(response.headers.get("resources"))
 
-    async def fetch_page(self, fqs: list[str], start: int) -> list[dict]:
+    async def fetch_page(self, fqs: list[str], start: int) -> tuple[list[dict], int]:
+        """One page of up to 50 products and the query's total from the 'resources' header."""
         params: list[tuple[str, str | int]] = [("fq", fq) for fq in fqs]
         params += [("_from", start), ("_to", start + PAGE_SIZE - 1)]
         response = await self._get(SEARCH_PATH, params)
         data = response.json()
         if not isinstance(data, list):
             raise VtexError(f"unexpected search payload: {str(data)[:200]}")
-        return data
+        return data, parse_total(response.headers.get("resources"))
 
     async def highest_price(self, category_fq: str) -> Decimal:
         """Upper bound for price slicing, so bisection starts near the data instead of at C$10M."""
-        params: list[tuple[str, str | int]] = [("fq", category_fq), ("O", "OrderByPriceDESC"), ("_from", 0), ("_to", 0)]
+        params: list[tuple[str, str | int]] = [("fq", category_fq), ("O", "OrderByPriceDESC")]
+        params += [("_from", 0), ("_to", 0)]
         response = await self._get(SEARCH_PATH, params)
         prices = [
             Decimal(str(seller["commertialOffer"]["Price"]))
@@ -176,14 +178,18 @@ class VtexClient:
             return MAX_PRICE
         return min(max(prices).quantize(Decimal("1")) + 1, MAX_PRICE)
 
-    async def fetch_all(self, fqs: list[str], total: int) -> list[dict]:
-        products: list[dict] = []
+    async def fetch_all(self, fqs: list[str], total: int, first_page: list[dict] | None = None) -> list[dict]:
+        products: list[dict] = list(first_page or [])
+        start = PAGE_SIZE if first_page is not None else 0
+        if first_page is not None and len(first_page) < PAGE_SIZE:
+            return products
         reachable = min(total, MAX_REACHABLE)
-        for start in range(0, reachable, PAGE_SIZE):
-            page = await self.fetch_page(fqs, start)
+        while start < reachable:
+            page, _ = await self.fetch_page(fqs, start)
             products.extend(page)
             if len(page) < PAGE_SIZE:
                 break
+            start += PAGE_SIZE
         return products
 
     async def _price_slices(
@@ -212,24 +218,29 @@ class VtexClient:
     async def crawl_leaf(self, leaf: Leaf, sink: ProductSink) -> LeafResult:
         result = LeafResult(leaf=leaf, ok=False)
         category_fq = f"C:{leaf.path}"
-        total = await self.count([category_fq])
+        # The first page doubles as the count: its 'resources' header carries the leaf total.
+        first_page, total = await self.fetch_page([category_fq], 0)
         if total == 0:
             result.ok = True
             return result
         if total <= self.split_threshold:
-            slices = [([category_fq], total)]
-        else:
-            highest = await self.highest_price(category_fq)
-            slices = await self._price_slices(category_fq, Decimal("0"), highest, result.errors, leaf)
-            sliced_total = sum(count for _, count in slices)
-            if sliced_total != total:
-                result.errors.append(
-                    {
-                        "kind": "split_mismatch",
-                        "leaf": leaf.path,
-                        "detail": f"leaf total {total}, sum of price slices {sliced_total}",
-                    }
-                )
+            products = await self.fetch_all([category_fq], total, first_page=first_page)
+            result.products_fetched = len(products)
+            sink(leaf, products)
+            result.ok = True
+            return result
+
+        highest = await self.highest_price(category_fq)
+        slices = await self._price_slices(category_fq, Decimal("0"), highest, result.errors, leaf)
+        sliced_total = sum(count for _, count in slices)
+        if sliced_total != total:
+            result.errors.append(
+                {
+                    "kind": "split_mismatch",
+                    "leaf": leaf.path,
+                    "detail": f"leaf total {total}, sum of price slices {sliced_total}",
+                }
+            )
         for fqs, slice_total in slices:
             products = await self.fetch_all(fqs, slice_total)
             result.products_fetched += len(products)

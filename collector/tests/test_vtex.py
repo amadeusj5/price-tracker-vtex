@@ -107,8 +107,7 @@ def test_crawl_leaf_paginates_in_pages_of_50():
 
     assert result.ok and result.products_fetched == 120
     assert len({p["productId"] for p in received}) == 120
-    pages = [r for r in requests if "_to=0" not in r]
-    assert [parse_qs(urlsplit(r).query)["_from"][0] for r in pages] == ["0", "50", "100"]
+    assert [parse_qs(urlsplit(r).query)["_from"][0] for r in requests] == ["0", "50", "100"]
     assert all("sc=" not in r for r in requests)
     assert all("fq=C:/1/2/3/" in r for r in requests)
 
