@@ -33,7 +33,7 @@ worker/
 
 `wrangler.toml` (referencia):
 ```toml
-name = "price-tracker-ni"
+name = "api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
@@ -125,7 +125,7 @@ Si el `skuId` de la URL no existe en ese producto, usar el de `position = 0`. Si
 - `.github/workflows/deploy-worker.yml`: al hacer push a `main` con cambios en `worker/**` o `config/**`: `npm ci`, generar `stores.generated.ts` y `events.generated.ts`, correr los tests y `wrangler deploy`.
 - Secrets de GitHub: `CLOUDFLARE_API_TOKEN` (permiso "Edit Workers") y `CLOUDFLARE_ACCOUNT_ID`.
 - El Hyperdrive se crea una sola vez, a mano, con la cadena de conexión de `worker_ro`. Documentar el comando en `worker/README.md`.
-- URL final: `https://price-tracker-ni.<subdominio>.workers.dev`. Comunicarla a los agentes 03 y 04; ellos la reciben como variable de build `API_BASE_URL`.
+- URL final: `https://api.<subdominio>.workers.dev` (hoy `https://api.price-tracker-ni.workers.dev`). Comunicarla a los agentes 03 y 04; ellos la reciben como variable de build `API_BASE_URL`.
 
 ---
 

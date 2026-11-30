@@ -59,7 +59,7 @@ npm run dev -w worker   # http://localhost:8787/v1/health
    - `CLOUDFLARE_ACCOUNT_ID`
    - `HYPERDRIVE_ID`: the id from step 2.
 4. Push to `main` (or run the `deploy-worker` workflow by hand). The URL is
-   `https://price-tracker-ni.<subdomain>.workers.dev`; agents 03 and 04 receive it as `API_BASE_URL`.
+   `https://api.<subdomain>.workers.dev` (today `https://api.price-tracker-ni.workers.dev`); agents 03 and 04 receive it as `API_BASE_URL`.
 
 ## Deploy
 

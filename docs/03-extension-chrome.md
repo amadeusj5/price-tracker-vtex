@@ -54,7 +54,7 @@ TypeScript + Vite (o `@crxjs/vite-plugin`). Se instala **sin empaquetar** en mod
   "host_permissions": [
     "https://www.sinsa.com.ni/*",
     "https://ni.siman.com/*",
-    "https://price-tracker-ni.<subdominio>.workers.dev/*"
+    "https://api.<subdominio>.workers.dev/*"
   ],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [{
