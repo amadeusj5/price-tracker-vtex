@@ -131,12 +131,37 @@ Si el `skuId` de la URL no existe en ese producto, usar el de `position = 0`. Si
 
 ## 7. Criterios de aceptación
 
-- [ ] `GET /v1/history?url=https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p` devuelve el SKU `100397771`, con `variants: []`.
-- [ ] `GET /v1/history?url=https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926` devuelve el SKU `2003926` y 2 variantes.
-- [ ] La misma URL sin `skuId` devuelve el SKU con `position = 0` (`2003940`).
-- [ ] Una URL con `?utm_source=x` usa la misma entrada de caché que sin ese parámetro.
-- [ ] Un host ajeno → 400 `unsupported_store`; un slug que no existe → 404 `not_tracked_yet`.
-- [ ] La respuesta cumple exactamente el esquema de 00 §10. Incluir un test contra un JSON Schema guardado en `worker/test/history.schema.json`.
+- [x] `GET /v1/history?url=https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p` devuelve el SKU `100397771`, con `variants: []`.
+- [x] `GET /v1/history?url=https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926` devuelve el SKU `2003926` y 2 variantes.
+- [x] La misma URL sin `skuId` devuelve el SKU con `position = 0` (`2003940`).
+- [x] Una URL con `?utm_source=x` usa la misma entrada de caché que sin ese parámetro.
+- [x] Un host ajeno → 400 `unsupported_store`; un slug que no existe → 404 `not_tracked_yet`.
+- [x] La respuesta cumple exactamente el esquema de 00 §10. Incluir un test contra un JSON Schema guardado en `worker/test/history.schema.json`.
 - [ ] p95 < 300 ms con caché caliente y < 1.5 s con caché fría (Neon puede tardar al despertar).
 - [ ] CPU por request < 10 ms (revisar en el dashboard de Workers).
-- [ ] Los huecos aparecen en `gaps` cuando falta una corrida exitosa por más de 36 h (probar con un fixture).
+- [x] Los huecos aparecen en `gaps` cuando falta una corrida exitosa por más de 36 h (probar con un fixture).
+
+### Resultados de verificación (2026-11-30)
+
+Entorno: Postgres 17 en Docker local (`postgres:17-alpine`), esquema tomado tal cual del bloque SQL de 00 §8 y semilla propia `worker/test/sql/seed.sql`, que reproduce los casos de `fixtures/history/` (`db/fixtures/dev_seed.sql` del agente 01 aún no existe). Los tests corren dentro del runtime de Workers (`@cloudflare/vitest-plugin` 1.10, sucesor de `@cloudflare/vitest-pool-workers`, que quedó obsoleto) y se conectan por el binding `HYPERDRIVE` con un rol de solo `SELECT`. Resultado: **3 archivos, 38 tests, todos pasan**, sin errores no manejados, en 3 corridas seguidas.
+
+| Criterio | Evidencia |
+|---|---|
+| SINSA sin variantes | `test/history.test.ts` › "SINSA URL → SKU 100397771…": 200, `variants: []`, igual a `sinsa-no-variants.json` salvo `gaps` (ver nota 1) |
+| Simán con `skuId` | › "Simán URL with skuId…": SKU `2003926`, 2 variantes activas, igual a `siman-2-variants.json` |
+| Simán sin `skuId` | › "…without skuId → the position 0 SKU 2003940": igual a `short-history.json` |
+| Caché con `utm_` | `test/resolve.test.ts` › "historyCacheKey…", y `test/history.test.ts` › "edge cache": tras la 1.ª petición se reemplaza la entrada guardada por un marcador, y la petición con `utm_source=x` devuelve ese marcador |
+| Errores | › "a foreign host → 400 unsupported_store" (`no-store`) y › "a slug that does not exist → 404 not_tracked_yet" (`public, max-age=600`, cuerpo igual a `error-not-tracked-yet.json`) |
+| Esquema §10 | `worker/test/history.schema.json` (draft 2020-12, `additionalProperties: false`). Validan contra él todas las respuestas 200 de los tests y los 5 fixtures 200 |
+| Huecos | › "gaps: more than 36 h…": 54 h sin `success` → hueco; exactamente 36 h → no es hueco; las corridas `failed`, `partial` y `running` no cierran huecos |
+| p95 y CPU | **Sin verificar**: requieren el Worker desplegado (Hyperdrive y Neon reales) y el dashboard de Workers. Medición local orientativa con `wrangler dev` + Docker: 1.ª petición 20–32 ms, siguientes 5–6 ms. Bundle: 99 KiB (26 KiB gzip) |
+
+Otras comprobaciones: `OPTIONS` → 204 con CORS; `POST/PUT/DELETE/PATCH/HEAD` → 405 con `Allow: GET, OPTIONS`; ruta desconocida → 404 `not_found`; fallo de BD → 500 `internal` sin detalles y con `console.error`; `/v1/health` con `last_success_at` y `skus_active` por tienda; el rol del Worker no puede escribir (`permission denied`); ninguna respuesta contiene "oferta", "engañoso", "inflado" ni "buen/mal precio". `wrangler deploy --dry-run` compila sin errores.
+
+Notas:
+1. **Fixtures incoherentes con 00 §8.** Los huecos son por tienda (salen de `collector_runs`), así que todos los SKUs de SINSA rastreados antes de un hueco lo muestran. `with-gaps.json` tiene un hueco de SINSA en octubre, pero `sinsa-no-variants.json` (rastreado desde agosto) trae `gaps: []`. Además, el 2.º hueco de `with-gaps.json` (2026-11-20 00:00 → 11-21 12:00) dura **exactamente 36 h**, y la regla dice "más de 36 h". Los tests siguen la regla y documentan ambas diferencias.
+2. **Redondeo:** el dinero se redondea a 2 decimales, como dice §3.3. Las razones `NUMERIC(6,4)` (`pct_*`, `list_price_change_30d`) se redondean a 4: con 2 se perdería `-0.0323` del fixture.
+3. **Sin hueco final:** según §3.2, un hueco es el tramo entre dos corridas exitosas, así que si la tienda lleva más de 36 h sin corrida hasta hoy, eso no sale en `gaps`. El cliente lo ve en `current.checked_at`.
+4. **`events`:** son los que se cruzan con [día del primer evento, hoy], comparados como fechas de `America/Managua`.
+5. **Riesgo de caché en `workers.dev`:** la documentación de Cloudflare solo garantiza que la Cache API funcione en dominios propios. En `*.workers.dev`, `caches.default` puede no guardar nada. Así, cada petición iría a Hyperdrive, que cachea consultas 60 s por defecto. Hay que medirlo al desplegar; si pasa, hace falta un dominio propio en Cloudflare (gratis si ya se tiene un dominio) para cumplir el p95.
+6. **`postgres.js`:** se crea un cliente por petición sin `sql.end()`, como en la guía oficial de Hyperdrive. Llamar `sql.end()` en workerd produce rechazos no manejados ("This socket has been closed").
