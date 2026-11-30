@@ -252,7 +252,7 @@ jobs:
 
 > **Implementación (2026-11-30).**
 > - **Modo Black Friday:** el segundo cron (`0 2,4,8,10,14,16,20,22 * * *`) solo cubre las horas que no cubre el de cada 6 h. Un job `gate` corre `python -m collector window-check` (días de `events.yaml` más 7 días previos, en hora de Managua) y, fuera de esas fechas, los jobs `collect` y `analyze` no se ejecutan.
-> - **Migraciones:** `migrate.yml` no está en las carpetas de este agente, así que las migraciones se lanzan desde el mismo `collect.yml`: *Run workflow* → `task: migrate`. Usa el mismo grupo de `concurrency`, así que nunca coincide con una corrida.
+> - **Migraciones:** `.github/workflows/migrate.yml` (manual: *Run workflow*). Usa el mismo grupo de `concurrency` que `collect.yml`, así que nunca coincide con una corrida.
 > - Una corrida que termina `failed` sale con código 1 (correo de GitHub). El artifact se sube aunque la corrida falle (`if: always()`).
 
 ### Secrets
