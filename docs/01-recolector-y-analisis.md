@@ -76,6 +76,16 @@ VTEX limita cada consulta a una ventana de unos 2,500 resultados. Hoy ninguna ho
 2. Comprobar que la suma de las partes sea igual al total de la hoja. Si no coincide, registrar el error en `collector_runs.errors`.
 3. **Verificar** el límite real haciendo una consulta con `_from=2450&_to=2499` y otra con `_from=2500&_to=2549` sobre una hoja grande o una búsqueda amplia. Documentar el resultado en este archivo.
 
+> **Resultado de la verificación (2026-11-30).** Pruebas en SINSA sobre el departamento `C:/11/` (3,277 productos) y sobre la búsqueda sin filtro (43,990):
+> - `_from=2450&_to=2499` → 206, 50 productos. `_from=2500&_to=2549` → 206, 50 productos. `_from=2500&_to=2500` → 1 producto.
+> - `_from=3227&_to=3276`, `_from=5000…`, `_from=10000…` → **400** `"Parameter _from can't be greater than 2500."`
+> - `_from=0&_to=50` (51 resultados) → **400** `"Parameter _to can't be greater than 50."`
+> - **Límite real: `_from ≤ 2500`**, así que una consulta alcanza como máximo **2,550 resultados** (último bloque `_from=2500&_to=2549`). El umbral de división de 2,400 deja margen y se mantiene.
+> - Totales actuales: SINSA 43,990 productos (cerámica `/11/88/406/` = 2,027, la hoja más grande); Simán 20,287.
+> - **División por marca descartada:** `/api/catalog_system/pub/facets/search/11/88/406?map=c,c,c` devuelve 100 marcas cuyas cantidades no están acotadas a la hoja (la primera marca dice 2,536 en una hoja de 2,027; la suma da 33,243). No sirve para comprobar que las partes sumen el total.
+> - **División por precio verificada:** `fq=P:[0 TO 500]` + `P:[500 TO 2000]` + `P:[2000 TO 99999999]` = 1,613 + 413 + 1 = 2,027 ✓. Los espacios deben ir como `%20`: con `+` VTEX responde 400. Los límites decimales funcionan (`P:[0 TO 250.005]` = 1,071, `P:[250.005 TO 500]` = 542). Se implementó bisección por precio con cortes en `x.xx5` (ningún precio de 2 decimales cae en el borde), empezando en el precio más alto de la hoja (`O=OrderByPriceDESC`).
+> - Hallazgo: en cerámica de SINSA ~1,070 productos quedan en el índice de precio de VTEX cerca de 0 (`P:[0 TO 0.015]` = 1,070), así que el precio no siempre los separa. Si una porción indivisible tiene ≤ 2,550 productos se descarga completa; solo si pasa de 2,550 se registra `split_unresolvable` en `collector_runs.errors`. Probado en vivo con `--split-threshold 900`: las 2,027 fichas se recolectaron sin pérdida.
+
 ### 3.4 Cortesía y resiliencia
 - Header `User-Agent: PriceTrackerNI/0.1 (+https://github.com/<repo>)`.
 - Pausa de 300–750 ms aleatoria entre requests, como máximo **4 en paralelo por tienda**.
@@ -87,6 +97,12 @@ VTEX limita cada consulta a una ventana de unos 2,500 resultados. Hoy ninguna ho
 **Verificar** si la búsqueda devuelve productos con `AvailableQuantity = 0` o si los oculta.
 - **Si los oculta:** un producto que no aparece no significa que lo hayan retirado. No escribas un evento con precio 0. Aplica la regla de inactividad de §5.3.
 - **Si los devuelve:** registra `available=false` con el último precio que viene en la API.
+
+> **Resultado de la verificación (2026-11-30): la búsqueda SÍ devuelve productos sin stock.**
+> - SINSA, Refrigeración `/14/119/496/` (97 productos): 65 de 97 con `AvailableQuantity = 0`, todos con `Price > 0` (ej. producto `141315305`: `Price 22999.0`, `ListPrice 36887.17`, `IsAvailable false`). En cerámica, 0 de 100 sin stock.
+> - Simán: `/1/64/103/` (Base de maquillaje) 235 de 479 SKUs sin stock; `/1349/1358/1397/` 81 de 265; `/3/1161/1162/` 34 de 93. Todos con `Price > 0`.
+> - Se aplica la rama "si los devuelve": `available = false` con el precio de la API. Salvaguarda: si algún día un SKU sin stock llega con `Price = 0`, no se descarta ni se escribe 0: el evento de disponibilidad usa el último precio conocido (`COALESCE` con `current_price`); si el SKU es nuevo y nunca tuvo precio, no se escribe evento. Un SKU **disponible** con `Price ≤ 0` sí se descarta y se anota en errores (§4).
+> - La regla de inactividad de §5.3 se mantiene para productos que dejan de aparecer (retirados del catálogo).
 
 ---
 
@@ -227,6 +243,18 @@ jobs:
 - **Avisos de fallo:** basta con el correo automático de GitHub cuando falla un workflow. No construir otras notificaciones.
 - **Riesgo de los 60 días:** GitHub desactiva los workflows programados en un repo público tras 60 días sin actividad. **Verificar** si un commit automático semanal hecho por el workflow (por ejemplo, actualizar `status/last-run.json`) cuenta como actividad. Si no cuenta, dejar documentado que hay que hacer un commit manual cada mes y medio.
 
+> **Resultado de la investigación (2026-11-30): no se puede confirmar; se adopta el commit manual.** No se puede probar en vivo (requiere 60 días).
+> - La documentación oficial solo dice: *"In a public repository, scheduled workflows are automatically disabled when no repository activity has occurred in 60 days"* y **no define qué cuenta como "actividad"** ([Disabling and enabling a workflow](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow); [Events that trigger workflows → schedule](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule)).
+> - La API de workflows expone el estado `disabled_inactivity` y el endpoint `PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable`, sin decir si reactivar reinicia el contador ([REST API: workflows](https://docs.github.com/en/rest/actions/workflows)).
+> - Evidencia de terceros, no oficial: [efrecon/gh-action-keepalive](https://github.com/efrecon/gh-action-keepalive) dice que alternar el estado del workflow por API **no** evitó el apagado y que por eso pasó a hacer commits en la rama por defecto; no confirma que GitHub cuente los commits del bot. El action más conocido para esto, `gautamkrishnar/keepalive-workflow`, hoy muestra *"Access to this repository has been disabled by GitHub Staff due to a violation of GitHub's terms of service"*.
+> - Los términos de Actions piden no usarlo para *"any other activity unrelated to the production, testing, deployment, or publication of the software project"* ([GitHub Terms for Additional Products and Features → Actions](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features)). Un commit automático cuyo único fin es evitar el apagado es un riesgo para la cuenta, y el repo es la base del costo $0.
+> - **Decisión:** el workflow **no** hace commits automáticos (queda con `permissions: contents: read`). **Un humano debe hacer un commit (o cualquier push) a `main` al menos cada 45 días.** Si el cron ya se apagó: pestaña Actions → `collect` → *Enable workflow*, o `gh workflow enable collect.yml`. El correo automático de GitHub al apagar el workflow sirve de aviso; no se construyen otras notificaciones.
+
+> **Implementación (2026-11-30).**
+> - **Modo Black Friday:** el segundo cron (`0 2,4,8,10,14,16,20,22 * * *`) solo cubre las horas que no cubre el de cada 6 h. Un job `gate` corre `python -m collector window-check` (días de `events.yaml` más 7 días previos, en hora de Managua) y, fuera de esas fechas, los jobs `collect` y `analyze` no se ejecutan.
+> - **Migraciones:** `migrate.yml` no está en las carpetas de este agente, así que las migraciones se lanzan desde el mismo `collect.yml`: *Run workflow* → `task: migrate`. Usa el mismo grupo de `concurrency`, así que nunca coincide con una corrida.
+> - Una corrida que termina `failed` sale con código 1 (correo de GitHub). El artifact se sube aunque la corrida falle (`if: always()`).
+
 ### Secrets
 | Secret | Uso |
 |---|---|
@@ -245,6 +273,10 @@ jobs:
 - [ ] El artifact NDJSON.gz se sube en cada corrida.
 - [ ] `price_stats` existe para todos los SKUs activos tras el job `analyze`, y los 5 casos de prueba de §6 pasan.
 - [ ] Este documento queda actualizado con las verificaciones pendientes (§3.3, §3.5 y §7).
+
+> **Estado (2026-11-30).** Verificado contra un Postgres 16 local, con corridas reales limitadas a pocas hojas (cortesía con las tiendas): reejecución → `events_written = 0`; `current_price` cambiado a mano → exactamente 1 evento; `last_checked_at` actualizado en el 100 % de los SKUs vistos; 0 nombres con `&` inicial; 0 eventos con `price ≤ 0`; NDJSON.gz escrito en cada corrida; `price_stats` para todos los SKUs activos y los 5 casos de §6 en `tests/test_analysis.py`. Las estadísticas de 100 mil SKUs sintéticos (500 mil eventos) tardan 4 s en local. **Pendiente:** la corrida completa de ambas tiendas y su duración, que solo se puede medir en GitHub Actions contra Neon.
+>
+> Correr en local: `cd collector && pip install -e ".[dev]"`; `DATABASE_URL=… python -m collector migrate`; `python -m collector collect --store sinsa_ni --leaf /12/104/452/` (`--leaf`/`--max-leaves` limitan la corrida y la dejan como `partial` para que no cuente en la regla de inactividad); `python -m collector analyze`. Tests: `TEST_DATABASE_URL=<BD desechable> pytest` (sin esa variable, los tests de BD se saltan).
 
 ## 9. Entregables
 - `db/migrations/001_init.sql` (esquema de 00 §8), con el seed de `stores` tomado de `stores.yaml`.
