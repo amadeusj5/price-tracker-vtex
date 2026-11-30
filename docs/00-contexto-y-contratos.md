@@ -278,12 +278,12 @@ CREATE TABLE price_stats (
   computed_at            TIMESTAMPTZ NOT NULL,
   history_days           INT NOT NULL,
   median_price_90d       NUMERIC(12,2),        -- precio habitual (ver doc 01 §6); NULL si no hay datos
-  pct_vs_median_90d      NUMERIC(6,4),         -- (actual - mediana) / mediana; 0.18 = +18 %
+  pct_vs_median_90d      NUMERIC(8,4),         -- (actual - mediana) / mediana; 0.18 = +18 %
   min_price_all          NUMERIC(12,2),
   max_price_all          NUMERIC(12,2),
   min_price_90d          NUMERIC(12,2),
-  pct_vs_min_all         NUMERIC(6,4),         -- (actual - mínimo histórico) / mínimo
-  list_price_change_30d  NUMERIC(6,4)          -- cambio del precio "antes": máx. últimos 30 d vs. mediana previa
+  pct_vs_min_all         NUMERIC(8,4),         -- (actual - mínimo histórico) / mínimo
+  list_price_change_30d  NUMERIC(8,4)          -- cambio del precio "antes": máx. últimos 30 d vs. mediana previa
 );
 ```
 
@@ -389,7 +389,7 @@ Cómo resuelve la forma `url`:
 
 ## 11. Contrato del widget (`packages/widget`)
 
-Lo construye el agente 03 y lo usan la extensión y la landing. Debe ser **framework-agnóstico** (TypeScript + DOM) y renderizarse dentro de un **Shadow DOM** que el propio widget crea.
+Lo construye el agente 03 y lo usan la extensión y la landing. Los tipos de la API (§10) viven en `packages/widget/src/api-types.ts`, sin DOM, para que el Worker los importe; `types.ts` los reexporta junto con los del widget. Debe ser **framework-agnóstico** (TypeScript + DOM) y renderizarse dentro de un **Shadow DOM** que el propio widget crea.
 
 ```ts
 export interface WidgetOptions {
@@ -398,6 +398,7 @@ export interface WidgetOptions {
   state: 'loading' | 'ready' | 'not_tracked_yet' | 'error';
   livePrice?: { price: number; listPrice: number }; // precio leído de la página en vivo (solo la extensión)
   onVariantChange?: (skuId: string) => void;        // landing: el usuario cambia de variante
+  onRetry?: () => void;                             // el usuario pulsó "Reintentar" en el estado error
   locale?: 'es-NI';
   timeZone?: 'America/Managua';
 }
@@ -428,7 +429,7 @@ export function mountWidget(opts: WidgetOptions): { update(o: Partial<WidgetOpti
 
 Porcentajes redondeados sin decimales y con signo. **Nunca** usar las palabras "oferta", "engañoso", "inflado" ni "buen/mal precio": el usuario saca su propia conclusión.
 
-**Estados:** `loading` → esqueleto; `not_tracked_yet` → "Todavía no tenemos historial de este producto"; `error` → "No pudimos cargar el historial" con botón Reintentar.
+**Estados:** `loading` → esqueleto; `not_tracked_yet` → "Todavía no tenemos historial de este producto"; `error` → "No pudimos cargar el historial" con botón Reintentar, que llama a `onRetry`.
 
 **Librería de gráficas:** **uPlot** (liviana y con soporte para series escalonadas). No usar librerías que pesen más de ~60 KB minificadas.
 
