@@ -36,7 +36,8 @@ export interface VariantRow {
 
 export type TimelineRow =
   | { kind: 'point'; t: Date; t_end: null; price: string; list_price: string; available: boolean }
-  | { kind: 'gap'; t: Date; t_end: Date; price: null; list_price: null; available: null };
+  | { kind: 'gap'; t: Date; t_end: Date; price: null; list_price: null; available: null }
+  | { kind: 'last_success'; t: Date | null; t_end: null; price: null; list_price: null; available: null };
 
 export interface HealthRow {
   key: string;
@@ -98,7 +99,8 @@ export async function findVariants(sql: Sql, productPk: string): Promise<Variant
 
 /**
  * Query 3: the price series plus the store's data gaps (00 §8: more than 36 h between two
- * consecutive successful runs), limited to gaps that end after the SKU was first seen.
+ * consecutive successful runs), limited to gaps that end after the SKU was first seen, plus the
+ * store's last successful run so the caller can mark a gap that is still open.
  */
 export async function findTimeline(sql: Sql, skuPk: string, storeKey: string): Promise<TimelineRow[]> {
   return sql<TimelineRow[]>`
@@ -119,6 +121,9 @@ export async function findTimeline(sql: Sql, skuPk: string, storeKey: string): P
     FROM successful_runs
     WHERE finished_at - previous_finished_at > interval '36 hours'
       AND finished_at > (SELECT min(observed_at) FROM sku_events)
+    UNION ALL
+    SELECT 'last_success', max(finished_at), NULL, NULL, NULL, NULL
+    FROM successful_runs
     ORDER BY t
   `;
 }

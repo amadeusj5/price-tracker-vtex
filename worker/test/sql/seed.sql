@@ -24,6 +24,12 @@ INSERT INTO collector_runs (store_key, started_at, finished_at, status)
 SELECT 'siman_ni', t - interval '15 minutes', t, 'success'
 FROM generate_series(timestamptz '2026-09-01 12:00Z', timestamptz '2026-11-30 18:00Z', interval '6 hours') AS t;
 
+-- Both stores keep succeeding every 6 h up to the moment the tests run, so no gap is still open.
+INSERT INTO collector_runs (store_key, started_at, finished_at, status)
+SELECT store_key, t - interval '15 minutes', t, 'success'
+FROM (VALUES ('sinsa_ni'), ('siman_ni')) AS stores(store_key),
+     generate_series(timestamptz '2026-12-01 00:00Z', now(), interval '6 hours') AS t;
+
 INSERT INTO products (id, store_key, product_id, link_text, name, brand, category_path, first_seen_at, last_seen_at) VALUES
   (1, 'sinsa_ni', '100397771', 'cemento-gris-canal-425kgs-100397771', 'CEMENTO GRIS CANAL 42.5KGS', 'Cemex',
      '/Construcción/Cementos y repellos/Cemento Tipo Portlan/', '2026-08-01 12:00Z', '2026-11-30 18:00Z'),

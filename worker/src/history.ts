@@ -11,6 +11,8 @@ import { toIsoUtc, toManaguaDate, toMoney, toRatio } from './format';
 import type { SelectedSkuRow, TimelineRow, VariantRow } from './queries';
 import type { StoreConfig } from './stores';
 
+const GAP_THRESHOLD_MS = 36 * 60 * 60 * 1000;
+
 export interface HistoryInput {
   store: StoreConfig;
   selected: SelectedSkuRow;
@@ -54,6 +56,16 @@ export function eventsInRange(trackingSince: Date, now: Date): HistoryEvent[] {
   }));
 }
 
+/**
+ * A store that has gone more than 36 h without a successful run is still inside a gap: without
+ * it the chart would extend the last known price as a flat line over days nobody measured.
+ */
+function openGapUntilNow(lastSuccessAt: Date | null, firstEventAt: Date, now: Date): HistoryGap | null {
+  const from = lastSuccessAt !== null && lastSuccessAt > firstEventAt ? lastSuccessAt : firstEventAt;
+  if (now.getTime() - from.getTime() <= GAP_THRESHOLD_MS) return null;
+  return { from: toIsoUtc(from), to: toIsoUtc(now) };
+}
+
 /** Returns null when the SKU has no price events yet, which the API reports as not tracked. */
 export function buildHistory(input: HistoryInput): HistoryResponse | null {
   const { store, selected, now } = input;
@@ -61,8 +73,11 @@ export function buildHistory(input: HistoryInput): HistoryResponse | null {
   const series: HistoryPoint[] = [];
   const gaps: HistoryGap[] = [];
   const pointTimes: Date[] = [];
+  let lastSuccessAt: Date | null = null;
   for (const row of input.timeline) {
-    if (row.kind === 'point') {
+    if (row.kind === 'last_success') {
+      lastSuccessAt = row.t;
+    } else if (row.kind === 'point') {
       pointTimes.push(row.t);
       series.push({
         t: toIsoUtc(row.t),
@@ -80,6 +95,9 @@ export function buildHistory(input: HistoryInput): HistoryResponse | null {
   const firstEventAt = pointTimes[0];
   const lastEventAt = pointTimes[pointTimes.length - 1];
   const lastPoint = series[series.length - 1];
+
+  const openGap = openGapUntilNow(lastSuccessAt, firstEventAt, now);
+  if (openGap) gaps.push(openGap);
 
   return {
     store: { key: store.key, name: store.name, currency: store.currency },

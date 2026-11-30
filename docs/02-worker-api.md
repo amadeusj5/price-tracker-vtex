@@ -85,12 +85,12 @@ LIMIT 1;
 2. **Variantes** (solo si la tienda tiene `variants: true`): `SELECT sku_id, name, current_price, current_available FROM skus WHERE product_fk = $1 AND active ORDER BY position`.
 3. **Serie y huecos**, en una sola consulta con dos CTEs:
    - `price_events` del SKU ordenados por `observed_at`;
-   - huecos: tramos en `collector_runs` (`status='success'`) de la tienda donde la diferencia entre dos `finished_at` seguidos es mayor a 36 h, desde `tracking_since` hasta hoy.
+   - huecos: tramos en `collector_runs` (`status='success'`) de la tienda donde la diferencia entre dos `finished_at` seguidos es mayor a 36 h, desde `tracking_since` hasta hoy. Si la última corrida `success` fue hace más de 36 h (o no hay ninguna), se agrega un hueco abierto desde esa corrida (o desde `tracking_since`) hasta el momento de la consulta.
 
 Si el `skuId` de la URL no existe en ese producto, usar el de `position = 0`. Si el producto no existe → `404 not_tracked_yet`.
 
 ### 3.3 Armado de la respuesta
-- Convertir los `NUMERIC` a `number` y redondear a 2 decimales.
+- Convertir los `NUMERIC` a `number`. Dinero: 2 decimales. Proporciones (`pct_*`, `list_price_change_30d`): 4 decimales, que equivalen a 2 decimales en porcentaje (`-0.0323` = −3.23 %).
 - Fechas en ISO 8601 UTC con `Z`.
 - `tracking_since` = `observed_at` del primer evento.
 - `last_price_change_at` = `observed_at` del último evento.

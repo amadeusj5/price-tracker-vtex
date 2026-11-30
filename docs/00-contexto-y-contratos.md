@@ -287,7 +287,7 @@ CREATE TABLE price_stats (
 );
 ```
 
-**Huecos de datos:** se calculan a partir de `collector_runs`. Si una tienda pasó más de **36 h** sin una corrida `success`, ese tramo es un hueco "sin datos". La gráfica **nunca** debe dibujar una línea plana sobre un hueco.
+**Huecos de datos:** se calculan a partir de `collector_runs`. Si una tienda pasó más de **36 h** sin una corrida `success`, ese tramo es un hueco "sin datos". Si ese tramo sigue abierto al momento de la consulta (la última corrida `success` fue hace más de 36 h), el hueco va desde esa corrida hasta "ahora". La gráfica **nunca** debe dibujar una línea plana sobre un hueco.
 
 ---
 
