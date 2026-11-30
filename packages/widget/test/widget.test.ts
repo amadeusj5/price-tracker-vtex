@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HISTORY_FIXTURES } from '../fixtures/index';
-import { mountWidget, RETRY_EVENT } from '../src/index';
+import { mountWidget } from '../src/index';
 import type { HistoryResponse, WidgetOptions } from '../src/types';
 
 const FORBIDDEN = /oferta|engañoso|inflado|buen precio|mal precio/i;
@@ -47,10 +47,9 @@ describe('mountWidget', () => {
     expect(text()).toContain('C$522.57');
   });
 
-  it('offers a retry button on error that notifies the host', () => {
-    mount({ state: 'error' });
+  it('offers a retry button on error that calls onRetry', () => {
     const onRetry = vi.fn();
-    host.addEventListener(RETRY_EVENT, onRetry);
+    mount({ state: 'error', onRetry });
     expect(text()).toContain('No pudimos cargar el historial');
     shadow().querySelector<HTMLButtonElement>('.retry')!.click();
     expect(onRetry).toHaveBeenCalledTimes(1);

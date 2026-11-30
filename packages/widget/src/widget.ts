@@ -6,9 +6,6 @@ import { buildSegments, clipBands, eventBands, hasLivePriceDifference } from './
 import { WIDGET_CSS } from './styles';
 import type { HistoryResponse, WidgetHandle, WidgetOptions } from './types';
 
-/** Fired on the host element when the user presses "Reintentar" in the error state. */
-export const RETRY_EVENT = 'ptni:retry';
-
 const MOBILE_BREAKPOINT = 600;
 const CHART_HEIGHT_DESKTOP = 260;
 const CHART_HEIGHT_MOBILE = 200;
@@ -63,9 +60,7 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
     }
     if (opts.state === 'error' || !opts.data) {
       root.innerHTML = errorHtml();
-      root.querySelector('.retry')?.addEventListener('click', () => {
-        host.dispatchEvent(new CustomEvent(RETRY_EVENT, { bubbles: true, composed: true }));
-      });
+      root.querySelector('.retry')?.addEventListener('click', () => opts.onRetry?.());
       return;
     }
     renderReady(opts.data, fmt);

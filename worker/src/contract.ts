@@ -9,4 +9,4 @@ export type {
   HistoryResponse,
   HistoryStats,
   HistoryVariant,
-} from '../../packages/widget/src/types';
+} from '../../packages/widget/src/api-types';

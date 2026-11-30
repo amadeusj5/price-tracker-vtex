@@ -1,4 +1,4 @@
-import { mountWidget, RETRY_EVENT, type WidgetHandle } from '@price-tracker-ni/widget';
+import { mountWidget, type WidgetHandle } from '@price-tracker-ni/widget';
 import type { HistoryRequest, HistoryResult } from '../messages';
 import { adapterForHost } from './adapters/index';
 import type { Selection, StoreAdapter } from './adapters/types';
@@ -69,8 +69,8 @@ export class PageController {
       data: null,
       state: 'loading',
       livePrice: selection.livePrice,
+      onRetry: () => void this.load(),
     });
-    placement.root.addEventListener(RETRY_EVENT, () => void this.load());
 
     this.observer = new MutationObserver(() => this.queuePlacementCheck());
     this.observer.observe(this.doc.body, { childList: true, subtree: true });

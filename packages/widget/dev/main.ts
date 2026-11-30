@@ -1,4 +1,4 @@
-import { mountWidget, RETRY_EVENT, type HistoryResponse, type WidgetOptions, type WidgetState } from '../src/index';
+import { mountWidget, type HistoryResponse, type WidgetOptions, type WidgetState } from '../src/index';
 import { HISTORY_FIXTURES, type FixtureName } from '../fixtures/index';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -28,6 +28,7 @@ function options(): Partial<WidgetOptions> {
       ? { price: Math.round(data.current.price * 95) / 100, listPrice: data.current.list_price }
       : undefined,
     onVariantChange: variantsToggle.checked ? onVariantChange : undefined,
+    onRetry,
   };
 }
 
@@ -42,7 +43,7 @@ function onVariantChange(skuId: string): void {
 }
 
 const widget = mountWidget({ host, ...(options() as Omit<WidgetOptions, 'host'>) });
-host.addEventListener(RETRY_EVENT, () => {
+function onRetry(): void {
   log.textContent = 'retry';
   stateSelect.value = 'loading';
   widget.update(options());
@@ -50,7 +51,7 @@ host.addEventListener(RETRY_EVENT, () => {
     stateSelect.value = 'ready';
     widget.update(options());
   }, 800);
-});
+}
 
 for (const control of [fixtureSelect, stateSelect, liveToggle, variantsToggle]) {
   control.addEventListener('change', () => widget.update(options()));

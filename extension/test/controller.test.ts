@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HISTORY_FIXTURES } from '@price-tracker-ni/widget/fixtures';
-import { RETRY_EVENT, type HistoryResponse } from '@price-tracker-ni/widget';
+import type { HistoryResponse } from '@price-tracker-ni/widget';
 import { PageController } from '../src/content/controller';
 import type { HistoryRequest, HistoryResult } from '../src/messages';
 
@@ -79,7 +79,7 @@ describe('PageController', () => {
     pending[0].resolve({ status: 'error', error: 'network' });
     await vi.waitFor(() => expect(root()?.dataset.state).toBe('error'));
     expect(widgetText()).toContain('No pudimos cargar el historial');
-    root()!.dispatchEvent(new CustomEvent(RETRY_EVENT));
+    root()!.shadowRoot!.querySelector<HTMLButtonElement>('.retry')!.click();
     expect(pending).toHaveLength(2);
     pending[1].resolve({ status: 'ok', data: cement });
     await vi.waitFor(() => expect(root()?.dataset.state).toBe('ok'));

@@ -1,2 +1,2 @@
-export { mountWidget, RETRY_EVENT } from './widget';
+export { mountWidget } from './widget';
 export type * from './types';

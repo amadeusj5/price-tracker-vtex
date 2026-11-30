@@ -195,13 +195,13 @@ Estado al 2026-11-30. Las pruebas en vivo usaron el build con datos de ejemplo (
 ## Estado de la implementación (agente 03, 2026-11-30)
 
 ### Uso del widget (para la landing y la extensión)
-- Paquete de workspace `@price-tracker-ni/widget` (`packages/widget`). Se importa desde el código fuente TypeScript: `import { mountWidget, RETRY_EVENT } from '@price-tracker-ni/widget'`; los tipos del contrato también salen de ahí (o de `@price-tracker-ni/widget/types`).
+- Paquete de workspace `@price-tracker-ni/widget` (`packages/widget`). Se importa desde el código fuente TypeScript: `import { mountWidget } from '@price-tracker-ni/widget'`; los tipos del contrato también salen de ahí (o de `@price-tracker-ni/widget/types`; los de la API sin DOM, de `@price-tracker-ni/widget/api-types`).
 - Bundles ya construidos (`npm run build -w @price-tracker-ni/widget`): `dist/widget.js` (ESM) y `dist/widget.iife.js` (global `PriceTrackerWidget`). Incluyen uPlot y su CSS.
 - `mountWidget(opts)` sigue exactamente 00 §11. El selector de variante aparece solo si se pasa `onVariantChange` y hay más de una variante.
-- **Botón "Reintentar":** `WidgetOptions` no trae un callback para reintentar, así que el widget emite el evento `ptni:retry` (constante `RETRY_EVENT`, con `bubbles` y `composed`) sobre el `host`. Quien monta el widget lo escucha, vuelve a pedir los datos y llama a `update()`.
+- **Botón "Reintentar":** llama a `WidgetOptions.onRetry` (00 §11). Quien monta el widget vuelve a pedir los datos y llama a `update()`.
 - Fixtures: `packages/widget/fixtures/index.ts` exporta `HISTORY_FIXTURES` (los de `fixtures/history/` de la raíz más `list-price-jump.json` y `single-point.json`). Vista de desarrollo: `npm run dev -w @price-tracker-ni/widget` → `/dev.html`.
 - Tamaño (2026-11-30): `dist/widget.js` 68.6 KB minificado (29.5 KB gzip), uPlot incluido; `npm run build` falla si pasa de 80 KB.
 - Diferencias con A.3, todas sin tocar el contrato: con menos de 1 día de historial, la gráfica muestra al menos 1 día. El tooltip muestra el precio "antes" aunque sea igual al precio; la línea punteada sí se oculta. Con `stats: null`, Mínimo, Máximo y Mediana se muestran como "—".
 
 ### Propuestas de cambio de contrato (no implementadas)
-- **00 §11 `WidgetOptions.onRetry?: () => void`**: el estado `error` pide un botón "Reintentar", pero el contrato no da cómo avisar a quien monta el widget. Mientras tanto se usa el evento DOM `ptni:retry`.
+- ~~**00 §11 `WidgetOptions.onRetry?: () => void`**~~ — aprobado e implementado el 2026-11-30 (reemplaza el evento `ptni:retry`).
