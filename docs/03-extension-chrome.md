@@ -169,3 +169,14 @@ Seguir este orden:
 ### B.11 Pruebas
 - Guardar en `extension/test/fixtures/` el HTML real de 3 productos por tienda (incluido uno de Simán con variantes de talla y color, como una camisa). Probar los adaptadores contra esos archivos.
 - E2E opcional con Playwright cargando la extensión sin empaquetar.
+
+---
+
+## Estado de la implementación (agente 03, 2026-11-30)
+
+### Uso del widget (para la landing y la extensión)
+- Paquete de workspace `@price-tracker-ni/widget` (`packages/widget`). Se importa desde el código fuente TypeScript: `import { mountWidget, RETRY_EVENT } from '@price-tracker-ni/widget'`; los tipos del contrato también salen de ahí (o de `@price-tracker-ni/widget/types`).
+- Bundles ya construidos (`npm run build -w @price-tracker-ni/widget`): `dist/widget.js` (ESM) y `dist/widget.iife.js` (global `PriceTrackerWidget`). Incluyen uPlot y su CSS.
+- `mountWidget(opts)` sigue exactamente 00 §11. El selector de variante aparece solo si se pasa `onVariantChange` y hay más de una variante.
+- **Botón "Reintentar":** `WidgetOptions` no trae un callback para reintentar, así que el widget emite el evento `ptni:retry` (constante `RETRY_EVENT`, con `bubbles` y `composed`) sobre el `host`. Quien monta el widget lo escucha, vuelve a pedir los datos y llama a `update()`.
+- Fixtures: `packages/widget/fixtures/index.ts` exporta `HISTORY_FIXTURES` (los de `fixtures/history/` de la raíz más `list-price-jump.json` y `single-point.json`). Vista de desarrollo: `npm run dev -w @price-tracker-ni/widget` → `/dev.html`.

@@ -1,0 +1,78 @@
+export const DEFAULT_LOCALE = 'es-NI';
+export const DEFAULT_TIME_ZONE = 'America/Managua';
+
+const DAY_MS = 86_400_000;
+
+export interface Formatters {
+  money(value: number): string;
+  moneyShort(value: number): string;
+  date(value: number | string): string;
+  dateShort(value: number | string): string;
+  relative(value: number | string, now: number): string;
+}
+
+function toMs(value: number | string): number {
+  return typeof value === 'number' ? value : Date.parse(value);
+}
+
+export function createFormatters(
+  currency: string,
+  locale: string = DEFAULT_LOCALE,
+  timeZone: string = DEFAULT_TIME_ZONE,
+): Formatters {
+  const money = new Intl.NumberFormat(locale, { style: 'currency', currency });
+  const moneyShort = new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 });
+  const fullDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+  const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone });
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
+
+  // Some ICU versions add a trailing dot to abbreviated months ("nov."); the spec wants "d MMM yyyy".
+  const stripDots = (text: string) => text.replace(/\./g, '');
+
+  return {
+    money: (value) => money.format(value),
+    moneyShort: (value) => moneyShort.format(value),
+    date: (value) => stripDots(fullDate.format(toMs(value))),
+    dateShort: (value) => stripDots(shortDate.format(toMs(value))),
+    relative: (value, now) => formatRelative(relative, now - toMs(value)),
+  };
+}
+
+function formatRelative(rtf: Intl.RelativeTimeFormat, elapsedMs: number): string {
+  const elapsed = Math.max(0, elapsedMs);
+  const minutes = Math.floor(elapsed / 60_000);
+  if (minutes < 1) return 'hace un momento';
+  if (minutes < 60) return rtf.format(-minutes, 'minute');
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return rtf.format(-hours, 'hour');
+  const days = Math.floor(elapsed / DAY_MS);
+  if (days < 30) return rtf.format(-days, 'day');
+  if (days < 365) return rtf.format(-Math.floor(days / 30), 'month');
+  return rtf.format(-Math.floor(days / 365), 'year');
+}
+
+/** Rounded to a whole percent, with an explicit sign ("+18%", "-3%", "0%"). */
+export function formatSignedPct(ratio: number): string {
+  const rounded = roundPct(ratio);
+  if (rounded === 0) return '0%';
+  return rounded > 0 ? `+${rounded}%` : `${rounded}%`;
+}
+
+export function formatAbsPct(ratio: number): string {
+  return `${Math.abs(roundPct(ratio))}%`;
+}
+
+/** Half away from zero, so -12.5% and +12.5% round to the same magnitude. */
+function roundPct(ratio: number): number {
+  const pct = ratio * 100;
+  return Math.sign(pct) * Math.round(Math.abs(pct));
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}

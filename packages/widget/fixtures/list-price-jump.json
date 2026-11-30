@@ -1,0 +1,43 @@
+{
+  "store": { "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO" },
+  "product": {
+    "product_id": "105334637",
+    "name": "Blusa camisera clásica de manga larga",
+    "brand": null,
+    "url": "https://ni.siman.com/camisa-clasica-de-manga-larga-para-mujer-105334637/p"
+  },
+  "sku": { "sku_id": "9075376", "name": "BLUSA ML CAMISERA CLÁSICA WHITE 32" },
+  "variants": [
+    { "sku_id": "9075376", "name": "BLUSA ML CAMISERA CLÁSICA WHITE 32", "current_price": 2205.00, "available": true },
+    { "sku_id": "9075377", "name": "BLUSA ML CAMISERA CLÁSICA WHITE 34", "current_price": 2205.00, "available": true },
+    { "sku_id": "9075381", "name": "BLUSA ML CAMISERA CLÁSICA DKBLUE 32", "current_price": 2205.00, "available": false }
+  ],
+  "current": { "price": 2205.00, "list_price": 3150.00, "available": true, "checked_at": "2026-11-30T12:00:00Z" },
+  "series": [
+    { "t": "2026-05-01T12:00:00Z", "price": 2400.00, "list_price": 2400.00, "available": true },
+    { "t": "2026-07-15T06:00:00Z", "price": 1920.00, "list_price": 2400.00, "available": true },
+    { "t": "2026-08-01T06:00:00Z", "price": 2400.00, "list_price": 2400.00, "available": true },
+    { "t": "2026-11-05T18:00:00Z", "price": 3150.00, "list_price": 3150.00, "available": true },
+    { "t": "2026-11-27T06:00:00Z", "price": 2205.00, "list_price": 3150.00, "available": true }
+  ],
+  "gaps": [
+    { "from": "2026-09-02T00:00:00Z", "to": "2026-09-05T12:00:00Z" }
+  ],
+  "stats": {
+    "history_days": 213,
+    "median_price_90d": 2400.00,
+    "pct_vs_median_90d": -0.0813,
+    "min_price_all": 1920.00,
+    "max_price_all": 3150.00,
+    "min_price_90d": 2205.00,
+    "pct_vs_min_all": 0.1484,
+    "list_price_change_30d": 0.3125,
+    "computed_at": "2026-11-30T12:05:00Z"
+  },
+  "events": [
+    { "name": "Black Friday 2026", "start": "2026-11-27", "end": "2026-11-29" },
+    { "name": "Cyber Monday 2026", "start": "2026-11-30", "end": "2026-11-30" }
+  ],
+  "tracking_since": "2026-05-01T12:00:00Z",
+  "last_price_change_at": "2026-11-27T06:00:00Z"
+}
