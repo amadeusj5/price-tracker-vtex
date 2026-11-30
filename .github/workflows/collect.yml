@@ -1,0 +1,96 @@
+name: collect
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'                      # regular runs: 18:00, 00:00, 06:00, 12:00 in Managua
+    - cron: '0 2,4,8,10,14,16,20,22 * * *'     # extra runs, only inside events.yaml windows (+7 lead days)
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'collect (default) or migrate (apply db/migrations, no collection)'
+        type: choice
+        options: [collect, migrate]
+        default: collect
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  EVENT_CRON: '0 2,4,8,10,14,16,20,22 * * *'
+
+jobs:
+  migrate:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'migrate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -e collector
+      - run: python -m collector migrate
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+
+  gate:
+    if: github.event_name != 'workflow_dispatch' || inputs.task != 'migrate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: collector/pyproject.toml }
+      - run: pip install -e collector
+      - id: decide
+        run: |
+          if [ "${{ github.event.schedule }}" = "$EVENT_CRON" ]; then
+            python -m collector window-check
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  collect:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    strategy:
+      fail-fast: false
+      matrix: { store: [sinsa_ni, siman_ni] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: collector/pyproject.toml }
+      - run: pip install -e collector
+      - run: python -m collector collect --store ${{ matrix.store }} --out-dir out
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          COLLECTOR_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-${{ matrix.store }}-${{ github.run_id }}
+          path: out/raw-${{ matrix.store }}.ndjson.gz
+          retention-days: 90
+          if-no-files-found: warn
+          compression-level: 0                 # already gzip
+
+  analyze:
+    needs: [gate, collect]
+    if: always() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: collector/pyproject.toml }
+      - run: pip install -e collector
+      - run: python -m collector analyze
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

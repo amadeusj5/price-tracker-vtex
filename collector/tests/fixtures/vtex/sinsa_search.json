@@ -1,0 +1,182 @@
+[
+ {
+  "productId": "100397771",
+  "productName": "&CEMENTO GRIS CANAL 42.5KGS",
+  "brand": "Cemex",
+  "linkText": "cemento-gris-canal-425kgs-100397771",
+  "categories": [
+   "/Construcción/Cementos y repellos/Cemento Tipo Portlan/",
+   "/Construcción/Cementos y repellos/",
+   "/Construcción/"
+  ],
+  "categoriesIds": [
+   "/12/104/452/",
+   "/12/104/",
+   "/12/"
+  ],
+  "items": [
+   {
+    "itemId": "100397771",
+    "name": "&CEMENTO GRIS CANAL 42.5KGS",
+    "ean": "100397771_",
+    "sellers": [
+     {
+      "sellerId": "1",
+      "sellerName": "SINSA",
+      "commertialOffer": {
+       "Price": 522.57,
+       "ListPrice": 522.57,
+       "PriceWithoutDiscount": 522.57,
+       "AvailableQuantity": 99999,
+       "IsAvailable": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "productId": "154836652",
+  "productName": "REFRIGERADOR INVERTER 272L CON DISPENSADOR SILVER LG",
+  "brand": "LG",
+  "linkText": "refrigerador-inverter-272l-con-dispensador-silver-lg-154836652",
+  "categories": [
+   "/Electrodomésticos/Linea Blanca/Refrigeración/",
+   "/Electrodomésticos/Linea Blanca/",
+   "/Electrodomésticos/"
+  ],
+  "categoriesIds": [
+   "/14/119/496/",
+   "/14/119/",
+   "/14/"
+  ],
+  "items": [
+   {
+    "itemId": "154836652",
+    "name": "REFRIGERADOR INVERTER 272L CON DISPENSADOR SILVER LG",
+    "ean": "",
+    "sellers": [
+     {
+      "sellerId": "1",
+      "sellerName": "SINSA",
+      "commertialOffer": {
+       "Price": 19998.99,
+       "ListPrice": 39759.34,
+       "PriceWithoutDiscount": 19998.99,
+       "AvailableQuantity": 100,
+       "IsAvailable": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "productId": "147576979",
+  "productName": "REFRIGERADOR INVERTER CROSS DOOR S/DISPENSADOR 610 L NEGRA HISENSE",
+  "brand": "Hisense",
+  "linkText": "refrigerador-inverter-cross-door-sdispensador-610-l-negra-hisense-147576979",
+  "categories": [
+   "/Electrodomésticos/Linea Blanca/Refrigeración/",
+   "/Electrodomésticos/Linea Blanca/",
+   "/Electrodomésticos/"
+  ],
+  "categoriesIds": [
+   "/14/119/496/",
+   "/14/119/",
+   "/14/"
+  ],
+  "items": [
+   {
+    "itemId": "147576979",
+    "name": "REFRIGERADOR INVERTER CROSS DOOR S/DISPENSADOR 610 L NEGRA HISENSE",
+    "ean": "6921727075703",
+    "sellers": [
+     {
+      "sellerId": "1",
+      "sellerName": "SINSA",
+      "commertialOffer": {
+       "Price": 48999.0,
+       "ListPrice": 79999.0,
+       "PriceWithoutDiscount": 48999.0,
+       "AvailableQuantity": 100,
+       "IsAvailable": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "productId": "141315305",
+  "productName": "REFRIGERADOR INVERTER 373L CON DISPENSADOR SILVER LG",
+  "brand": "LG",
+  "linkText": "refrigerador-inverter-373l-con-dispensador-silver-lg-141315305",
+  "categories": [
+   "/Electrodomésticos/Linea Blanca/Refrigeración/",
+   "/Electrodomésticos/Linea Blanca/",
+   "/Electrodomésticos/"
+  ],
+  "categoriesIds": [
+   "/14/119/496/",
+   "/14/119/",
+   "/14/"
+  ],
+  "items": [
+   {
+    "itemId": "141315305",
+    "name": "REFRIGERADOR INVERTER 373L CON DISPENSADOR SILVER LG",
+    "ean": "8806091560117",
+    "sellers": [
+     {
+      "sellerId": "1",
+      "sellerName": "SINSA",
+      "commertialOffer": {
+       "Price": 22999.0,
+       "ListPrice": 36887.17,
+       "PriceWithoutDiscount": 22999.0,
+       "AvailableQuantity": 0,
+       "IsAvailable": false
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "productId": "141315268",
+  "productName": "REFRIGERADOR INVERTER 373L S/DISPENSADOR CLAY MINT LG",
+  "brand": "LG",
+  "linkText": "refrigerador-inverter-373l-sdispensador-clay-mint-lg-141315268",
+  "categories": [
+   "/Electrodomésticos/Linea Blanca/Refrigeración/",
+   "/Electrodomésticos/Linea Blanca/",
+   "/Electrodomésticos/"
+  ],
+  "categoriesIds": [
+   "/14/119/496/",
+   "/14/119/",
+   "/14/"
+  ],
+  "items": [
+   {
+    "itemId": "141315268",
+    "name": "REFRIGERADOR INVERTER 373L S/DISPENSADOR CLAY MINT LG",
+    "ean": "8806084255853",
+    "sellers": [
+     {
+      "sellerId": "1",
+      "sellerName": "SINSA",
+      "commertialOffer": {
+       "Price": 25999.0,
+       "ListPrice": 35999.0,
+       "PriceWithoutDiscount": 25999.0,
+       "AvailableQuantity": 0,
+       "IsAvailable": false
+      }
+     }
+    ]
+   }
+  ]
+ }
+]
