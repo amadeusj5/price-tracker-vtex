@@ -56,7 +56,7 @@ Alertas o "seguir precio" · notificaciones (Telegram, email, push) · cuentas o
                  ┌────────────────────────── LECTURA (Cloudflare) ───────┼─────────────────────────────┐
                  │  Extensión Chrome ──┐                                 │                             │
                  │                     ├──► Cloudflare Worker (API + Cache API) ──► Hyperdrive ──► Neon │
-                 │  Landing (Pages) ───┘                                                               │
+                 │  Landing (GH Pages)─┘                                                               │
                  └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -70,7 +70,7 @@ Alertas o "seguir precio" · notificaciones (Telegram, email, push) · cuentas o
 | Neon Postgres | Base de datos | 1 GB de almacenamiento por proyecto, 100 CU-horas/mes, se apaga sola tras 5 min sin uso |
 | Cloudflare Workers | API de lectura | 100,000 requests/día, **10 ms de CPU por request**, 50 subrequests por invocación |
 | Cloudflare Hyperdrive | Pool de conexiones Worker → Neon | 100,000 consultas/día |
-| Cloudflare Pages | Hosting de la landing | Subdominio `*.pages.dev` |
+| GitHub Pages | Hosting de la landing | Gratis en repos públicos; `https://<usuario>.github.io/price-tracker-ni/`. Sin encabezados propios: la CSP va en `<meta>` |
 | Artifacts de GitHub Actions | JSON crudo de cada corrida | Retención configurable de 1 a 400 días; usar 90 |
 
 **Presupuesto estimado (validar en producción):**
@@ -94,7 +94,7 @@ price-tracker-ni/
 ├── packages/
 │   └── widget/              # TypeScript: componente de la gráfica compartido — agente 03
 ├── extension/               # Chrome MV3 — agente 03
-├── landing/                 # Página estática para Cloudflare Pages — agente 04
+├── landing/                 # Página estática para GitHub Pages — agente 04
 ├── .github/workflows/       # collect.yml, deploy-worker.yml, deploy-landing.yml, ci.yml
 └── docs/                    # Estos documentos de handoff
 ```

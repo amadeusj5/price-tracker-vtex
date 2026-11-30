@@ -33,9 +33,10 @@ function resolveWidgetEntry(mode: string, command: 'build' | 'serve'): string {
   return WIDGET_STUB;
 }
 
-// Cloudflare Pages reads dist/_headers. The CSP only allows the page itself and the Worker,
-// which is what guarantees no third-party requests, fonts or trackers.
-function pagesHeaders(apiBaseUrl: string, mode: string): Plugin {
+// GitHub Pages cannot send custom headers, so the CSP goes in a <meta> tag (frame-ancestors is not
+// honoured there). It only allows the page itself and the Worker, which is what guarantees no
+// third-party requests, fonts or trackers.
+function contentSecurityPolicy(apiBaseUrl: string, mode: string): Plugin {
   const connectSrc = mode === 'mock' ? "'self'" : `'self' ${new URL(apiBaseUrl).origin}`;
   const csp = [
     "default-src 'self'",
@@ -47,27 +48,13 @@ function pagesHeaders(apiBaseUrl: string, mode: string): Plugin {
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
   ].join('; ');
 
   return {
-    name: 'ptni-pages-headers',
+    name: 'ptni-content-security-policy',
     apply: 'build',
-    generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: '_headers',
-        source: [
-          '/*',
-          `  Content-Security-Policy: ${csp}`,
-          '  Referrer-Policy: no-referrer',
-          '  X-Content-Type-Options: nosniff',
-          '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
-          '/assets/*',
-          '  Cache-Control: public, max-age=31536000, immutable',
-          '',
-        ].join('\n'),
-      });
+    transformIndexHtml() {
+      return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: csp }, injectTo: 'head-prepend' }];
     },
   };
 }
@@ -76,8 +63,11 @@ export default defineConfig(({ mode, command }) => {
   const env = { ...loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), ''), ...process.env };
   const apiBaseUrl = resolveApiBaseUrl(mode, command, env.API_BASE_URL);
   const repoUrl = env.REPO_URL ?? '';
+  // GitHub Pages serves a project site under /<repo>/; the deploy workflow passes it.
+  const basePath = env.BASE_PATH ?? '/';
 
   return {
+    base: basePath,
     resolve: {
       alias: { 'ptni:widget': resolveWidgetEntry(mode, command) },
     },
@@ -85,7 +75,7 @@ export default defineConfig(({ mode, command }) => {
       __API_BASE_URL__: JSON.stringify(apiBaseUrl),
       __REPO_URL__: JSON.stringify(repoUrl),
     },
-    plugins: [pagesHeaders(apiBaseUrl, mode)],
+    plugins: [contentSecurityPolicy(apiBaseUrl, mode)],
     build: {
       target: 'es2020',
       outDir: 'dist',

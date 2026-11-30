@@ -15,7 +15,7 @@ Historial público de precios para SINSA y Simán Nicaragua. Solo rastrea y mues
 | `worker/` | API de lectura (Cloudflare Worker) | agente 02 |
 | `packages/widget/` | Widget de la gráfica; `src/types.ts` es el contrato de 00 §10–§11 | agente 03 |
 | `extension/` | Extensión de Chrome MV3 | agente 03 |
-| `landing/` | Landing para Cloudflare Pages | agente 04 |
+| `landing/` | Landing para GitHub Pages | agente 04 |
 | `fixtures/history/` | Respuestas de ejemplo de `GET /v1/history` | compartido |
 | `scripts/` | Utilidades compartidas | — |
 

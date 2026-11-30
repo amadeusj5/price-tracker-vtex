@@ -15,7 +15,7 @@ Solo tracking: **sin cuentas, sin alertas, sin notificaciones, sin promociones b
 ## 2. Stack
 
 - Sitio estático con **Vite + TypeScript**, sin framework (o Preact si hace falta, con un máximo de ~10 KB extra).
-- Hosting en **Cloudflare Pages**, en `https://<nombre>.pages.dev`.
+- Hosting en **GitHub Pages**, en `https://<usuario>.github.io/price-tracker-ni/` (decisión del 2026-11-30: reemplaza a Cloudflare Pages).
 - Variable de build `API_BASE_URL`, con la URL del Worker que entrega el agente 02.
 - Sin cookies, sin analítica de terceros, sin fuentes externas: usar fuentes del sistema.
 
@@ -65,7 +65,7 @@ Mensajes:
 
 ## 5. Enlaces directos y compartir
 
-- `https://<nombre>.pages.dev/?url=<url codificada>` carga el historial directamente. Al buscar, actualizar la URL con `history.replaceState`, para que el enlace se pueda copiar y compartir.
+- `https://<usuario>.github.io/price-tracker-ni/?url=<url codificada>` carga el historial directamente. Al buscar, actualizar la URL con `history.replaceState`, para que el enlace se pueda copiar y compartir.
 - Botón **"Compartir"**: usa `navigator.share()` si existe y, si no, copia el enlace al portapapeles.
 - Metadatos Open Graph genéricos (título, descripción, `og-image.png`). En el MVP no se generan por producto.
 
@@ -84,8 +84,8 @@ Mensajes:
 
 ## 7. Despliegue
 
-- `.github/workflows/deploy-landing.yml`: al hacer push a `main` con cambios en `landing/**`, `packages/widget/**` o `config/**`: build y despliegue con `wrangler pages deploy landing/dist --project-name=<nombre>`.
-- Secrets compartidos con el Worker: `CLOUDFLARE_API_TOKEN` (con permiso de Pages) y `CLOUDFLARE_ACCOUNT_ID`.
+- `.github/workflows/deploy-landing.yml`: al hacer push a `main` con cambios en `landing/**`, `packages/widget/**` o `config/**`: build con `BASE_PATH=/<repo>/` y despliegue con `actions/deploy-pages`.
+- No necesita secrets: solo la variable de repo `API_BASE_URL` y Pages habilitado en **Settings → Pages → Source: GitHub Actions**.
 
 ---
 
@@ -120,7 +120,8 @@ API_BASE_URL=https://<worker>.workers.dev npm run build -w landing   # build de 
 - `API_BASE_URL` es obligatoria para `build` (y debe ser `https://`); sin ella el build falla. `build:mock` genera un sitio con la API simulada.
 - Modo mock: los slugs `mock-500` y `mock-red` (p. ej. `https://www.sinsa.com.ni/mock-500/p`) simulan un 5xx y un error de red; cualquier otro slug desconocido responde `404 not_tracked_yet`.
 - Un build de producción sin `packages/widget/src/index.ts` falla; en `dev`, `mock` y tests se usa un widget de prueba (`landing/src/dev/widget-stub.ts`).
-- `landing/dist/_headers` (Cloudflare Pages) fija una CSP que solo permite `'self'` y el origen de `API_BASE_URL`, además de `Referrer-Policy: no-referrer`.
+- El build inyecta en `index.html` una CSP como `<meta http-equiv>` que solo permite `'self'` y el origen de `API_BASE_URL`; `index.html` ya trae `<meta name="referrer" content="no-referrer">`. GitHub Pages no admite encabezados propios, así que `frame-ancestors`, `X-Content-Type-Options` y `Permissions-Policy` ya no se envían.
+- `BASE_PATH` (p. ej. `/price-tracker-ni/`) fija la subruta del sitio; por defecto `/`.
 
 ### Decisiones
 - **Título:** "¿Cuánto costaba antes?" (§6). El original usaba una palabra prohibida en la interfaz (00 §2 y §11); §6 ya está corregido.
@@ -129,7 +130,7 @@ API_BASE_URL=https://<worker>.workers.dev npm run build -w landing   # build de 
 - `product.url` de la API solo se usa como enlace si pasa la misma validación que la entrada del usuario.
 
 ### Criterios de aceptación (§8), verificados con el widget del agente 03 (commit `a3048e1`) y la API simulada
-Pruebas en emulación con Playwright 1.57: Chromium como "Pixel 7" (Chrome Android) y WebKit 26 como "iPhone 14" (Safari iOS), sobre el build `build:mock` servido con `vite preview` y también con `wrangler pages dev` (para aplicar `_headers`). 32 de 32 comprobaciones pasaron en cada servidor.
+Pruebas en emulación con Playwright 1.57: Chromium como "Pixel 7" (Chrome Android) y WebKit 26 como "iPhone 14" (Safari iOS), sobre el build `build:mock` servido con `vite preview` y también con `wrangler pages dev` (para aplicar `_headers`). 32 de 32 comprobaciones pasaron en cada servidor. Tras el cambio a GitHub Pages (2026-11-30) se repitió en Chromium "Pixel 7" con `BASE_PATH=/price-tracker-ni/` y la CSP en `<meta>`: widget visible, todas las respuestas 200 y sin violaciones de CSP.
 
 - [x] SINSA `cemento-gris-canal-425kgs-100397771/p` → widget del SKU `100397771` (test `app.test.ts` y E2E).
 - [x] Simán `?skuId=2003926` → variante de 50 ml; el selector lista `2003940` y `2003926`; al elegir 100 ml se pide `?store=siman_ni&sku=2003940`, se actualiza el mismo widget y `?url=` pasa a `skuId=2003940`.
@@ -138,11 +139,10 @@ Pruebas en emulación con Playwright 1.57: Chromium como "Pixel 7" (Chrome Andro
 - [x] Los 6 mensajes de §4 aparecen en su caso; "Reintentar" solo en error de red o 5xx y repite la misma petición.
 - [~] Chrome Android y Safari iOS: pasa en emulación (Playwright). **Falta probar en dispositivo real** (no hay dispositivo disponible).
 - [x] Lighthouse 12.8 móvil (con el widget real): Performance 99–100, Accessibility 100, Best Practices 100, SEO 100; LCP 1.4 s, CLS ≤ 0.053, TBT 0 ms (portada, Simán y SINSA vía `?url=`).
-- [x] Sin cookies, `localStorage`/`sessionStorage` vacíos, cero requests fuera del propio origen y sin errores de consola; el bundle de producción no incluye el mock ni los fixtures. La CSP de `_headers` no rompe nada.
+- [x] Sin cookies, `localStorage`/`sessionStorage` vacíos, cero requests fuera del propio origen y sin errores de consola; el bundle de producción no incluye el mock ni los fixtures. La CSP no rompe nada.
 
 **Pendiente contra datos reales:** repetir los cinco primeros criterios con el Worker desplegado (agente 02) cuando exista `API_BASE_URL`.
 
 ### Pasos manuales (humano)
-1. Crear el proyecto de Cloudflare Pages (Direct Upload) y guardar su nombre en la variable de repo `CLOUDFLARE_PAGES_PROJECT`.
-2. Guardar la URL del Worker en la variable de repo `API_BASE_URL`.
-3. Secrets `CLOUDFLARE_API_TOKEN` (con permiso de Pages) y `CLOUDFLARE_ACCOUNT_ID`. El workflow falla con un mensaje claro si falta alguno.
+1. Habilitar GitHub Pages: **Settings → Pages → Source: GitHub Actions**.
+2. Guardar la URL del Worker en la variable de repo `API_BASE_URL`. El workflow falla con un mensaje claro si falta.
