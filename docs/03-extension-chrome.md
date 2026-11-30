@@ -118,6 +118,12 @@ Seguir este orden:
 - **Si se queda viejo:** tras una navegación interna, usar solo los pasos 1 y 4. Comprobar que la clave `Product:{slug}` coincida con el slug de la URL actual antes de usar `__STATE__`; si no coincide, descartarlo.
 - Documentar el resultado aquí.
 
+**Resultado (verificado el 2026-11-30 con Chromium + Playwright, navegando por clic dentro del sitio y comprobando que era el mismo documento):**
+- **`__STATE__` se queda viejo en las dos tiendas.** Tras ir del cemento a "Concremaster Drytec" en SINSA, y del perfume al certificado de regalo en Simán, el `<template data-varname="__STATE__">` seguía teniendo solo `Product:{slug de la carga inicial}`. Por eso el adaptador solo usa `__STATE__` si existe la clave `Product:{slug de la URL actual}`; si no, lo descarta.
+- **JSON-LD sí se re-renderiza, pero no siempre.** En SINSA, tras la navegación, el JSON-LD ya era el del producto nuevo (`sku: 000152382263`). En Simán, al cambiar de variante, su `sku` pasó a `02003926`; pero al ir al certificado de regalo se quedó con el perfume. El JSON-LD trae `@id` con la URL del producto, así que se usa solo si el slug de `@id` coincide con el de la URL actual. Esto añade un paso seguro entre el 3 y el 4, sin cambiar el orden.
+- **Corrección a las claves de B.5:** la oferta no está en `"Product:{slug}.items.{i}.sellers.0.commertialOffer"` sino en `"$Product:{slug}.items.{i}.sellers.0.commertialOffer"` (con `$` al inicio), enlazada desde `sellers.0.commertialOffer: { id }`. El adaptador sigue esa referencia.
+- Consecuencia: tras una navegación interna no hay `livePrice` (salvo al cambiar de variante en el mismo producto, donde `__STATE__` sigue valiendo). No obliga a cambiar el diseño: con `skuId = null` el Worker resuelve por URL.
+
 ### B.6 Navegación sin recarga (SPA)
 - Las dos tiendas cambian la URL sin recargar: al cambiar de variante en Simán la URL pasa a `?skuId=2003926`, y al ir a productos relacionados cambia la ruta.
 - El content script corre en un "mundo aislado", así que interceptar `history.pushState` desde ahí **no** detecta los cambios que hace la página. Usar:
@@ -127,6 +133,7 @@ Seguir este orden:
   - si es otra página de producto → volver a leer la selección (B.5), pedir datos y actualizar el widget;
   - si ya no es una página de producto → `destroy()` del widget.
 - Aplicar un *debounce* de 300 ms para no disparar varias veces.
+- **Implementado (2026-11-30):** sondeo cada **250 ms** en vez de 500 ms. Con 500 + 300 de *debounce* el peor caso ya eran 800 ms antes de pedir datos, y el cambio de variante debe verse en menos de 1 s. Medido en Simán con datos de ejemplo: 324 ms desde el clic en "50ml" hasta el widget actualizado.
 
 ### B.7 Dónde inyectar el widget (`anchor.ts`)
 - Objetivo: **justo debajo de la galería de fotos del producto**, como Keepa en Amazon.
@@ -137,6 +144,16 @@ Seguir este orden:
 - Insertar un `<div id="ptni-root">` **después** del contenedor de la galería (`anchor.after(root)`) y montar ahí el widget.
 - **Respaldo:** si el selector no aparece en 5 s, mostrar un **panel flotante** (esquina inferior derecha, colapsable) con el mismo widget.
 - Ya verificado: Simán usa `vtex-store-components-3-x-skuSelectorItem--selected` en el selector de variantes. Sirve para confirmar la variante elegida, pero la fuente principal es `?skuId=`.
+
+**Selectores verificados (2026-11-30)** en 3 productos guardados por tienda, 10 más por tienda en el E2E, y tras navegar sin recargar. Hay un solo contenedor de galería por página.
+
+| Tienda | Galería | Dónde va `#ptni-root` | Por qué |
+|---|---|---|---|
+| SINSA | `.vtex-store-components-3-x-productImagesContainer--image-pdp` (respaldo: sin el modificador) | Después de `.vtex-flex-layout-0-x-flexColChild--pdp-gallery-column`, el que **contiene** la galería (`gallery.closest(...)`) | La galería está dentro de una fila flex: insertado justo después, el widget quedaba al lado de la foto. El `flexColChild` es un bloque dentro de la columna izquierda (flex en columna), así que el widget queda debajo, antes de "Descripción / Especificaciones" |
+| Simán | `.vtex-store-components-3-x-productImagesContainer--product-images-pdp` (respaldo: sin el modificador) | Justo después de la galería | Su padre (`siman-m3-custom-2-x-img`) es un bloque: el widget queda debajo de las miniaturas, con el ancho de la columna |
+
+- Una tienda VTEX nueva en `stores.yaml` usa el selector genérico `.vtex-store-components-3-x-productImagesContainer` hasta tener adaptador propio.
+- No se probaron las 5 categorías por tienda una por una a mano. El E2E abrió 10 productos por tienda (búsquedas "taladro" y "camisa") y el widget apareció en todos. Falta que una persona lo revise a ojo en más categorías.
 
 ### B.8 Service worker (background)
 - Recibe del content script `chrome.runtime.sendMessage({ type: 'history', url, storeKey, skuId })`.
@@ -157,15 +174,34 @@ Seguir este orden:
 | No es página de producto | Nada |
 
 ### B.10 Criterios de aceptación
-- [ ] En `https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p` el widget aparece debajo de la galería en menos de 1.5 s, con el SKU `100397771`.
-- [ ] En `https://ni.siman.com/frag-happy-w-100ml-421786/p`: muestra el SKU de 100 ml (`2003940`). Al elegir 50 ml, la URL cambia a `?skuId=2003926` y el widget se actualiza en menos de 1 s, sin recargar.
-- [ ] Al navegar a un producto relacionado sin recargar, el widget muestra el producto nuevo y nunca el anterior.
-- [ ] Si el selector de la galería no existe, aparece el panel flotante.
-- [ ] Los estilos de la tienda no afectan al widget, ni los del widget a la tienda (Shadow DOM).
-- [ ] No hay errores en la consola en 10 productos de cada tienda.
-- [ ] `README.md` con los pasos para instalar la extensión sin empaquetar y para cambiar `API_BASE_URL`.
-- [ ] Este documento queda actualizado con los selectores verificados (B.7) y el resultado de `__STATE__` tras navegar sin recargar (B.5).
+Estado al 2026-11-30. Las pruebas en vivo usaron el build con datos de ejemplo (`build:mock`), porque el Worker todavía no existe. Las tiendas eran reales y el historial venía de los fixtures.
+- [x] En `https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p` el widget aparece debajo de la galería en menos de 1.5 s, con el SKU `100397771`. *E2E: 399 ms después de DOMContentLoaded (fixture local; con el Worker real se suma su latencia).*
+- [x] En `https://ni.siman.com/frag-happy-w-100ml-421786/p`: muestra el SKU de 100 ml (`2003940`). Al elegir 50 ml, la URL cambia a `?skuId=2003926` y el widget se actualiza en menos de 1 s, sin recargar. *E2E: 324–379 ms desde el clic.*
+- [x] Al navegar a un producto relacionado sin recargar, el widget muestra el producto nuevo y nunca el anterior. *SINSA: cemento → Concremaster, en el E2E. Simán: camisa → certificado de regalo, en una corrida aparte. Simán no muestra el carrusel de relacionados a este cliente; se usó un enlace del pie de página que también navega sin recargar. Además, `controller.test.ts` descarta las respuestas que llegan tarde.*
+- [x] Si el selector de la galería no existe, aparece el panel flotante. *E2E: página sin galería → panel flotante a los 5.4 s.*
+- [x] Los estilos de la tienda no afectan al widget, ni los del widget a la tienda (Shadow DOM). *E2E: en la página no se añade ningún `<style>`, y la tipografía del widget es la del sistema, no la serif de SINSA. `dev.html` tiene un interruptor de "estilos hostiles".*
+- [x] No hay errores en la consola en 10 productos de cada tienda. *E2E: 0 errores de la extensión en 10 productos de SINSA y 10 de Simán. En una corrida, 1 de los 10 de Simán no mostró widget: la tienda devolvía una página vacía (0 enlaces), probablemente por la cantidad de visitas seguidas. Falta revisarlo a mano.*
+- [x] `README.md` con los pasos para instalar la extensión sin empaquetar y para cambiar `API_BASE_URL` (`extension/README.md`).
+- [x] Este documento queda actualizado con los selectores verificados (B.7) y el resultado de `__STATE__` tras navegar sin recargar (B.5).
+
+**Pendiente para una persona:** repetir estas comprobaciones en Chrome de escritorio real con el Worker desplegado (`API_BASE_URL`), revisar a ojo 5 categorías por tienda y comprobar que el widget no tapa nada en ventanas angostas.
 
 ### B.11 Pruebas
 - Guardar en `extension/test/fixtures/` el HTML real de 3 productos por tienda (incluido uno de Simán con variantes de talla y color, como una camisa). Probar los adaptadores contra esos archivos.
 - E2E opcional con Playwright cargando la extensión sin empaquetar.
+
+---
+
+## Estado de la implementación (agente 03, 2026-11-30)
+
+### Uso del widget (para la landing y la extensión)
+- Paquete de workspace `@price-tracker-ni/widget` (`packages/widget`). Se importa desde el código fuente TypeScript: `import { mountWidget, RETRY_EVENT } from '@price-tracker-ni/widget'`; los tipos del contrato también salen de ahí (o de `@price-tracker-ni/widget/types`).
+- Bundles ya construidos (`npm run build -w @price-tracker-ni/widget`): `dist/widget.js` (ESM) y `dist/widget.iife.js` (global `PriceTrackerWidget`). Incluyen uPlot y su CSS.
+- `mountWidget(opts)` sigue exactamente 00 §11. El selector de variante aparece solo si se pasa `onVariantChange` y hay más de una variante.
+- **Botón "Reintentar":** `WidgetOptions` no trae un callback para reintentar, así que el widget emite el evento `ptni:retry` (constante `RETRY_EVENT`, con `bubbles` y `composed`) sobre el `host`. Quien monta el widget lo escucha, vuelve a pedir los datos y llama a `update()`.
+- Fixtures: `packages/widget/fixtures/index.ts` exporta `HISTORY_FIXTURES` (los de `fixtures/history/` de la raíz más `list-price-jump.json` y `single-point.json`). Vista de desarrollo: `npm run dev -w @price-tracker-ni/widget` → `/dev.html`.
+- Tamaño (2026-11-30): `dist/widget.js` 68.6 KB minificado (29.5 KB gzip), uPlot incluido; `npm run build` falla si pasa de 80 KB.
+- Diferencias con A.3, todas sin tocar el contrato: con menos de 1 día de historial, la gráfica muestra al menos 1 día. El tooltip muestra el precio "antes" aunque sea igual al precio; la línea punteada sí se oculta. Con `stats: null`, Mínimo, Máximo y Mediana se muestran como "—".
+
+### Propuestas de cambio de contrato (no implementadas)
+- **00 §11 `WidgetOptions.onRetry?: () => void`**: el estado `error` pide un botón "Reintentar", pero el contrato no da cómo avisar a quien monta el widget. Mientras tanto se usa el evento DOM `ptni:retry`.

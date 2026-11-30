@@ -1,0 +1,28 @@
+{
+  "name": "@price-tracker-ni/widget",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./fixtures": "./fixtures/index.ts",
+    "./dist/*": "./dist/*"
+  },
+  "scripts": {
+    "dev": "vite --open /dev.html",
+    "build": "vite build && node scripts/size.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "uplot": "^1.6.31"
+  },
+  "devDependencies": {
+    "happy-dom": "^15.11.0",
+    "vite": "^5.4.0",
+    "vitest": "^2.1.0"
+  }
+}
