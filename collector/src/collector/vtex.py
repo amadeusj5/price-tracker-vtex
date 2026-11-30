@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import random
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -16,7 +17,8 @@ from .config import Store
 
 log = logging.getLogger(__name__)
 
-USER_AGENT = "PriceTrackerNI/0.1 (+https://github.com/price-tracker-ni)"
+# The workflow sets COLLECTOR_REPO_URL to the public repo, so the stores can see who is calling.
+USER_AGENT = f"PriceTrackerNI/0.1 (+{os.environ.get('COLLECTOR_REPO_URL', 'https://github.com/price-tracker-ni')})"
 SEARCH_PATH = "/api/catalog_system/pub/products/search"
 TREE_PATH = "/api/catalog_system/pub/category/tree/4"
 

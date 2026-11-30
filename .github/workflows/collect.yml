@@ -71,6 +71,7 @@ jobs:
       - run: python -m collector collect --store ${{ matrix.store }} --out-dir out
         env:
           DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          COLLECTOR_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
