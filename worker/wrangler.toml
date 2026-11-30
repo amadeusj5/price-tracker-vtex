@@ -1,0 +1,12 @@
+name = "price-tracker-ni"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# The real id is injected at deploy time from the HYPERDRIVE_ID secret (see README.md).
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "HYPERDRIVE_ID_PLACEHOLDER"
+
+[observability]
+enabled = true
