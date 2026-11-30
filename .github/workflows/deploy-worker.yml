@@ -6,7 +6,7 @@ on:
     paths:
       - 'worker/**'
       - 'config/**'
-      - 'packages/widget/src/types.ts'
+      - 'packages/widget/src/api-types.ts'
       - 'scripts/gen-config.mjs'
       - 'docs/00-contexto-y-contratos.md'
       - 'package-lock.json'
