@@ -103,3 +103,16 @@ def test_black_friday_window_includes_seven_lead_days(day, expected):
     event = in_event_window(load_events(), dt.date.fromisoformat(day))
 
     assert (event.name if event else None) == expected
+
+
+def test_snapshot_reports_an_invalid_product_once_even_if_listed_twice(sinsa_products):
+    from collector.collect import Snapshot
+
+    broken = sinsa_products[0]
+    broken["productName"] = ""
+    snapshot = Snapshot(store_key="sinsa_ni")
+
+    first, second = snapshot.add(broken), snapshot.add(broken)
+
+    assert (first, second) == (True, False)
+    assert [issue["kind"] for issue in snapshot.issues] == ["empty_name"]

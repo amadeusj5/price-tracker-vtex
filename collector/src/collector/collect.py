@@ -31,12 +31,14 @@ class Snapshot:
     skus: dict[str, SkuRow] = field(default_factory=dict)
     issues: list[dict] = field(default_factory=list)
     _slugs: dict[str, str] = field(default_factory=dict)
+    _seen_product_ids: set[str] = field(default_factory=set)
 
     def add(self, raw: dict) -> bool:
         """Returns True when the product is new in this run (the raw archive keeps one copy)."""
         product_id = str(raw.get("productId", "")).strip()
-        if product_id in self.products:
+        if product_id in self._seen_product_ids:
             return False
+        self._seen_product_ids.add(product_id)
         product, skus, issues = normalize_product(self.store_key, raw)
         self.issues.extend(issues)
         if product is None:

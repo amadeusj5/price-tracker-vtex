@@ -271,7 +271,7 @@ class VtexClient:
                     return
                 try:
                     leaf_result = await self.crawl_leaf(leaf, sink)
-                except (VtexError, ValueError) as exc:
+                except Exception as exc:  # one broken leaf must not sink the whole store
                     leaf_result = LeafResult(leaf=leaf, ok=False)
                     leaf_result.errors.append({"kind": "leaf_failed", "leaf": leaf.path, "detail": str(exc)[:300]})
                 crawl.errors.extend(leaf_result.errors)
