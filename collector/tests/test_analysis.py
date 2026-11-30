@@ -2,7 +2,6 @@ import datetime as dt
 from decimal import Decimal
 
 import pytest
-
 from collector.analysis import compute_stats
 from collector.config import load_analysis
 

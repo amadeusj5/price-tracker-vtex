@@ -5,7 +5,6 @@ from pathlib import Path
 
 import psycopg
 import pytest
-
 from collector import db
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vtex"

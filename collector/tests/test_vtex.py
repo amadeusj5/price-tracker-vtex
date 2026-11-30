@@ -4,7 +4,6 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-
 from collector.config import Store
 from collector.vtex import (
     Leaf,

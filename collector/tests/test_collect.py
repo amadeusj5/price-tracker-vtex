@@ -5,7 +5,6 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-
 from collector.collect import CollectOptions, collect, run_status
 from collector.config import Store, load_events
 from collector.main import in_event_window
