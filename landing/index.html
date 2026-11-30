@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Historial de precios · SINSA y Simán Nicaragua</title>
+    <meta name="description" content="Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio." />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1f3a5f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_NI" />
+    <meta property="og:title" content="Historial de precios · SINSA y Simán Nicaragua" />
+    <meta property="og:description" content="Pega el enlace de un producto y mira cuánto ha costado antes." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="intro">
+        <h1>¿Cuánto costaba antes?</h1>
+        <p class="subtitle">Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio</p>
+      </header>
+
+      <form id="search-form" class="search" role="search" novalidate>
+        <label for="url-input" class="label">Enlace del producto</label>
+        <div class="field">
+          <input
+            id="url-input"
+            name="url"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="go"
+            placeholder="https://www.sinsa.com.ni/…/p"
+            aria-describedby="message"
+          />
+          <button id="paste-button" class="button button-secondary" type="button" hidden>Pegar</button>
+        </div>
+        <button class="button button-primary" type="submit">Ver historial</button>
+      </form>
+
+      <div class="feedback">
+        <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+        <button id="retry-button" class="button button-secondary" type="button" hidden>Reintentar</button>
+      </div>
+
+      <section id="result" class="result" aria-label="Historial del producto" hidden>
+        <div id="widget-host" class="widget-host"></div>
+        <div id="product" class="product" hidden>
+          <h2 id="product-name" class="product-name"></h2>
+          <p id="product-store" class="product-store"></p>
+          <div class="product-actions">
+            <a id="product-link" class="button button-secondary" target="_blank" rel="noopener noreferrer">Abrir en la tienda</a>
+            <button id="share-button" class="button button-secondary" type="button">Compartir</button>
+          </div>
+          <p id="share-feedback" class="share-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Proyecto personal · Datos públicos de las tiendas · Solo precios públicos</p>
+      <p><a id="repo-link" href="#" hidden>Código fuente</a></p>
+    </footer>
+  </body>
+</html>

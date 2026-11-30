@@ -103,3 +103,47 @@ Mensajes:
 ## 9. Después del MVP (no construir ahora)
 - **Web Share Target (PWA):** que la landing aparezca en el menú "Compartir" del celular y reciba la URL directo, sin copiar y pegar.
 - Open Graph por producto (imagen con la gráfica).
+
+---
+
+## 10. Estado de la implementación y verificaciones (agente 04, 2026-11-30)
+
+### Cómo correrla
+```sh
+npm install
+npm test -w landing          # gen:config + vitest (parse-url y flujo completo con happy-dom)
+npm run typecheck -w landing
+npm run dev:mock -w landing  # landing con la API simulada desde fixtures/history/*.json (sin Worker)
+npm run dev -w landing       # contra un Worker local: API_BASE_URL=http://127.0.0.1:8787 por defecto
+API_BASE_URL=https://<worker>.workers.dev npm run build -w landing   # build de producción → landing/dist
+```
+- `API_BASE_URL` es obligatoria para `build` (y debe ser `https://`); sin ella el build falla. `build:mock` genera un sitio con la API simulada.
+- Modo mock: los slugs `mock-500` y `mock-red` (p. ej. `https://www.sinsa.com.ni/mock-500/p`) simulan un 5xx y un error de red; cualquier otro slug desconocido responde `404 not_tracked_yet`.
+- Un build de producción sin `packages/widget/src/index.ts` falla; en `dev`, `mock` y tests se usa un widget de prueba (`landing/src/dev/widget-stub.ts`).
+- `landing/dist/_headers` (Cloudflare Pages) fija una CSP que solo permite `'self'` y el origen de `API_BASE_URL`, además de `Referrer-Policy: no-referrer`.
+
+### Decisiones
+- **Título:** se usa "¿Cuánto costaba antes?" en lugar de "¿Es buena oferta?" (§6), porque la palabra "oferta" está prohibida en la interfaz (00 §2 y §11).
+- Los errores (§4) los muestra la landing con sus propios mensajes y su botón "Reintentar"; el widget solo se monta en `loading` y `ready`. Así no dependemos del evento `ptni:retry` del widget.
+- La URL pegada se normaliza a `https://host/ruta/p[?skuId=N]` (sin `utm_*` ni fragmento) antes de llamar al Worker y al escribirla en `?url=`.
+- `product.url` de la API solo se usa como enlace si pasa la misma validación que la entrada del usuario.
+
+### Criterios de aceptación (§8), verificados con el widget del agente 03 (commit `a3048e1`) y la API simulada
+Pruebas en emulación con Playwright 1.57: Chromium como "Pixel 7" (Chrome Android) y WebKit 26 como "iPhone 14" (Safari iOS), sobre el build `build:mock` servido con `vite preview` y también con `wrangler pages dev` (para aplicar `_headers`). 32 de 32 comprobaciones pasaron en cada servidor.
+
+- [x] SINSA `cemento-gris-canal-425kgs-100397771/p` → widget del SKU `100397771` (test `app.test.ts` y E2E).
+- [x] Simán `?skuId=2003926` → variante de 50 ml; el selector lista `2003940` y `2003926`; al elegir 100 ml se pide `?store=siman_ni&sku=2003940`, se actualiza el mismo widget y `?url=` pasa a `skuId=2003940`.
+- [x] "Mira esto https://… está barato" funciona (test y E2E).
+- [x] `?url=` en el enlace de la landing carga el historial directamente.
+- [x] Los 6 mensajes de §4 aparecen en su caso; "Reintentar" solo en error de red o 5xx y repite la misma petición.
+- [~] Chrome Android y Safari iOS: pasa en emulación (Playwright). **Falta probar en dispositivo real** (no hay dispositivo disponible).
+- [x] Lighthouse 12.8 móvil (con el widget real): Performance 99–100, Accessibility 100, Best Practices 100, SEO 100; LCP 1.4 s, CLS ≤ 0.053, TBT 0 ms (portada, Simán y SINSA vía `?url=`).
+- [x] Sin cookies, `localStorage`/`sessionStorage` vacíos, cero requests fuera del propio origen y sin errores de consola; el bundle de producción no incluye el mock ni los fixtures. La CSP de `_headers` no rompe nada.
+
+**Pendiente contra datos reales:** repetir los cinco primeros criterios con el Worker desplegado (agente 02) cuando exista `API_BASE_URL`.
+
+### Pasos manuales (humano)
+1. Crear el proyecto de Cloudflare Pages (Direct Upload) y guardar su nombre en la variable de repo `CLOUDFLARE_PAGES_PROJECT`.
+2. Guardar la URL del Worker en la variable de repo `API_BASE_URL`.
+3. Secrets `CLOUDFLARE_API_TOKEN` (con permiso de Pages) y `CLOUDFLARE_ACCOUNT_ID`. El workflow falla con un mensaje claro si falta alguno.
+4. Al integrar en `main`: regenerar y commitear `package-lock.json` (`npm install`), porque `deploy-landing.yml` usa `npm ci`.
