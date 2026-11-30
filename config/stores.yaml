@@ -1,0 +1,21 @@
+stores:
+  - key: sinsa_ni              # ID estable; se usa en la BD y en la API
+    name: SINSA
+    country: NI
+    currency: NIO
+    base_url: https://www.sinsa.com.ni
+    hosts: [www.sinsa.com.ni, sinsa.com.ni]
+    platform: vtex
+    variants: false            # SINSA: 1 SKU por producto (verificado)
+    sales_channel: null        # Usar el canal por defecto (no enviar sc)
+    active: true
+  - key: siman_ni
+    name: Simán Nicaragua
+    country: NI
+    currency: NIO
+    base_url: https://ni.siman.com
+    hosts: [ni.siman.com]
+    platform: vtex
+    variants: true             # Simán: varios SKUs por producto (tallas, colores, tamaños)
+    sales_channel: null        # Simán responde 401 si se envía sc → NO enviarlo
+    active: true

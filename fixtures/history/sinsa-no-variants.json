@@ -1,0 +1,38 @@
+{
+  "store": { "key": "sinsa_ni", "name": "SINSA", "currency": "NIO" },
+  "product": {
+    "product_id": "100397771",
+    "name": "CEMENTO GRIS CANAL 42.5KGS",
+    "brand": "Cemex",
+    "url": "https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p"
+  },
+  "sku": { "sku_id": "100397771", "name": "CEMENTO GRIS CANAL 42.5KGS" },
+  "variants": [],
+  "current": { "price": 522.57, "list_price": 522.57, "available": true, "checked_at": "2026-11-30T18:00:00Z" },
+  "series": [
+    { "t": "2026-08-01T12:00:00Z", "price": 540.00, "list_price": 540.00, "available": true },
+    { "t": "2026-09-10T06:00:00Z", "price": 510.00, "list_price": 540.00, "available": true },
+    { "t": "2026-09-24T18:00:00Z", "price": 540.00, "list_price": 540.00, "available": true },
+    { "t": "2026-10-20T00:00:00Z", "price": 560.00, "list_price": 560.00, "available": true },
+    { "t": "2026-11-05T12:00:00Z", "price": 540.00, "list_price": 540.00, "available": true },
+    { "t": "2026-11-27T06:00:00Z", "price": 522.57, "list_price": 522.57, "available": true }
+  ],
+  "gaps": [],
+  "stats": {
+    "history_days": 121,
+    "median_price_90d": 540.00,
+    "pct_vs_median_90d": -0.0323,
+    "min_price_all": 510.00,
+    "max_price_all": 560.00,
+    "min_price_90d": 510.00,
+    "pct_vs_min_all": 0.0246,
+    "list_price_change_30d": 0.0,
+    "computed_at": "2026-11-30T18:05:00Z"
+  },
+  "events": [
+    { "name": "Black Friday 2026", "start": "2026-11-27", "end": "2026-11-29" },
+    { "name": "Cyber Monday 2026", "start": "2026-11-30", "end": "2026-11-30" }
+  ],
+  "tracking_since": "2026-08-01T12:00:00Z",
+  "last_price_change_at": "2026-11-27T06:00:00Z"
+}

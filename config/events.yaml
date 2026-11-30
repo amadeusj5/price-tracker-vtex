@@ -1,0 +1,7 @@
+events:
+  - name: Black Friday 2026
+    start: 2026-11-27
+    end: 2026-11-29
+  - name: Cyber Monday 2026
+    start: 2026-11-30
+    end: 2026-11-30

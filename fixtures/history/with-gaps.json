@@ -1,0 +1,40 @@
+{
+  "store": { "key": "sinsa_ni", "name": "SINSA", "currency": "NIO" },
+  "product": {
+    "product_id": "100288810",
+    "name": "PISO CERAMICO 45X45 BEIGE",
+    "brand": "Interceramic",
+    "url": "https://www.sinsa.com.ni/piso-ceramico-45x45-beige-100288810/p"
+  },
+  "sku": { "sku_id": "100288810", "name": "PISO CERAMICO 45X45 BEIGE" },
+  "variants": [],
+  "current": { "price": 312.00, "list_price": 345.00, "available": true, "checked_at": "2026-11-30T18:00:00Z" },
+  "series": [
+    { "t": "2026-10-01T12:00:00Z", "price": 345.00, "list_price": 345.00, "available": true },
+    { "t": "2026-10-14T06:00:00Z", "price": 330.00, "list_price": 345.00, "available": true },
+    { "t": "2026-11-02T00:00:00Z", "price": 345.00, "list_price": 345.00, "available": false },
+    { "t": "2026-11-08T18:00:00Z", "price": 345.00, "list_price": 345.00, "available": true },
+    { "t": "2026-11-21T12:00:00Z", "price": 312.00, "list_price": 345.00, "available": true }
+  ],
+  "gaps": [
+    { "from": "2026-10-12T00:00:00Z", "to": "2026-10-14T06:00:00Z" },
+    { "from": "2026-11-20T00:00:00Z", "to": "2026-11-21T12:00:00Z" }
+  ],
+  "stats": {
+    "history_days": 60,
+    "median_price_90d": 345.00,
+    "pct_vs_median_90d": -0.0957,
+    "min_price_all": 312.00,
+    "max_price_all": 345.00,
+    "min_price_90d": 312.00,
+    "pct_vs_min_all": 0,
+    "list_price_change_30d": 0.0,
+    "computed_at": "2026-11-30T18:05:00Z"
+  },
+  "events": [
+    { "name": "Black Friday 2026", "start": "2026-11-27", "end": "2026-11-29" },
+    { "name": "Cyber Monday 2026", "start": "2026-11-30", "end": "2026-11-30" }
+  ],
+  "tracking_since": "2026-10-01T12:00:00Z",
+  "last_price_change_at": "2026-11-21T12:00:00Z"
+}

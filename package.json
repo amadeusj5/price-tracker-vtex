@@ -1,0 +1,14 @@
+{
+  "name": "price-tracker-ni",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "worker", "extension", "landing"],
+  "scripts": {
+    "gen:config": "node scripts/gen-config.mjs",
+    "check:fixtures": "tsc -p fixtures/tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "yaml": "^2.6.0"
+  }
+}

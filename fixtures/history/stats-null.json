@@ -1,0 +1,22 @@
+{
+  "store": { "key": "sinsa_ni", "name": "SINSA", "currency": "NIO" },
+  "product": {
+    "product_id": "100512345",
+    "name": "PINTURA LATEX BLANCO 1 GALON",
+    "brand": null,
+    "url": "https://www.sinsa.com.ni/pintura-latex-blanco-1-galon-100512345/p"
+  },
+  "sku": { "sku_id": "100512345", "name": "PINTURA LATEX BLANCO 1 GALON" },
+  "variants": [],
+  "current": { "price": 899.00, "list_price": 899.00, "available": true, "checked_at": "2026-11-30T12:00:00Z" },
+  "series": [
+    { "t": "2026-11-30T12:00:00Z", "price": 899.00, "list_price": 899.00, "available": true }
+  ],
+  "gaps": [],
+  "stats": null,
+  "events": [
+    { "name": "Cyber Monday 2026", "start": "2026-11-30", "end": "2026-11-30" }
+  ],
+  "tracking_since": "2026-11-30T12:00:00Z",
+  "last_price_change_at": "2026-11-30T12:00:00Z"
+}
