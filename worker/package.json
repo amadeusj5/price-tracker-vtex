@@ -1,0 +1,24 @@
+{
+  "name": "@price-tracker-ni/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen:config": "npm run gen:config --prefix ..",
+    "typecheck": "npm run gen:config && tsc --noEmit",
+    "test": "npm run gen:config && vitest run",
+    "dev": "npm run gen:config && wrangler dev",
+    "deploy": "npm run gen:config && wrangler deploy"
+  },
+  "dependencies": {
+    "@cfworker/json-schema": "^4.1.7",
+    "postgres": "^3.4.10"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3",
+    "vitest": "~4.1.0",
+    "wrangler": "^4.169.1"
+  }
+}
