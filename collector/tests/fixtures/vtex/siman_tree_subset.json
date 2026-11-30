@@ -1,0 +1,124 @@
+[
+ {
+  "id": 1,
+  "name": "Belleza e higiene",
+  "hasChildren": true,
+  "children": [
+   {
+    "id": 64,
+    "name": "Maquillaje para rostro",
+    "hasChildren": true,
+    "children": [
+     {
+      "id": 103,
+      "name": "Base de maquillaje",
+      "hasChildren": false,
+      "children": []
+     },
+     {
+      "id": 107,
+      "name": "Primer y preprimer",
+      "hasChildren": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": 65,
+    "name": "Maquillaje para ojos",
+    "hasChildren": true,
+    "children": [
+     {
+      "id": 149,
+      "name": "Mascara de pestañas",
+      "hasChildren": false,
+      "children": []
+     },
+     {
+      "id": 150,
+      "name": "Sombras de ojos",
+      "hasChildren": false,
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "name": "Moda",
+  "hasChildren": true,
+  "children": [
+   {
+    "id": 62,
+    "name": "Accesorios",
+    "hasChildren": true,
+    "children": [
+     {
+      "id": 180,
+      "name": "Carteras",
+      "hasChildren": false,
+      "children": []
+     },
+     {
+      "id": 181,
+      "name": "Bolsos y neceseres",
+      "hasChildren": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": 63,
+    "name": "Zapatos",
+    "hasChildren": true,
+    "children": [
+     {
+      "id": 597,
+      "name": "Zapatos para hombre",
+      "hasChildren": true,
+      "children": [
+       {
+        "id": 903,
+        "name": "Zapato Casual",
+        "hasChildren": false,
+        "children": []
+       },
+       {
+        "id": 904,
+        "name": "Zapato Formal",
+        "hasChildren": false,
+        "children": []
+       }
+      ]
+     },
+     {
+      "id": 598,
+      "name": "Zapatos para mujer",
+      "hasChildren": true,
+      "children": [
+       {
+        "id": 910,
+        "name": "Zapato Deportivo",
+        "hasChildren": false,
+        "children": []
+       },
+       {
+        "id": 911,
+        "name": "Zapato Casual",
+        "hasChildren": false,
+        "children": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": 432,
+  "name": "Certificado de Regalo",
+  "hasChildren": false,
+  "children": []
+ }
+]

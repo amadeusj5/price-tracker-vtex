@@ -19,7 +19,7 @@ MIN_PRICE_WINDOW_DAYS = 90
 #   recent list price:      (today - recent, today]
 #   reference list price:   (today - recent - reference, today - recent]
 # A day only counts when its store had a 'success' run that day (00 §8: gaps are not data).
-STATS_SQL = """
+STATS_SQL_TEMPLATE = """
 WITH params AS (
   SELECT %(as_of)s::timestamptz AS as_of,
          (%(as_of)s::timestamptz AT TIME ZONE %(tz)s)::date AS today
@@ -101,14 +101,12 @@ SELECT f.sku_fk,
        now(),
        f.history_days,
        f.median_price_90d,
-       -- NUMERIC(6,4) holds ±99.9999: clamp so one absurd price cannot abort the whole statement.
-       least(greatest(round((f.current_price - f.median_price_90d) / f.median_price_90d, 4), -99.9999), 99.9999),
+       {pct_vs_median},
        f.min_price_all,
        f.max_price_all,
        f.min_price_90d,
-       least(greatest(round((f.current_price - f.min_price_all) / f.min_price_all, 4), -99.9999), 99.9999),
-       least(greatest(round((f.recent_max_list_price - f.reference_median_list_price)
-                            / f.reference_median_list_price, 4), -99.9999), 99.9999)
+       {pct_vs_min},
+       {list_change}
   FROM facts f
 ON CONFLICT (sku_fk) DO UPDATE
    SET computed_at = EXCLUDED.computed_at,
@@ -121,6 +119,25 @@ ON CONFLICT (sku_fk) DO UPDATE
        pct_vs_min_all = EXCLUDED.pct_vs_min_all,
        list_price_change_30d = EXCLUDED.list_price_change_30d
 """
+
+
+
+def clamped_ratio(current: str, reference: str) -> str:
+    """(current - reference) / reference as NUMERIC(6,4).
+
+    Clamped to ±99.9999 so one absurd price cannot overflow the column and abort the whole
+    statement. The CASE matters: greatest()/least() skip NULLs, so they alone would turn a
+    missing reference into -99.9999.
+    """
+    ratio = f"round(({current} - {reference}) / {reference}, 4)"
+    return f"CASE WHEN {ratio} IS NULL THEN NULL ELSE least(greatest({ratio}, -99.9999), 99.9999) END"
+
+
+STATS_SQL = STATS_SQL_TEMPLATE.format(
+    pct_vs_median=clamped_ratio("f.current_price", "f.median_price_90d"),
+    pct_vs_min=clamped_ratio("f.current_price", "f.min_price_all"),
+    list_change=clamped_ratio("f.recent_max_list_price", "f.reference_median_list_price"),
+)
 
 
 def compute_stats(

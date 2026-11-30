@@ -78,6 +78,7 @@ class CollectOptions:
     max_leaves: int | None = None
     split_threshold: int | None = None
     database_url: str | None = None
+    client_kwargs: dict = field(default_factory=dict)  # VtexClient overrides (tests: no delays)
 
 
 @dataclass
@@ -95,7 +96,7 @@ class CollectOutcome:
 async def crawl_store(
     store: Store, options: CollectOptions, archive: RawArchive, snapshot: Snapshot, http: httpx.AsyncClient
 ) -> tuple[CrawlResult, int]:
-    kwargs = {}
+    kwargs = dict(options.client_kwargs)
     if options.split_threshold:
         kwargs["split_threshold"] = options.split_threshold
     client = VtexClient(store, http, **kwargs)

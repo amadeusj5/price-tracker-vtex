@@ -161,6 +161,21 @@ class VtexClient:
             raise VtexError(f"unexpected search payload: {str(data)[:200]}")
         return data
 
+    async def highest_price(self, category_fq: str) -> Decimal:
+        """Upper bound for price slicing, so bisection starts near the data instead of at C$10M."""
+        params: list[tuple[str, str | int]] = [("fq", category_fq), ("O", "OrderByPriceDESC"), ("_from", 0), ("_to", 0)]
+        response = await self._get(SEARCH_PATH, params)
+        prices = [
+            Decimal(str(seller["commertialOffer"]["Price"]))
+            for product in response.json()
+            for item in product.get("items", [])
+            for seller in item.get("sellers", [])[:1]
+            if seller.get("commertialOffer", {}).get("Price")
+        ]
+        if not prices:
+            return MAX_PRICE
+        return min(max(prices).quantize(Decimal("1")) + 1, MAX_PRICE)
+
     async def fetch_all(self, fqs: list[str], total: int) -> list[dict]:
         products: list[dict] = []
         reachable = min(total, MAX_REACHABLE)
@@ -179,9 +194,13 @@ class VtexClient:
         if total <= self.split_threshold:
             return [(fqs, total)] if total else []
         if high - low < Decimal("0.02"):
-            errors.append(
-                {"kind": "split_unresolvable", "leaf": leaf.path, "detail": f"{total} products at {low}–{high}"}
-            )
+            # Seen on SINSA: ~1,070 ceramic products sit in VTEX's price index at ~0, so price cannot
+            # split them. That only loses data when the slice is past the reachable window.
+            if total > MAX_REACHABLE:
+                errors.append(
+                    {"kind": "split_unresolvable", "leaf": leaf.path,
+                     "detail": f"{total} products at {low}–{high}, only {MAX_REACHABLE} reachable"}
+                )
             return [(fqs, total)]
         # Midpoints end in .005 so no 2-decimal price sits on a boundary (no gaps, no double counting).
         middle = (low + high) / 2
@@ -200,7 +219,8 @@ class VtexClient:
         if total <= self.split_threshold:
             slices = [([category_fq], total)]
         else:
-            slices = await self._price_slices(category_fq, Decimal("0"), MAX_PRICE, result.errors, leaf)
+            highest = await self.highest_price(category_fq)
+            slices = await self._price_slices(category_fq, Decimal("0"), highest, result.errors, leaf)
             sliced_total = sum(count for _, count in slices)
             if sliced_total != total:
                 result.errors.append(

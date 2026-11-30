@@ -47,8 +47,8 @@ def migrate(conn: psycopg.Connection, migrations_dir: Path = MIGRATIONS_DIR) -> 
             )
             """
         )
-    applied_rows = conn.execute("SELECT filename, checksum FROM schema_migrations").fetchall()
-    applied = dict(applied_rows)
+    applied = dict(conn.execute("SELECT filename, checksum FROM schema_migrations").fetchall())
+    conn.commit()
     newly_applied = []
     for path in sorted(migrations_dir.glob("*.sql")):
         sql = path.read_text(encoding="utf-8")
