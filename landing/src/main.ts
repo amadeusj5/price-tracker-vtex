@@ -2,6 +2,13 @@ import './styles.css';
 import { createApp } from './app';
 import { mountHistoryWidget } from './widget';
 
+function showLink(id: string, href: string): void {
+  const link = document.getElementById(id) as HTMLAnchorElement | null;
+  if (link === null) return;
+  link.href = href;
+  link.hidden = false;
+}
+
 async function start(): Promise<void> {
   let fetchImpl: typeof fetch = window.fetch.bind(window);
   if (import.meta.env.MODE === 'mock') {
@@ -9,10 +16,9 @@ async function start(): Promise<void> {
     fetchImpl = mockFetch;
   }
 
-  const repoLink = document.getElementById('repo-link') as HTMLAnchorElement | null;
-  if (repoLink !== null && __REPO_URL__ !== '') {
-    repoLink.href = __REPO_URL__;
-    repoLink.hidden = false;
+  if (__REPO_URL__ !== '') {
+    showLink('repo-link', __REPO_URL__);
+    showLink('extension-guide-link', `${__REPO_URL__}/blob/main/docs/extension.md`);
   }
 
   createApp({
@@ -21,6 +27,7 @@ async function start(): Promise<void> {
     fetchImpl,
     apiBaseUrl: __API_BASE_URL__,
     mountWidget: mountHistoryWidget,
+    exampleUrl: __EXAMPLE_URL__,
   });
 }
 

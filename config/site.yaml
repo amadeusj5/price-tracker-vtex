@@ -7,3 +7,4 @@ landing:
   heading: ¿Cuánto costaba antes?
   subtitle: Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio
   share_description: Pega el enlace de un producto y mira cuánto ha costado antes.
+  example_url: https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p   # "o mira un ejemplo"

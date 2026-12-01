@@ -6,8 +6,8 @@
     <title>%SITE_TITLE%</title>
     <meta name="description" content="%SITE_SUBTITLE%." />
     <meta name="referrer" content="no-referrer" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1f3a5f" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f1f1f1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_NI" />
@@ -20,55 +20,151 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main class="page">
-      <header class="intro">
-        <h1>%SITE_HEADING%</h1>
-        <p class="subtitle">%SITE_SUBTITLE%</p>
-      </header>
+    <a class="skip-link" href="#search-form">Ir al buscador</a>
 
-      <form id="search-form" class="search" role="search" novalidate>
-        <label for="url-input" class="label">Enlace del producto</label>
-        <div class="field">
-          <input
-            id="url-input"
-            name="url"
-            type="text"
-            inputmode="url"
-            autocomplete="off"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-            enterkeyhint="go"
-            placeholder="%SITE_EXAMPLE_URL%"
-            aria-describedby="message"
-          />
-          <button id="paste-button" class="button button-secondary" type="button" hidden>Pegar</button>
-        </div>
-        <button class="button button-primary" type="submit">Ver historial</button>
-      </form>
-
-      <div class="feedback">
-        <p id="message" class="message" role="status" aria-live="polite" hidden></p>
-        <button id="retry-button" class="button button-secondary" type="button" hidden>Reintentar</button>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <span class="brand">Historial de precios</span>
+        <nav class="topnav" aria-label="Secciones">
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#tiendas">Tiendas</a>
+          <a href="#extension">Extensión</a>
+          <a href="#preguntas">Preguntas</a>
+        </nav>
       </div>
+    </header>
 
-      <section id="result" class="result" aria-label="Historial del producto" hidden>
-        <div id="widget-host" class="widget-host"></div>
-        <div id="product" class="product" hidden>
-          <h2 id="product-name" class="product-name"></h2>
-          <p id="product-store" class="product-store"></p>
-          <div class="product-actions">
-            <a id="product-link" class="button button-secondary" target="_blank" rel="noopener noreferrer">Abrir en la tienda</a>
-            <button id="share-button" class="button button-secondary" type="button">Compartir</button>
+    <main class="page">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container hero-inner">
+          <p class="eyebrow">%SITE_STORE_NAMES%</p>
+          <h1 id="hero-title" class="display">%SITE_HEADING%</h1>
+          <p class="lead">%SITE_SUBTITLE%</p>
+
+          <form id="search-form" class="search-card" role="search" novalidate>
+            <label for="url-input" class="label">Enlace del producto</label>
+            <div class="field">
+              <input
+                id="url-input"
+                name="url"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="go"
+                placeholder="%SITE_EXAMPLE_URL%"
+                aria-describedby="message"
+              />
+              <button id="paste-button" class="button button-secondary" type="button" hidden>Pegar</button>
+            </div>
+            <button class="button button-primary" type="submit">Ver historial</button>
+            <button id="example-button" class="link-button" type="button" hidden>o mira un ejemplo</button>
+          </form>
+
+          <div class="feedback">
+            <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+            <button id="retry-button" class="button button-secondary" type="button" hidden>Reintentar</button>
           </div>
-          <p id="share-feedback" class="share-feedback" role="status" aria-live="polite"></p>
+
+          <section id="result" class="result" aria-label="Historial del producto" hidden>
+            <div id="widget-host" class="widget-host"></div>
+            <div id="product" class="product" hidden>
+              <h2 id="product-name" class="product-name"></h2>
+              <p id="product-store" class="product-store"></p>
+              <div class="product-actions">
+                <a id="product-link" class="button button-secondary" target="_blank" rel="noopener noreferrer">Abrir en la tienda</a>
+                <button id="share-button" class="button button-secondary" type="button">Compartir</button>
+              </div>
+              <p id="share-feedback" class="share-feedback" role="status" aria-live="polite"></p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="como-funciona" class="section" aria-labelledby="como-funciona-title">
+        <div class="container">
+          <h2 id="como-funciona-title" class="section-title">Cómo funciona</h2>
+          <ol class="steps">
+            <li class="step">
+              <span class="step-number" aria-hidden="true">1</span>
+              <h3 class="step-title">Copia el enlace</h3>
+              <p class="step-text">Desde la app o la página de la tienda, comparte o copia el enlace del producto.</p>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">2</span>
+              <h3 class="step-title">Pégalo aquí</h3>
+              <p class="step-text">Funciona con cualquier página de producto de las tiendas que seguimos.</p>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">3</span>
+              <h3 class="step-title">Mira su historial</h3>
+              <p class="step-text">El precio de venta y el precio "antes" día por día, con su mínimo, máximo y mediana de 90 días.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="tiendas" class="section section-muted" aria-labelledby="tiendas-title">
+        <div class="container">
+          <h2 id="tiendas-title" class="section-title">Tiendas que seguimos</h2>
+          <p class="section-lead">Revisamos el catálogo completo de cada tienda cada 6 horas y guardamos cada cambio de precio.</p>
+          <ul class="stores">
+            %SITE_STORE_CARDS%
+          </ul>
+        </div>
+      </section>
+
+      <section id="extension" class="section" aria-labelledby="extension-title">
+        <div class="container split">
+          <div>
+            <h2 id="extension-title" class="section-title">En la computadora, sin copiar enlaces</h2>
+            <p class="section-lead">La extensión de Chrome muestra la misma gráfica debajo de las fotos de cada producto, mientras navegas la tienda.</p>
+          </div>
+          <ol class="install">
+            <li>Descarga el código del repositorio y compila la extensión.</li>
+            <li>Abre <code>chrome://extensions</code> y activa el modo de desarrollador.</li>
+            <li>Elige <strong>Cargar descomprimida</strong> y selecciona la carpeta <code>extension/dist</code>.</li>
+            <li><a id="extension-guide-link" href="#" hidden>Ver la guía completa</a></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="preguntas" class="section section-muted" aria-labelledby="preguntas-title">
+        <div class="container narrow">
+          <h2 id="preguntas-title" class="section-title">Preguntas frecuentes</h2>
+          <div class="faq">
+            <details>
+              <summary>¿Qué es el precio "antes"?</summary>
+              <p>Es el precio tachado que muestra la tienda junto al precio de venta. Lo guardamos tal como aparece, para que veas si cambió antes de una rebaja.</p>
+            </details>
+            <details>
+              <summary>¿Cada cuánto se actualiza?</summary>
+              <p>Cada 6 horas. Durante fechas comerciales como Black Friday, y la semana previa, cada 2 horas.</p>
+            </details>
+            <details>
+              <summary>¿Qué significa "sin datos" en la gráfica?</summary>
+              <p>Que en ese tramo no pudimos revisar la tienda. No dibujamos la línea de precio sobre esos días para no inventar un valor.</p>
+            </details>
+            <details>
+              <summary>¿Por qué un producto no tiene historial?</summary>
+              <p>Puede ser un producto nuevo o de una tienda que no seguimos. Los productos nuevos aparecen después de la siguiente revisión de su tienda.</p>
+            </details>
+            <details>
+              <summary>¿Guardan algo sobre mí?</summary>
+              <p>No. Sin cuentas, sin cookies y sin analítica: la página solo pide el historial del producto que pegas.</p>
+            </details>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <p>Proyecto personal · Datos públicos de las tiendas · Solo precios públicos</p>
-      <p><a id="repo-link" href="#" hidden>Código fuente</a></p>
+      <div class="container footer-inner">
+        <p>Proyecto personal · Datos públicos de las tiendas · Solo precios públicos</p>
+        <p><a id="repo-link" href="#" hidden>Código fuente</a></p>
+      </div>
     </footer>
   </body>
 </html>

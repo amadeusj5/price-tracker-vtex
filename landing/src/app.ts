@@ -9,6 +9,8 @@ export interface AppDeps {
   fetchImpl: typeof fetch;
   apiBaseUrl: string;
   mountWidget: MountWidget;
+  /** Product loaded by the "o mira un ejemplo" button; without it the button stays hidden. */
+  exampleUrl?: string;
 }
 
 interface Elements {
@@ -237,6 +239,16 @@ export function createApp(deps: AppDeps): App {
   if (typeof win.navigator.clipboard?.readText === 'function') {
     el.pasteButton.hidden = false;
     el.pasteButton.addEventListener('click', () => void paste());
+  }
+
+  const exampleButton = doc.getElementById('example-button');
+  if (exampleButton !== null && deps.exampleUrl) {
+    const exampleUrl = deps.exampleUrl;
+    exampleButton.hidden = false;
+    exampleButton.addEventListener('click', () => {
+      el.input.value = exampleUrl;
+      void search(exampleUrl);
+    });
   }
 
   const initialUrl = new URL(win.location.href).searchParams.get('url');

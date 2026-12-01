@@ -34,10 +34,9 @@ function resolveWidgetEntry(mode: string, command: 'build' | 'serve'): string {
   return WIDGET_STUB;
 }
 
-// GitHub Pages cannot send custom headers, so the CSP goes in a <meta> tag (frame-ancestors is not
-// honoured there). It only allows the page itself and the Worker, which is what guarantees no
-// third-party requests, fonts or trackers.
-function contentSecurityPolicy(apiBaseUrl: string, mode: string): Plugin {
+// Netlify reads dist/_headers. The CSP only allows the page itself and the Worker, which is what guarantees
+// no third-party requests, fonts or trackers.
+function securityHeaders(apiBaseUrl: string, mode: string): Plugin {
   const connectSrc = mode === 'mock' ? "'self'" : `'self' ${new URL(apiBaseUrl).origin}`;
   const csp = [
     "default-src 'self'",
@@ -49,13 +48,27 @@ function contentSecurityPolicy(apiBaseUrl: string, mode: string): Plugin {
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
+    "frame-ancestors 'none'",
   ].join('; ');
 
   return {
-    name: 'ptni-content-security-policy',
+    name: 'ptni-security-headers',
     apply: 'build',
-    transformIndexHtml() {
-      return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: csp }, injectTo: 'head-prepend' }];
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: '_headers',
+        source: [
+          '/*',
+          `  Content-Security-Policy: ${csp}`,
+          '  Referrer-Policy: no-referrer',
+          '  X-Content-Type-Options: nosniff',
+          '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
+          '/assets/*',
+          '  Cache-Control: public, max-age=31536000, immutable',
+          '',
+        ].join('\n'),
+      });
     },
   };
 }
@@ -66,24 +79,57 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// index.html carries %SITE_…% placeholders; the texts come from config/site.yaml and the example URL from
-// the first store in config/stores.yaml.
+interface StoreEntry {
+  name: string;
+  country: string;
+  hosts: string[];
+  base_url: string;
+  active: boolean;
+}
+
+function readSite() {
+  return parse(readFileSync(`${CONFIG_DIR}site.yaml`, 'utf8')).landing;
+}
+
+function activeStores(): StoreEntry[] {
+  const stores: StoreEntry[] = parse(readFileSync(`${CONFIG_DIR}stores.yaml`, 'utf8')).stores;
+  return stores.filter((store) => store.active);
+}
+
+function storeCard(store: StoreEntry, countryNames: Intl.DisplayNames): string {
+  const host = store.hosts[0].replace(/^www\./, '');
+  const country = countryNames.of(store.country) ?? store.country;
+  return [
+    '<li class="store">',
+    `<h3 class="store-name">${escapeHtml(store.name)}</h3>`,
+    `<p class="store-meta">${escapeHtml(host)} · ${escapeHtml(country)}</p>`,
+    '</li>',
+  ].join('');
+}
+
+// index.html carries %SITE_…% placeholders: texts from config/site.yaml, stores from config/stores.yaml.
 function siteTexts(): Plugin {
-  const site = parse(readFileSync(`${CONFIG_DIR}site.yaml`, 'utf8')).landing;
-  const [firstStore] = parse(readFileSync(`${CONFIG_DIR}stores.yaml`, 'utf8')).stores;
-  const values: Record<string, string> = {
+  const site = readSite();
+  const stores = activeStores();
+  const countryNames = new Intl.DisplayNames(['es'], { type: 'region' });
+  const text: Record<string, string> = {
     SITE_TITLE: site.title,
     SITE_HEADING: site.heading,
     SITE_SUBTITLE: site.subtitle,
     SITE_SHARE_DESCRIPTION: site.share_description,
-    SITE_EXAMPLE_URL: `${firstStore.base_url}/…/p`,
+    SITE_EXAMPLE_URL: `${stores[0].base_url}/…/p`,
+    SITE_STORE_NAMES: stores.map((store) => store.name).join(' · '),
+  };
+  const html: Record<string, string> = {
+    SITE_STORE_CARDS: stores.map((store) => storeCard(store, countryNames)).join('\n'),
   };
   return {
     name: 'ptni-site-texts',
-    transformIndexHtml(html) {
-      return html.replace(/%(SITE_[A-Z_]+)%/g, (placeholder, key: string) => {
-        if (!(key in values)) throw new Error(`index.html: unknown placeholder ${placeholder}`);
-        return escapeHtml(values[key]);
+    transformIndexHtml(page) {
+      return page.replace(/%(SITE_[A-Z_]+)%/g, (placeholder, key: string) => {
+        if (key in html) return html[key];
+        if (key in text) return escapeHtml(text[key]);
+        throw new Error(`index.html: unknown placeholder ${placeholder}`);
       });
     },
   };
@@ -93,7 +139,8 @@ export default defineConfig(({ mode, command }) => {
   const env = { ...loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), ''), ...process.env };
   const apiBaseUrl = resolveApiBaseUrl(mode, command, env.API_BASE_URL);
   const repoUrl = env.REPO_URL ?? '';
-  // GitHub Pages serves a project site under /<repo>/; the deploy workflow passes it.
+  const exampleUrl: string = readSite().example_url ?? '';
+  // Subpath the site is served under; Netlify serves it at the root.
   const basePath = env.BASE_PATH ?? '/';
 
   return {
@@ -104,8 +151,9 @@ export default defineConfig(({ mode, command }) => {
     define: {
       __API_BASE_URL__: JSON.stringify(apiBaseUrl),
       __REPO_URL__: JSON.stringify(repoUrl),
+      __EXAMPLE_URL__: JSON.stringify(exampleUrl),
     },
-    plugins: [siteTexts(), contentSecurityPolicy(apiBaseUrl, mode)],
+    plugins: [siteTexts(), securityHeaders(apiBaseUrl, mode)],
     build: {
       target: 'es2020',
       outDir: 'dist',

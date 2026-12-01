@@ -36,14 +36,21 @@ function liveWidget(): FakeWidget | undefined {
   return widgets.filter((widget) => !widget.destroyed).at(-1);
 }
 
-function start(pageQuery = '', fetchImpl: typeof fetch = createMockFetch(0)) {
+function start(pageQuery = '', fetchImpl: typeof fetch = createMockFetch(0), exampleUrl?: string) {
   document.body.innerHTML = INDEX_HTML.slice(INDEX_HTML.indexOf('<main'), INDEX_HTML.indexOf('</body>'));
   window.history.replaceState(null, '', `/${pageQuery}`);
   const recordingFetch: typeof fetch = (input, init) => {
     requests.push(String(input));
     return fetchImpl(input, init);
   };
-  return createApp({ doc: document, win: window, fetchImpl: recordingFetch, apiBaseUrl: API, mountWidget: fakeMount });
+  return createApp({
+    doc: document,
+    win: window,
+    fetchImpl: recordingFetch,
+    apiBaseUrl: API,
+    mountWidget: fakeMount,
+    exampleUrl,
+  });
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -51,6 +58,23 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 beforeEach(() => {
   widgets = [];
   requests = [];
+});
+
+describe('example product', () => {
+  it('stays hidden without an example URL', () => {
+    start();
+    expect($('example-button').hidden).toBe(true);
+  });
+
+  it('loads the configured example product', async () => {
+    start('', createMockFetch(0), SINSA);
+    expect($('example-button').hidden).toBe(false);
+
+    $('example-button').click();
+    await vi.waitFor(() => expect(requests).toEqual([`${API}/v1/history?url=${encodeURIComponent(SINSA)}`]));
+
+    expect($<HTMLInputElement>('url-input').value).toBe(SINSA);
+  });
 });
 
 describe('search', () => {
