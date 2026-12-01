@@ -10,5 +10,4 @@ landing:
   subtitle: Pega el enlace de un producto y mira su historial de precio
   share_description: Pega el enlace de un producto y mira cuánto ha costado antes.
   donate_url: https://ko-fi.com/amadeusj5   # "¿Un cafecito?" button in the footer; empty hides it
-  web_analytics_token: ""   # cookieless visit counts (Cloudflare Web Analytics site token); empty loads nothing
   example_url: https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p   # "o mira un ejemplo"

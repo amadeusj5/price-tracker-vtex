@@ -41,9 +41,10 @@ function resolveWidgetEntry(mode: string, command: 'build' | 'serve'): string {
 const WEB_ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
 const WEB_ANALYTICS_REPORT = 'https://cloudflareinsights.com';
 
-function webAnalyticsToken(): string {
-  const token: string = readSite().web_analytics_token ?? '';
-  if (token && !/^[A-Za-z0-9]+$/.test(token)) throw new Error('config/site.yaml: landing.web_analytics_token must be letters and digits');
+// From the WEB_ANALYTICS_TOKEN build variable, not the repo, so a copy of this project never reports to our account.
+function webAnalyticsToken(value: string | undefined): string {
+  const token = value ?? '';
+  if (token && !/^[A-Za-z0-9]+$/.test(token)) throw new Error('WEB_ANALYTICS_TOKEN must be letters and digits');
   return token;
 }
 
@@ -52,8 +53,8 @@ function webAnalyticsTag(token: string): string {
   return `<script defer src="${WEB_ANALYTICS_SCRIPT}/beacon.min.js" data-cf-beacon='{"token": "${token}"}'></script>`;
 }
 
-function securityHeaders(apiBaseUrl: string, mode: string): Plugin {
-  const analytics = webAnalyticsToken() !== '';
+function securityHeaders(apiBaseUrl: string, mode: string, analyticsToken: string): Plugin {
+  const analytics = analyticsToken !== '';
   const apiOrigin = mode === 'mock' ? '' : ` ${new URL(apiBaseUrl).origin}`;
   const connectSrc = `'self'${apiOrigin}${analytics ? ` ${WEB_ANALYTICS_REPORT}` : ''}`;
   const csp = [
@@ -181,7 +182,7 @@ function storeCard(store: StoreEntry, countryNames: Intl.DisplayNames): string {
 }
 
 // index.html carries %SITE_…% placeholders: texts from config/site.yaml, stores from config/stores.yaml.
-function siteTexts(): Plugin {
+function siteTexts(analyticsToken: string): Plugin {
   const site = readSite();
   const storeUrl: string | undefined = readSiteConfig().extension?.store_url;
   const stores = activeStores();
@@ -203,7 +204,7 @@ function siteTexts(): Plugin {
     SITE_STORE_CARDS: stores.map((store) => storeCard(store, countryNames)).join('\n'),
     SITE_EXTENSION_CTA: extensionCta(storeUrl),
     SITE_DONATE_LINK: donateLink(site.donate_url),
-    SITE_WEB_ANALYTICS: webAnalyticsTag(webAnalyticsToken()),
+    SITE_WEB_ANALYTICS: webAnalyticsTag(analyticsToken),
   };
   return {
     name: 'ptni-site-texts',
@@ -221,6 +222,7 @@ export default defineConfig(({ mode, command }) => {
   const env = { ...loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), ''), ...process.env };
   const apiBaseUrl = resolveApiBaseUrl(mode, command, env.API_BASE_URL);
   const repoUrl = env.REPO_URL ?? '';
+  const analyticsToken = webAnalyticsToken(env.WEB_ANALYTICS_TOKEN);
   const exampleUrl: string = readSite().example_url ?? '';
   // Subpath the site is served under; Netlify serves it at the root.
   const basePath = env.BASE_PATH ?? '/';
@@ -235,7 +237,7 @@ export default defineConfig(({ mode, command }) => {
       __REPO_URL__: JSON.stringify(repoUrl),
       __EXAMPLE_URL__: JSON.stringify(exampleUrl),
     },
-    plugins: [siteTexts(), securityHeaders(apiBaseUrl, mode)],
+    plugins: [siteTexts(analyticsToken), securityHeaders(apiBaseUrl, mode, analyticsToken)],
     build: {
       target: 'es2020',
       outDir: 'dist',
