@@ -52,7 +52,18 @@ button:focus-visible, select:focus-visible { outline: 2px solid #0969da; outline
 .chart-column { min-width: 0; }
 @container ptni (min-width: 640px) {
   .chart-area { grid-template-columns: minmax(0, 1fr) 264px; align-items: start; }
+  .panel-toggle { display: none; }
+  .panel[data-expanded="false"] .panel-body { display: block; }
 }
+.panel-toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border: 1px solid #d0d7de; border-radius: 6px; background: #ffffff; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 600; color: #1f2328;
+}
+.panel-toggle::after { content: ""; width: 7px; height: 7px; border: solid #57606a; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.panel-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); }
+.panel[data-expanded="false"] .panel-body { display: none; }
+.panel[data-expanded="true"] .panel-body { margin-top: 10px; }
 .panel h3 {
   margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #57606a;
 }

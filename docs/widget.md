@@ -46,9 +46,6 @@ interface WidgetOptions {
    |---|---|
    | Un evento está en curso | "Black Friday 2026 · en curso (del 27 nov al 29 nov)" |
    | Terminó hace 7 días o menos | "Cyber Monday 2026 terminó ayer" / "… terminó hace 3 días" |
-   | Además, si hay dato | "Precio el día antes de Black Friday 2026 (26 nov): C$3,675.00" |
-
-   El precio "antes del evento" es el vigente al final del día anterior; si los eventos van seguidos (Black Friday y Cyber Monday), se toma el día antes del primero. No aparece si el producto aún no se rastreaba ese día o ese momento cae en un hueco.
 
    Porcentajes redondeados a entero y con signo.
 3. **Rangos:** 1 mes · 3 meses · 1 año · Todo. Por defecto 3 meses, o Todo si el historial tiene menos de 90 días.
@@ -60,13 +57,13 @@ interface WidgetOptions {
    - tooltip con la fecha y los dos precios;
    - un punto donde termina la línea (el precio actual);
    - en rangos de 3 días o menos el eje muestra horas, y la fecha en cada medianoche.
-5. **Panel de la gráfica**, a la derecha (debajo en anchos menores de 640 px), con botones que encienden y apagan cada capa:
+5. **Panel de la gráfica**, a la derecha. En anchos menores de 640 px va debajo, plegado tras el botón **Opciones de la gráfica**. Sus botones encienden y apagan cada capa:
 
    | Sección | Opción | En la gráfica | Valor |
    |---|---|---|---|
    | Precios | Precio, Precio "antes" | Sus líneas (encendidas al abrir) | Actual |
    | Referencias | Mediana 90 días, Mínimo histórico | Línea horizontal punteada con su etiqueta | `stats` |
-   | Eventos | Uno por evento de `events` | Resalta su banda y traza el precio de antes del evento sobre sus días | "Antes C$… · durante C$…" |
+   | Eventos | Uno por evento de `events` | Resalta su banda | Sus días ("del 27 nov al 29 nov") |
 
    Solo un evento a la vez. Las opciones se reinician con cada producto.
 6. **Cursor:** líneas vertical y horizontal, la fecha (con hora en rangos de 30 días o menos) sobre el eje X, el precio sobre el eje Y, un punto en cada serie visible y el tooltip con sus valores. En pantallas táctiles se toca o arrastra sobre la gráfica.

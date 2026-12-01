@@ -1,6 +1,6 @@
 import { buildChips } from './chips';
 import { buildEventChips } from './events';
-import { defaultLayers, eventComparison, panelHtml, type ChartLayers, type LineLayer } from './panel';
+import { defaultLayers, panelHtml, selectedEventBand, type ChartLayers, type LineLayer } from './panel';
 import { createChart, type ChartHandle } from './chart';
 import { createFormatters, DEFAULT_LOCALE, DEFAULT_TIME_ZONE, escapeHtml, type Formatters } from './format';
 import { defaultRange, RANGES, rangeWindow, type RangeKey } from './range';
@@ -40,6 +40,8 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
   let rangeSkuKey: string | null = null;
   // What the chart shows; reset for each product, like the range.
   let layers: ChartLayers = defaultLayers();
+  // Narrow screens fold the panel; it stays as the person left it across re-renders.
+  let panelExpanded = false;
   let destroyed = false;
 
   const resizeObserver =
@@ -84,7 +86,13 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
       rangeSkuKey = skuKey;
     }
 
-    root.innerHTML = readyHtml(data, opts, fmt, range, now, layers);
+    root.innerHTML = readyHtml(data, opts, fmt, range, now, layers, panelExpanded);
+
+    root.querySelector<HTMLButtonElement>('.panel-toggle')?.addEventListener('click', () => {
+      panelExpanded = !panelExpanded;
+      render();
+      shadow.querySelector<HTMLButtonElement>('.panel-toggle')?.focus();
+    });
 
     root.querySelectorAll<HTMLButtonElement>('.panel button[data-layer]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -137,7 +145,7 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
       tooltip,
       layers,
       references: { median: data.stats?.median_price_90d ?? null, minimum: data.stats?.min_price_all ?? null },
-      comparison: layers.event === null ? null : eventComparison(data, layers.event, timeZoneOf(opts)),
+      selectedEvent: selectedEventBand(data, layers.event, timeZoneOf(opts)),
     });
     resizeObserver?.observe(chartBox);
   }
@@ -222,6 +230,7 @@ function readyHtml(
   range: RangeKey,
   now: number,
   layers: ChartLayers,
+  panelExpanded: boolean,
 ): string {
   const showLive = hasLivePriceDifference(data, opts.livePrice);
   const currentPrice = showLive && opts.livePrice ? opts.livePrice.price : data.current.price;
@@ -279,7 +288,7 @@ function readyHtml(
             : ''
         }
       </div>
-      ${panelHtml(data, layers, currentPrice, timeZoneOf(opts), fmt)}
+      ${panelHtml(data, layers, currentPrice, timeZoneOf(opts), fmt, panelExpanded)}
     </div>
     <dl class="stats">
       <div><dt>Actual</dt><dd>${escapeHtml(fmt.money(currentPrice))}</dd></div>

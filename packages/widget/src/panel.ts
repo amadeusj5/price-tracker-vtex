@@ -1,6 +1,6 @@
-import { firstOfRun, priceBeforeEvent } from './events';
+import { eventDays } from './events';
 import { escapeHtml, startOfLocalDay, type Formatters } from './format';
-import type { HistoryEvent, HistoryResponse } from './types';
+import type { HistoryResponse } from './types';
 
 const DAY_MS = 86_400_000;
 
@@ -20,42 +20,15 @@ export function defaultLayers(): ChartLayers {
   return { price: true, listPrice: true, median: false, minimum: false, event: null };
 }
 
-export interface EventComparison {
-  event: HistoryEvent;
-  /** The event's days, from local midnight to local midnight. */
-  from: number;
-  to: number;
-  /** Price at the end of the day before the event (or before the first of back-to-back events). */
-  before: number | null;
-  beforeEvent: HistoryEvent;
-  /** Lowest price in force at any moment of the event. */
-  during: number | null;
-}
-
-/** The facts the chart shows when an event is selected: the price before it and the lowest price during it. */
-export function eventComparison(data: HistoryResponse, index: number, timeZone: string): EventComparison | null {
-  const event = data.events[index];
+/** The selected event's days on the chart, from local midnight to local midnight. */
+export function selectedEventBand(
+  data: HistoryResponse,
+  index: number | null,
+  timeZone: string,
+): { from: number; to: number } | null {
+  const event = index === null ? undefined : data.events[index];
   if (!event) return null;
-  const from = startOfLocalDay(event.start, timeZone);
-  const to = startOfLocalDay(event.end, timeZone) + DAY_MS;
-
-  const beforeEvent = firstOfRun(event, data.events);
-  const before = priceBeforeEvent(data, beforeEvent, timeZone)?.price ?? null;
-
-  const points = [...data.series].sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
-  let during: number | null = null;
-  let inForce: number | null = null;
-  for (const point of points) {
-    const t = Date.parse(point.t);
-    if (t >= to) break;
-    if (t <= from) {
-      inForce = point.price;
-      continue;
-    }
-    during = Math.min(during ?? point.price, point.price);
-  }
-  if (inForce !== null) during = Math.min(during ?? inForce, inForce);
-  return { event, from, to, before, beforeEvent, during };
+  return { from: startOfLocalDay(event.start, timeZone), to: startOfLocalDay(event.end, timeZone) + DAY_MS };
 }
 
 function lineButton(layer: LineLayer, label: string, value: string, pressed: boolean): string {
@@ -66,12 +39,14 @@ function lineButton(layer: LineLayer, label: string, value: string, pressed: boo
     </button></li>`;
 }
 
+/** `expanded` only matters below 640 px, where the panel folds behind a button; wider it is always open. */
 export function panelHtml(
   data: HistoryResponse,
   layers: ChartLayers,
   currentPrice: number,
   timeZone: string,
   fmt: Formatters,
+  expanded: boolean,
 ): string {
   const stats = data.stats;
   const prices = [
@@ -85,25 +60,25 @@ export function panelHtml(
   ].join('');
 
   const events = data.events
-    .map((event, index) => {
-      const comparison = eventComparison(data, index, timeZone);
-      const facts = [
-        comparison?.before != null ? `Antes ${fmt.money(comparison.before)}` : null,
-        comparison?.during != null ? `durante ${fmt.money(comparison.during)}` : null,
-      ].filter(Boolean);
-      return `<li><button type="button" class="layer layer-event" data-event="${index}" aria-pressed="${layers.event === index}">
+    .map(
+      (event, index) => `<li><button type="button" class="layer layer-event" data-event="${index}" aria-pressed="${layers.event === index}">
           <span class="swatch swatch-event" aria-hidden="true"></span>
           <span class="layer-label">${escapeHtml(event.name)}</span>
-          ${facts.length ? `<span class="layer-value layer-value-wide">${escapeHtml(facts.join(' · '))}</span>` : ''}
-        </button></li>`;
-    })
+          <span class="layer-value layer-value-wide">${escapeHtml(eventDays(event, timeZone, fmt))}</span>
+        </button></li>`,
+    )
     .join('');
 
   return `
-    <aside class="panel" aria-label="Qué mostrar en la gráfica">
-      <h3>Precios</h3>
-      <ul>${prices}</ul>
-      ${references ? `<h3>Referencias</h3><ul>${references}</ul>` : ''}
-      ${events ? `<h3>Eventos</h3><ul>${events}</ul>` : ''}
+    <aside class="panel" aria-label="Qué mostrar en la gráfica" data-expanded="${expanded}">
+      <button type="button" class="panel-toggle" aria-expanded="${expanded}" aria-controls="ptni-panel-body">
+        Opciones de la gráfica
+      </button>
+      <div class="panel-body" id="ptni-panel-body">
+        <h3>Precios</h3>
+        <ul>${prices}</ul>
+        ${references ? `<h3>Referencias</h3><ul>${references}</ul>` : ''}
+        ${events ? `<h3>Eventos</h3><ul>${events}</ul>` : ''}
+      </div>
     </aside>`;
 }

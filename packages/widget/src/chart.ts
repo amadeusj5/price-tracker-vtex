@@ -1,7 +1,7 @@
 import uPlot from 'uplot';
 import type { Formatters } from './format';
 import { escapeHtml } from './format';
-import type { ChartLayers, EventComparison } from './panel';
+import type { ChartLayers } from './panel';
 import { segmentAt, toChartData, visibleListPrice, type Segment, type TimeBand } from './segments';
 
 export const COLORS = {
@@ -15,7 +15,6 @@ export const COLORS = {
   gapText: '#424a53',
   median: '#8250df',
   minimum: '#1a7f37',
-  before: '#bc4c00',
   crosshair: 'rgba(31, 35, 40, 0.35)',
 };
 
@@ -30,7 +29,8 @@ export interface ChartInput {
   tooltip: HTMLElement;
   layers: ChartLayers;
   references: { median: number | null; minimum: number | null };
-  comparison: EventComparison | null;
+  /** The event chosen in the panel, drawn as a stronger band. */
+  selectedEvent: { from: number; to: number } | null;
 }
 
 export interface ChartHandle {
@@ -39,10 +39,9 @@ export interface ChartHandle {
 }
 
 export function createChart(container: HTMLElement, input: ChartInput): ChartHandle {
-  const { segments, window, events, gaps, fmt, tooltip, layers, references, comparison } = input;
+  const { segments, window, events, gaps, fmt, tooltip, layers, references, selectedEvent } = input;
   const median = layers.median ? references.median : null;
   const minimum = layers.minimum ? references.minimum : null;
-  const before = comparison?.before ?? null;
   const data = toChartData(segments);
   const stepped = uPlot.paths.stepped!({ align: 1 });
 
@@ -115,33 +114,8 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     }
   };
 
-  // The selected event: its band stands out and a line shows the price before it, across the event's days.
-  const drawComparison = (u: uPlot) => {
-    if (!comparison) return;
-    fillBands(u, [{ from: comparison.from, to: comparison.to }], COLORS.eventSelected);
-    if (before === null) return;
-    const left = u.valToPos(Math.max(comparison.from, window.from) / 1000, 'x', true);
-    const right = u.valToPos(Math.min(comparison.to, window.to) / 1000, 'x', true);
-    if (right <= left) return;
-    const y = u.valToPos(before, 'y', true);
-    const ctx = u.ctx;
-    ctx.save();
-    ctx.strokeStyle = COLORS.before;
-    ctx.lineWidth = 2 * uPlot.pxRatio;
-    ctx.beginPath();
-    ctx.moveTo(left, y);
-    ctx.lineTo(right, y);
-    ctx.stroke();
-    ctx.restore();
-    const text = `Antes ${fmt.moneyShort(before)}`;
-    u.ctx.save();
-    u.ctx.font = `600 ${Math.round(11 * uPlot.pxRatio)}px system-ui, sans-serif`;
-    const textWidth = u.ctx.measureText(text).width;
-    u.ctx.restore();
-    // Events near "now" sit at the right edge: anchor the label to the right so it is not cut off.
-    const plotRight = u.bbox.left + u.bbox.width;
-    const fitsRight = left + textWidth <= plotRight;
-    label(u, text, fitsRight ? left : plotRight, y - 3 * uPlot.pxRatio, COLORS.before, fitsRight ? 'left' : 'right');
+  const highlightEvent = (u: uPlot) => {
+    if (selectedEvent) fillBands(u, [selectedEvent], COLORS.eventSelected);
   };
 
   // A dot where the price line ends (now), so a short history does not read as a line running off the chart.
@@ -184,8 +158,8 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     select: { show: false, left: 0, top: 0, width: 0, height: 0 },
     scales: {
       x: { time: true, range: () => [window.from / 1000, window.to / 1000] },
-      // The reference and comparison lines must stay inside the chart even when they lie outside the prices.
-      y: { range: (_u, min, max) => paddedRange(...extend(min, max, [median, minimum, before])) },
+      // Reference lines must stay inside the chart even when they lie outside the prices.
+      y: { range: (_u, min, max) => paddedRange(...extend(min, max, [median, minimum])) },
     },
     axes: [
       {
@@ -225,7 +199,7 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
           fillBands(u, gaps, COLORS.gapBand);
         },
       ],
-      draw: [labelGaps, drawComparison, drawReferences, markCurrentPrice],
+      draw: [labelGaps, highlightEvent, drawReferences, markCurrentPrice],
       setCursor: [
         (u) => renderTooltip(u, segments, events, fmt, tooltip, layers),
         (u) => moveAxisLabels(u, axisLabels, window, fmt),

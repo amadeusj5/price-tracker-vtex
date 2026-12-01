@@ -1,34 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HISTORY_FIXTURES } from '../fixtures/index';
 import { mountWidget } from '../src/index';
-import { eventComparison } from '../src/panel';
+import { selectedEventBand } from '../src/panel';
 import type { HistoryResponse } from '../src/types';
 
 const TZ = 'America/Managua';
 const siman = HISTORY_FIXTURES['siman-2-variants'] as HistoryResponse;
 const statsNull = HISTORY_FIXTURES['stats-null'] as HistoryResponse;
 
-describe('eventComparison', () => {
-  it('gives the price before the event and the lowest price during it', () => {
+describe('selectedEventBand', () => {
+  it("covers the event's whole days on the store calendar", () => {
     const blackFriday = siman.events.findIndex((event) => event.name === 'Black Friday 2026');
-    const comparison = eventComparison(siman, blackFriday, TZ)!;
-
-    expect(comparison.before).toBe(3675);
-    expect(comparison.during).toBe(2572.5);
-    expect(new Date(comparison.from).toISOString()).toBe('2026-11-27T06:00:00.000Z');
-    expect(new Date(comparison.to).toISOString()).toBe('2026-11-30T06:00:00.000Z');
+    const band = selectedEventBand(siman, blackFriday, TZ)!;
+    expect(new Date(band.from).toISOString()).toBe('2026-11-27T06:00:00.000Z');
+    expect(new Date(band.to).toISOString()).toBe('2026-11-30T06:00:00.000Z');
   });
 
-  it('compares back-to-back events against the day before the first one', () => {
-    const cyberMonday = siman.events.findIndex((event) => event.name === 'Cyber Monday 2026');
-    const comparison = eventComparison(siman, cyberMonday, TZ)!;
-
-    expect(comparison.beforeEvent.name).toBe('Black Friday 2026');
-    expect(comparison.before).toBe(3675);
-  });
-
-  it('is null for an event index that does not exist', () => {
-    expect(eventComparison(siman, 9, TZ)).toBeNull();
+  it('is null with no event selected or an index that does not exist', () => {
+    expect(selectedEventBand(siman, null, TZ)).toBeNull();
+    expect(selectedEventBand(siman, 9, TZ)).toBeNull();
   });
 });
 
@@ -77,10 +67,10 @@ describe('chart panel', () => {
     expect(pressed('button[data-event="1"]')).toBe('false');
   });
 
-  it('shows each event with the price before it and the lowest price during it', () => {
+  it('lists each event with its days', () => {
     mountWidget({ host, state: 'ready', data: siman });
-    const facts = shadow().querySelector('button[data-event="0"] .layer-value')?.textContent;
-    expect(facts).toBe('Antes C$3,675.00 · durante C$2,572.50');
+    const days = shadow().querySelector('button[data-event="0"] .layer-value')?.textContent;
+    expect(days).toBe('del 27 nov al 29 nov');
   });
 
   it('leaves out references without data and the events section without events', () => {
