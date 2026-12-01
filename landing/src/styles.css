@@ -791,6 +791,23 @@ code {
   margin: 0;
 }
 
+.footer-links {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.footer-donate {
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.footer-donate:hover {
+  text-decoration: underline;
+}
+
 .footer-repo {
   flex: none;
   display: inline-flex;
@@ -856,7 +873,8 @@ code {
 }
 
 .prose a,
-.footer a {
+.footer p a,
+.footer-donate {
   color: var(--color-brand);
 }
 

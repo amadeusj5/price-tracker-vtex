@@ -102,6 +102,13 @@ function readSite() {
   return readSiteConfig().landing;
 }
 
+/** The "Invítame un café" link in the footer, or nothing while site.yaml has no donate_url. */
+function donateLink(url: string | undefined): string {
+  if (!url) return '';
+  if (!/^https:\/\//.test(url)) throw new Error(`config/site.yaml: landing.donate_url must be https://, got "${url}"`);
+  return `<a class="footer-donate" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">☕ Invítame un café</a>`;
+}
+
 /** The Chrome Web Store button, or a "coming soon" note while the extension has no store page. */
 function extensionCta(storeUrl: string | undefined): string {
   if (!storeUrl) return '<p class="soon">Próximamente en Chrome Web Store</p>';
@@ -171,6 +178,7 @@ function siteTexts(): Plugin {
   const html: Record<string, string> = {
     SITE_STORE_CARDS: stores.map((store) => storeCard(store, countryNames)).join('\n'),
     SITE_EXTENSION_CTA: extensionCta(storeUrl),
+    SITE_DONATE_LINK: donateLink(site.donate_url),
   };
   return {
     name: 'ptni-site-texts',

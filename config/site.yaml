@@ -9,4 +9,5 @@ landing:
   heading: ¿Cuánto costaba antes?
   subtitle: Pega el enlace de un producto y mira su historial de precio
   share_description: Pega el enlace de un producto y mira cuánto ha costado antes.
+  donate_url: https://ko-fi.com/amadeusj5   # "Invítame un café" in the footer; empty hides it
   example_url: https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p   # "o mira un ejemplo"
