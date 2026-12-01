@@ -55,9 +55,7 @@ interface WidgetOptions {
    - línea punteada: precio sin descuento (`list_price`, el que la tienda muestra tachado junto al de venta y del que dice que sale el descuento), oculta donde es igual al precio;
    - bandas tenues: `events`;
    - zonas grises con la etiqueta "sin datos": `gaps`, donde la línea se corta;
-   - tooltip con la fecha, el evento si lo hay y el precio de venta, más dos datos cuando existen:
-     - "-35% vs. su precio anterior (C$1,724.35)": contra el último precio de venta, antes del de esa fecha, que se mantuvo al menos 3 días (los cambios de pocas horas no cuentan);
-     - "La tienda anuncia -51% sobre C$2,299.13": el descuento contra el precio sin descuento de esa fecha, si es mayor que el de venta;
+   - tooltip con la fecha, el evento si lo hay y el precio de venta. Si la tienda muestra un precio sin descuento mayor, el precio lleva el descuento anunciado, en rojo como lo muestran las tiendas, y debajo va ese precio: "Precio: C$1,119.00 (-51%)" / "Sin descuento: C$2,299.13 (según tienda)". Al final, separado, "-35% vs. su precio anterior (C$1,724.35)", en rojo si es una baja: contra el último precio de venta, antes del de esa fecha, que se mantuvo al menos 3 días (los cambios de pocas horas no cuentan);
    - un punto donde termina la línea (el precio actual);
    - en rangos de 3 días o menos el eje muestra horas, y la fecha en cada medianoche.
 5. **Panel de la gráfica**, a la derecha. En anchos menores de 640 px va debajo, tras el botón **Opciones de la gráfica**, abierto al inicio y plegable. Sus botones encienden y apagan cada capa:

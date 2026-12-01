@@ -373,19 +373,22 @@ function renderTooltip(
   if (segment.price === null) {
     rows.push(`<div>${segment.gap ? 'Sin datos' : 'Aún sin historial'}</div>`);
   } else {
-    rows.push(`<div><span class="tt-key tt-price"></span>Precio: ${escapeHtml(fmt.money(segment.price))}</div>`);
-
-    const previous = previousPriceAt(runs, t);
-    if (previous) {
-      const change = formatSignedPct((segment.price - previous.price) / previous.price);
-      rows.push(`<div class="tt-note">${change} vs. su precio anterior (${escapeHtml(fmt.money(previous.price))})</div>`);
-    }
-
+    const price = `<strong>${escapeHtml(fmt.money(segment.price))}</strong>`;
     const discount = advertisedDiscount(segment.price, segment.listPrice);
     if (discount !== null && segment.listPrice !== null) {
       rows.push(
-        `<div class="tt-note">La tienda anuncia ${formatSignedPct(discount)} sobre ${escapeHtml(fmt.money(segment.listPrice))}</div>`,
+        `<div><span class="tt-key tt-price"></span>Precio: ${price} <span class="tt-discount">(${formatSignedPct(discount)})</span></div>`,
       );
+      rows.push(`<div class="tt-note">Sin descuento: ${escapeHtml(fmt.money(segment.listPrice))} (según tienda)</div>`);
+    } else {
+      rows.push(`<div><span class="tt-key tt-price"></span>Precio: ${price}</div>`);
+    }
+
+    const previous = previousPriceAt(runs, t);
+    if (previous) {
+      const ratio = (segment.price - previous.price) / previous.price;
+      const change = ratio < 0 ? `<span class="tt-discount">${formatSignedPct(ratio)}</span>` : formatSignedPct(ratio);
+      rows.push(`<div class="tt-note tt-prev">${change} vs. su precio anterior (${escapeHtml(fmt.money(previous.price))})</div>`);
     }
     if (segment.available === false) rows.push('<div>No disponible</div>');
   }

@@ -1,6 +1,6 @@
 import uplotCss from 'uplot/dist/uPlot.min.css?inline';
 
-// Neutral palette only: no good/bad colours anywhere. Text colours meet WCAG AA on white.
+// Neutral palette, except price drops in the tooltip, in red as stores show discounts. Text colours meet WCAG AA on white.
 const widgetCss = `
 :host {
   all: initial;
@@ -107,7 +107,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid #0969da; outline
 .legend .l-gap::before { height: 10px; border: 0; background: rgba(110, 118, 129, 0.35); }
 .legend .l-event::before { height: 10px; border: 0; background: rgba(31, 78, 140, 0.15); }
 .tooltip {
-  position: absolute; top: 0; left: 0; z-index: 10; pointer-events: none; white-space: nowrap; max-width: 100%;
+  position: absolute; top: 0; left: 0; z-index: 12; pointer-events: none; white-space: nowrap; max-width: 100%;
   background: #ffffff; border: 1px solid #8c959f; border-radius: 6px; padding: 6px 8px; font-size: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
@@ -115,6 +115,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid #0969da; outline
 .tt-date { font-weight: 600; }
 .tt-event, .tt-note { color: #424a53; }
 .tt-note { padding-left: 18px; white-space: normal; }
+.tt-discount { color: #cf222e; font-weight: 600; }
+.tt-prev { margin-top: 4px; padding-top: 4px; border-top: 1px solid #eaeef2; }
 .tt-key { display: inline-block; width: 12px; margin-right: 6px; vertical-align: middle; border-top: 2px solid #1f4e8c; }
 .tt-list { border-top: 2px dashed #57606a; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
