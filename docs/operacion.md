@@ -8,7 +8,7 @@
 | `collect.yml` (extra) | Cada 2 h en las horas intermedias | `gate` corre `list-stores --in-event-window`: solo las tiendas dentro de un evento de su país o sus 7 días previos |
 | `migrate.yml` | A mano | `python -m collector migrate` contra Neon |
 | `deploy-worker.yml` | Push a `main` que toca `worker/`, `config/`, `db/migrations/`, `packages/widget/src/api-types.ts`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests contra un Postgres de servicio y `wrangler deploy` |
-| `deploy-landing.yml` | Push a `main` que toca `landing/`, `packages/widget/`, `config/`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests, build y publicación en GitHub Pages |
+| `test-landing.yml` | Push a `main` o pull request que toca `landing/`, `packages/widget/` o `config/`; y a mano | Typecheck, tests y build de la landing. Netlify publica por su cuenta |
 
 `collect` y `migrate` comparten el grupo de concurrencia `collect`, así que nunca corren a la vez.
 
@@ -26,11 +26,10 @@ En *Settings → Secrets and variables → Actions*:
 | `CLOUDFLARE_API_TOKEN` | Secret | Token con la plantilla "Edit Cloudflare Workers", para `wrangler deploy` |
 | `CLOUDFLARE_ACCOUNT_ID` | Secret | Cuenta de Cloudflare |
 | `HYPERDRIVE_ID` | Secret | ID del Hyperdrive. `worker/wrangler.toml` trae `HYPERDRIVE_ID_PLACEHOLDER` y el workflow lo reemplaza al desplegar |
-| `API_BASE_URL` | Variable (del repo, no de un environment) | URL del Worker, usada al compilar la landing |
 
 ## Montar el sistema desde cero
 
-1. **GitHub.** Repo público (Actions es gratis en repos públicos). En *Settings → Pages*, *Source: GitHub Actions*.
+1. **GitHub.** Repo público (Actions es gratis en repos públicos).
 2. **Neon.** Proyecto con Postgres 17. Copiar la cadena de conexión **sin pooling** (el host sin `-pooler`) y guardarla como `NEON_DATABASE_URL`.
 3. **Migraciones.** *Actions → migrate → Run workflow*. Crea las tablas y el rol `worker_ro`.
 4. **Contraseña de `worker_ro`.** Generarla (`openssl rand -hex 24`) y aplicarla en el SQL Editor de Neon:
@@ -41,11 +40,11 @@ En *Settings → Secrets and variables → Actions*:
    - En *Workers & Pages*, elegir el subdominio `*.workers.dev`. El Worker se llama `api`, así que su URL es `https://api.<subdominio>.workers.dev`.
    - Guardar el *Account ID* como `CLOUDFLARE_ACCOUNT_ID` y crear el API token (`CLOUDFLARE_API_TOKEN`).
    - En *Storage & Databases → Hyperdrive*, crear una configuración para una base pública: host de Neon sin `-pooler`, puerto `5432`, base `neondb`, usuario `worker_ro` y su contraseña. Guardar su ID como `HYPERDRIVE_ID`.
-6. **Variable `API_BASE_URL`** con la URL del Worker.
-7. **Push a `main`.** Publica el Worker y la landing.
+6. **Netlify.** *Add new site → Import an existing project*, elegir el repo y la rama `main`. La configuración sale de `netlify.toml` (build, carpeta publicada, Node 22, `API_BASE_URL` y `REPO_URL`); si la URL del Worker es otra, cambiarla ahí.
+7. **Push a `main`.** Publica el Worker; Netlify compila y publica la landing.
 8. **Primera recolección.** *Actions → collect → Run workflow* sin `max_leaves`. Después el cron sigue solo.
 
-Comprobar: `GET https://api.<subdominio>.workers.dev/v1/health` y la landing en `https://<usuario>.github.io/<repo>/`.
+Comprobar: `GET https://api.<subdominio>.workers.dev/v1/health` y la landing en la URL `*.netlify.app` del sitio.
 
 ## Agregar una tienda
 

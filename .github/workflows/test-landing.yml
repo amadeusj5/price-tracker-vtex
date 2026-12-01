@@ -1,5 +1,6 @@
-name: Deploy landing
+name: Test landing
 
+# Netlify publishes the landing (netlify.toml); this checks it on every push and pull request.
 on:
   push:
     branches: [main]
@@ -9,65 +10,31 @@ on:
       - 'config/**'
       - 'scripts/gen-config.mjs'
       - 'package-lock.json'
-      - '.github/workflows/deploy-landing.yml'
+      - '.github/workflows/test-landing.yml'
+  pull_request:
+    paths:
+      - 'landing/**'
+      - 'packages/widget/**'
+      - 'config/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-landing
-  cancel-in-progress: false
-
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Repository variable (Settings → Secrets and variables → Actions → Variables):
-      #   API_BASE_URL  Worker URL, e.g. https://api.price-tracker-ni.workers.dev
-      API_BASE_URL: ${{ vars.API_BASE_URL }}
-      BASE_PATH: /${{ github.event.repository.name }}/
-      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      API_BASE_URL: https://api.price-tracker-ni.workers.dev
     steps:
       - uses: actions/checkout@v5
-
-      - name: Check required configuration
-        run: |
-          if [ -z "$API_BASE_URL" ]; then echo "::error::Repository variable API_BASE_URL is not set"; exit 1; fi
-
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-
       - run: npm ci
-
-      - name: Generate config from config/*.yaml
-        run: npm run gen:config
-
-      - name: Typecheck and test
-        run: |
-          npm run typecheck -w landing
-          npm test -w landing
-
-      - name: Build
-        run: npm run build -w landing
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: landing/dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - run: npm run gen:config
+      - run: npm run typecheck -w landing
+      - run: npm test -w landing
+      - run: npm run build -w landing

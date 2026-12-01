@@ -2,7 +2,7 @@
 
 Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de una de las tiendas configuradas y se muestra el mismo widget que inserta la extensión.
 
-- Producción: `https://amadeusj5.github.io/price-tracker-vtex/`
+- Producción: Netlify, que compila el sitio desde este repo con `netlify.toml`.
 - Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas.
 
 | Archivo | Qué hace |
@@ -24,7 +24,21 @@ Página estática en `landing/` para consultar el historial desde el celular, do
 
 La landing no puede leer el HTML de la tienda (otro dominio), así que no hay precio en vivo: todo lo resuelve el Worker.
 
-El título, el encabezado, el subtítulo y la descripción para compartir salen de `config/site.yaml`: el build reemplaza los marcadores `%SITE_…%` de `index.html`. El ejemplo del campo usa la primera tienda de `stores.yaml`.
+## Secciones
+
+| Sección | Contenido |
+|---|---|
+| Portada | Tiendas, título, subtítulo, buscador, botón **o mira un ejemplo** (`example_url` de `site.yaml`) y el resultado |
+| Cómo funciona | Tres pasos: copiar, pegar, ver el historial |
+| Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su host y su país |
+| Extensión | Cómo instalarla sin empaquetar y el enlace a [extension.md](extension.md) en el repo |
+| Preguntas frecuentes | Precio "antes", cada cuánto se actualiza, "sin datos", productos sin historial, privacidad |
+
+El título, el encabezado, el subtítulo, la descripción para compartir y el ejemplo salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
+
+## Diseño
+
+Sigue el tema Neutral y las reglas de diseño de [Astryx](https://github.com/meta/astryx), tomados como referencia (no es una dependencia): superficies en escala de grises y un solo acento casi negro; radios por función (0.375, 0.625, 0.75 y 1.75 rem); sombras suaves; base de lectura de 16 px; movimiento de 125 y 300 ms, y con movimiento reducido solo cambia la opacidad. Los tokens están al inicio de `src/styles.css`. Solo modo claro, porque el widget dibuja sobre fondo claro.
 
 ## Validación de la URL
 
@@ -51,7 +65,7 @@ Los errores los muestra la landing; el widget solo se monta en `loading` y `read
 
 ## Seguridad
 
-GitHub Pages no permite encabezados HTTP propios. El build inyecta en `index.html` una política de seguridad como `<meta http-equiv="Content-Security-Policy">` que solo permite el propio sitio y el origen de `API_BASE_URL`. `index.html` trae además `<meta name="referrer" content="no-referrer">`.
+El build genera `dist/_headers`, que Netlify aplica a todo el sitio: una política de seguridad (CSP) que solo permite el propio sitio y el origen de `API_BASE_URL`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` y `Permissions-Policy`. Los archivos de `assets/` se guardan en caché un año (llevan hash en el nombre).
 
 ## Desarrollo
 
@@ -60,10 +74,10 @@ npm test -w landing
 npm run typecheck -w landing
 npm run dev:mock -w landing      # API simulada con fixtures/history (sin Worker)
 npm run dev -w landing           # contra un Worker local en http://127.0.0.1:8787
-API_BASE_URL=https://api.price-tracker-ni.workers.dev BASE_PATH=/price-tracker-ni/ npm run build -w landing
+API_BASE_URL=https://api.price-tracker-ni.workers.dev npm run build -w landing
 ```
 
 - `API_BASE_URL` es obligatoria en `build` y debe ser `https://`.
-- `BASE_PATH` es la subruta del sitio (`/` por defecto). En GitHub Pages es `/<nombre del repo>/`.
+- `BASE_PATH` permite servir el sitio en una subruta (`/` por defecto).
 - En modo de datos de ejemplo, los slugs `mock-500` y `mock-red` (por ejemplo `https://www.sinsa.com.ni/mock-500/p`) simulan un 5xx y un error de red; cualquier otro slug desconocido responde 404.
 - `build:mock` genera un sitio con la API simulada.
