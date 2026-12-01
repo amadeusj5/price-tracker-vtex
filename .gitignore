@@ -11,3 +11,6 @@ __pycache__/
 tmp/
 *.generated.ts
 out/
+
+# Chrome Web Store package, built by hand for each upload
+extension.zip
