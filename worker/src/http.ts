@@ -13,7 +13,7 @@ export function cacheControlFor(status: number): string {
   return 'no-store';
 }
 
-// The edge copy can live long because its key changes with every successful run (handlers.ts).
+// The edge copy can live long because its key changes with every finished run (handlers.ts).
 export const EDGE_CACHE_CONTROL = 'public, max-age=21600';
 
 export function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {

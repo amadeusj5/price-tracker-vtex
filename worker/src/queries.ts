@@ -142,14 +142,14 @@ export async function findHealth(sql: Sql): Promise<HealthRow[]> {
 }
 
 /**
- * Finish time of the latest successful run, for one store or (null) for any store. It versions the
- * edge cache: a new run changes it, so no response older than the last run is served.
+ * Finish time of the latest finished run (any status: partial and failed runs write prices too), for one
+ * store or (null) for any store. It versions the edge cache, so no response older than the last run is served.
  */
-export async function findLastSuccess(sql: Sql, storeKey: string | null): Promise<Date | null> {
-  const rows = await sql<{ last_success_at: Date | null }[]>`
-    SELECT max(finished_at) AS last_success_at
+export async function findLastFinishedRun(sql: Sql, storeKey: string | null): Promise<Date | null> {
+  const rows = await sql<{ last_finished_at: Date | null }[]>`
+    SELECT max(finished_at) AS last_finished_at
     FROM collector_runs
-    WHERE status = 'success' AND (${storeKey}::text IS NULL OR store_key = ${storeKey})
+    WHERE finished_at IS NOT NULL AND (${storeKey}::text IS NULL OR store_key = ${storeKey})
   `;
-  return rows[0]?.last_success_at ?? null;
+  return rows[0]?.last_finished_at ?? null;
 }

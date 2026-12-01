@@ -114,7 +114,7 @@ Siempre con este formato:
 
 ## Caché
 
-- Clave: la URL canónica del request, con solo `store`, `sku` y `url` y, dentro de `url`, solo el slug y el `skuId`, más `rev`: el fin de la última corrida `success` de la tienda (de cualquier tienda en `/v1/health`). Dos URLs que solo difieren en `utm_*` comparten la entrada.
+- Clave: la URL canónica del request, con solo `store`, `sku` y `url` y, dentro de `url`, solo el slug y el `skuId`, más `rev`: el fin de la última corrida terminada de la tienda, sea `success`, `partial` o `failed`, porque todas escriben precios (de cualquier tienda en `/v1/health`). Dos URLs que solo difieren en `utm_*` comparten la entrada.
 - Cada request lee primero ese `rev`, una consulta mínima. Cuando termina una corrida, la clave cambia y la siguiente petición arma la respuesta de nuevo: nunca se sirve un dato anterior a la última corrida.
 - En el caché de Cloudflare, 200 y 404 se guardan 6 h (`public, max-age=21600`). Al navegador se le envía `public, max-age=60`; los demás errores → `no-store`.
 

@@ -5,14 +5,14 @@ import { notTrackedYet } from './errors';
 import { toIsoUtc } from './format';
 import { buildHistory } from './history';
 import { cacheControlFor, EDGE_CACHE_CONTROL, errorResponse, jsonResponse } from './http';
-import { findHealth, findLastSuccess, findSkuById, findSkuByProductUrl, findTimeline, findVariants } from './queries';
+import { findHealth, findLastFinishedRun, findSkuById, findSkuByProductUrl, findTimeline, findVariants } from './queries';
 import { historyCacheKey, parseHistoryQuery, type HistoryQuery } from './resolve';
 import { allStores } from './stores';
 
-/** The cache key for the data as of the latest successful run. */
-export function withRevision(cacheKey: string, lastSuccess: Date | null): string {
+/** The cache key for the data as of the latest finished run. */
+export function withRevision(cacheKey: string, lastRun: Date | null): string {
   const key = new URL(cacheKey);
-  key.searchParams.set('rev', lastSuccess ? toIsoUtc(lastSuccess) : 'none');
+  key.searchParams.set('rev', lastRun ? toIsoUtc(lastRun) : 'none');
   return key.toString();
 }
 
@@ -29,7 +29,7 @@ async function cached(
   storeKey: string | null,
   produce: () => Promise<Response>,
 ): Promise<Response> {
-  const key = withRevision(cacheKey, await findLastSuccess(connect(env), storeKey));
+  const key = withRevision(cacheKey, await findLastFinishedRun(connect(env), storeKey));
   const cache = caches.default;
   const hit = await cache.match(key);
   if (hit !== undefined) return withHeader(hit, cacheControlFor(hit.status));

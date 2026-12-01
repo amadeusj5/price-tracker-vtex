@@ -64,5 +64,5 @@ Cada tienda suma filas en Neon (la primera corrida de SINSA y Simán escribió ~
 - **Cómputo en Neon.** 100 CU-horas al mes. Cada corrida completa dura ~7 min, y Neon se suspende tras 5 min sin uso.
 - **Artifacts.** Cada corrida completa sube ~85 MB de NDJSON, que se borran a los 90 días.
 - **Logs del Worker.** `npx wrangler tail api` (Node 22.12+) muestra los errores en vivo. Los 500 nunca exponen el detalle al cliente.
-- **Caché.** La clave del caché de la API incluye la última corrida exitosa de la tienda, así que los datos de una corrida se ven en cuanto termina (más hasta 1 minuto en el navegador, y lo que tarde Hyperdrive en refrescar sus consultas).
+- **Caché.** La clave del caché de la API incluye la última corrida terminada de la tienda, así que los datos de una corrida se ven en cuanto termina (más hasta 1 minuto en el navegador, y lo que tarde Hyperdrive en refrescar sus consultas).
 - **Eventos comerciales.** Agregar fechas en `config/events.yaml` (por ejemplo Día de las Madres o Navidad). Un push a `main` vuelve a desplegar el Worker con ellas.
