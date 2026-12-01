@@ -11,7 +11,7 @@ La gráfica muestra el precio de venta y el precio sin descuento que anuncia la 
 
 ```mermaid
 flowchart TD
-  stores["SINSA · Simán<br/>API pública de VTEX"] -->|cada 6 h · GitHub Actions| collector[Recolector]
+  stores["Tiendas VTEX<br/>API pública"] -->|cada 6 h · GitHub Actions| collector[Recolector]
   collector -->|solo los cambios| db[(Neon Postgres)]
   stats[Estadísticas por SKU] --> db
   db -->|Hyperdrive · solo lectura| worker["Worker de Cloudflare<br/>API + caché"]

@@ -4,7 +4,7 @@ Price Tracker VTEX guarda el historial de precios públicos de tiendas VTEX (hoy
 
 ```mermaid
 flowchart LR
-  vtex["SINSA · Simán<br/>VTEX"] -->|catálogo por subcategoría| collector
+  vtex["Tiendas VTEX"] -->|catálogo por subcategoría| collector
 
   subgraph write["Escritura · GitHub Actions (cron)"]
     collector[Recolector Python] --> detector["Detector de cambios<br/>solo escribe cambios"]
