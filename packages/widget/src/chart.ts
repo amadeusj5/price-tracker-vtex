@@ -183,7 +183,7 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
       {},
       { label: 'Precio', show: layers.price, stroke: COLORS.price, width: 2, paths: stepped, spanGaps: false, points: { show: false } },
       {
-        label: "Precio 'antes'",
+        label: 'Precio tachado',
         show: layers.listPrice,
         stroke: COLORS.listPrice,
         width: 1.5,
@@ -269,7 +269,7 @@ function axisLabel(className: string): HTMLDivElement {
 
 /**
  * Date on the X axis under the vertical line; on the Y axis, the chart's own value at that date (the price, or the
- * "before" price when the price line is off), with a horizontal line at that height. Nothing on Y over a gap.
+ * crossed-out price when the price line is off), with a horizontal line at that height. Nothing on Y over a gap.
  */
 function moveAxisLabels(
   u: uPlot,
@@ -373,7 +373,7 @@ function renderTooltip(
     }
     const listPrice = visibleListPrice(segment) ?? segment.listPrice;
     if (layers.listPrice && listPrice !== null) {
-      rows.push(`<div><span class="tt-key tt-list"></span>Precio 'antes': ${escapeHtml(fmt.money(listPrice))}</div>`);
+      rows.push(`<div><span class="tt-key tt-list"></span>Precio tachado: ${escapeHtml(fmt.money(listPrice))}</div>`);
     }
     if (segment.available === false) rows.push('<div>No disponible</div>');
   }

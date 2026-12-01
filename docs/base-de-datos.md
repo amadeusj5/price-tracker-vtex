@@ -22,7 +22,7 @@ La tabla `stores` sigue a `config/stores.yaml`: `migrate`, `sync-stores` (antes 
 | `collector_runs` | Corrida del recolector por tienda | `status` (`running`, `success`, `partial`, `failed`), contadores, `errors` (JSONB) |
 | `price_stats` | SKU | Estadísticas calculadas (ver abajo) |
 
-- `price_events` solo recibe una fila cuando el SKU es nuevo o cambia su precio, su precio "antes" o su disponibilidad. Así el historial es una **función escalonada**: cada evento vale hasta el siguiente.
+- `price_events` solo recibe una fila cuando el SKU es nuevo o cambia su precio, su precio tachado o su disponibilidad. Así el historial es una **función escalonada**: cada evento vale hasta el siguiente.
 - `skus.current_*` guarda el último valor visto, que es contra lo que se compara en la siguiente corrida.
 - `skus.last_checked_at` se actualiza en cada corrida que ve el SKU, cambie o no.
 - El historial nunca se borra. Un producto o SKU que deja de aparecer en 3 corridas `success` seguidas de su tienda pasa a `active = false`, y vuelve a `true` si reaparece.
@@ -45,7 +45,7 @@ El job `analyze` las recalcula al final de cada corrida, para todos los SKUs act
 |---|---|---|
 | `median_window_days` | 90 | Ventana de la mediana |
 | `median_exclude_last_days` | 7 | Días recientes que no entran en la mediana |
-| `list_price_recent_days` | 30 | Ventana reciente del precio "antes" |
+| `list_price_recent_days` | 30 | Ventana reciente del precio tachado |
 | `list_price_reference_days` | 90 | Ventana previa contra la que se compara |
 
 **Serie diaria:** para cada día, el precio vigente al final del día, arrastrando el último evento. Solo cuentan los días en que la tienda tuvo una corrida `success`; los días de hueco se excluyen.

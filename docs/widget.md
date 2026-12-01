@@ -37,7 +37,7 @@ interface WidgetOptions {
    |---|---|
    | `pct_vs_median_90d` | "+18% vs. su mediana de 90 días (C$3,400.00)" |
    | `pct_vs_min_all` | "8% sobre su mínimo histórico (C$3,100.00)", o "En su mínimo histórico" si es 0 |
-   | `list_price_change_30d` | "El precio 'antes' subió 30% en los últimos 30 días"; solo si el cambio es de al menos 5 % |
+   | `list_price_change_30d` | "El precio tachado subió 30% en los últimos 30 días"; solo si el cambio es de al menos 5 % |
    | `history_days` < 30 | "Historial de 12 días: las comparaciones serán más útiles con más datos" |
 
    Antes de esos chips van los del evento comercial, con "hoy" en la zona horaria de la tienda:
@@ -51,22 +51,22 @@ interface WidgetOptions {
 3. **Rangos:** 1 mes · 3 meses · 1 año · Todo. Por defecto 3 meses, o Todo si el historial tiene menos de 90 días.
 4. **Gráfica escalonada:**
    - línea sólida: precio de venta, extendida hasta "ahora" con `current.price` (o `livePrice`);
-   - línea punteada: precio "antes", oculta donde es igual al precio;
+   - línea punteada: precio tachado (`list_price`, el que la tienda muestra tachado junto al de venta), oculta donde es igual al precio;
    - bandas tenues: `events`;
    - zonas grises con la etiqueta "sin datos": `gaps`, donde la línea se corta;
    - tooltip con la fecha y los dos precios;
    - un punto donde termina la línea (el precio actual);
    - en rangos de 3 días o menos el eje muestra horas, y la fecha en cada medianoche.
-5. **Panel de la gráfica**, a la derecha. En anchos menores de 640 px va debajo, plegado tras el botón **Opciones de la gráfica**. Sus botones encienden y apagan cada capa:
+5. **Panel de la gráfica**, a la derecha. En anchos menores de 640 px va debajo, tras el botón **Opciones de la gráfica**, abierto al inicio y plegable. Sus botones encienden y apagan cada capa:
 
    | Sección | Opción | En la gráfica | Valor |
    |---|---|---|---|
-   | Precios | Precio, Precio "antes" | Sus líneas (encendidas al abrir) | Actual |
+   | Precios | Precio (encendido al abrir), Precio tachado (apagado al abrir) | Sus líneas | Actual |
    | Referencias | Mediana 90 días, Mínimo histórico | Línea horizontal punteada con su etiqueta | `stats` |
    | Eventos | Uno por evento de `events` | Resalta su banda | Sus días ("del 27 nov al 29 nov") |
 
    Solo un evento a la vez. Las opciones se reinician con cada producto.
-6. **Cursor:** una línea vertical en la fecha del puntero, con esa fecha (y la hora en rangos de 30 días o menos) sobre el eje X. La línea horizontal y la etiqueta del eje Y se quedan en el valor de la gráfica en esa fecha (el precio, o el precio "antes" si el precio está apagado), no en la altura del puntero; sobre un hueco no se muestran. Además, un punto en cada serie visible y el tooltip con sus valores. En pantallas táctiles se toca o arrastra sobre la gráfica.
+6. **Cursor:** una línea vertical en la fecha del puntero, con esa fecha (y la hora en rangos de 30 días o menos) sobre el eje X. La línea horizontal y la etiqueta del eje Y se quedan en el valor de la gráfica en esa fecha (el precio, o el precio tachado si el precio está apagado), no en la altura del puntero; sobre un hueco no se muestran. Además, un punto en cada serie visible y el tooltip con sus valores. En pantallas táctiles se toca o arrastra sobre la gráfica.
 7. **Estadísticas:** Actual · Mínimo · Máximo · Mediana 90 días ("—" si no hay dato).
 8. **Pie:** "Rastreando desde {fecha}" · "Actualizado hace {X}" (`current.checked_at`) · "Último cambio hace {X}".
 

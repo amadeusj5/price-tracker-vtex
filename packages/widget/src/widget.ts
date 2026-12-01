@@ -40,8 +40,8 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
   let rangeSkuKey: string | null = null;
   // What the chart shows; reset for each product, like the range.
   let layers: ChartLayers = defaultLayers();
-  // Narrow screens fold the panel; it stays as the person left it across re-renders.
-  let panelExpanded = false;
+  // Narrow screens can fold the panel; it opens expanded and stays as the person left it across re-renders.
+  let panelExpanded = true;
   let destroyed = false;
 
   const resizeObserver =

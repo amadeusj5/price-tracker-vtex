@@ -45,13 +45,13 @@ describe('buildChips', () => {
     expect(buildChips(stats({ pct_vs_min_all: 0, min_price_all: 3100 }), fmt)).toEqual(['En su mínimo histórico']);
   });
 
-  it("only mentions the 'antes' price change from 5% up, in either direction", () => {
+  it("only mentions the crossed-out price change from 5% up, in either direction", () => {
     expect(buildChips(stats({ list_price_change_30d: 0.049 }), fmt)).toEqual([]);
     expect(buildChips(stats({ list_price_change_30d: 0.3 }), fmt)).toEqual([
-      "El precio 'antes' subió 30% en los últimos 30 días",
+      'El precio tachado subió 30% en los últimos 30 días',
     ]);
     expect(buildChips(stats({ list_price_change_30d: -0.05 }), fmt)).toEqual([
-      "El precio 'antes' bajó 5% en los últimos 30 días",
+      'El precio tachado bajó 5% en los últimos 30 días',
     ]);
   });
 

@@ -174,7 +174,7 @@ export function segmentAt(segments: Segment[], t: number): Segment | undefined {
 
 /**
  * uPlot data (seconds on x). Each stretch emits its start and a closing point 1 ms before the next one, so
- * stepped paths stop exactly where a stretch ends. The "antes" price is hidden where it equals the price.
+ * stepped paths stop exactly where a stretch ends. The crossed-out (list) price is hidden where it equals the price.
  */
 export function toChartData(segments: Segment[]): [number[], (number | null)[], (number | null)[]] {
   const xs: number[] = [];

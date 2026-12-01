@@ -26,7 +26,7 @@ export function buildChips(stats: HistoryStats | null, fmt: Formatters): string[
   const listChange = stats.list_price_change_30d;
   if (listChange !== null && Math.abs(listChange) >= LIST_PRICE_CHANGE_THRESHOLD) {
     const direction = listChange > 0 ? 'subió' : 'bajó';
-    chips.push(`El precio 'antes' ${direction} ${formatAbsPct(listChange)} en los últimos 30 días`);
+    chips.push(`El precio tachado ${direction} ${formatAbsPct(listChange)} en los últimos 30 días`);
   }
 
   if (stats.history_days < SHORT_HISTORY_DAYS) {

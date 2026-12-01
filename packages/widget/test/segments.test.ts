@@ -71,7 +71,7 @@ describe('buildSegments', () => {
 });
 
 describe('toChartData', () => {
-  it("hides the 'antes' price where it equals the price and breaks lines at gaps", () => {
+  it("hides the crossed-out price where it equals the price and breaks lines at gaps", () => {
     const [xs, prices, listPrices] = toChartData(buildSegments(withGaps, windowFrom(withGaps.tracking_since)));
     expect(xs.length).toBe(prices.length);
     expect([...xs].sort((a, b) => a - b)).toEqual(xs);
