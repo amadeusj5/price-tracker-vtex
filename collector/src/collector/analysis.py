@@ -46,6 +46,7 @@ covered_days AS (
    CROSS JOIN params
    WHERE r.status = 'success'
      AND r.started_at <= params.as_of
+     AND r.store_key = ANY(%(store_keys)s)
 ),
 -- covered_before[i] = covered days strictly before calendar_start + i - 1, per store.
 -- Covered days in [lo, hi) = covered_before[hi] - covered_before[lo].
@@ -59,10 +60,11 @@ store_calendar AS (
     FROM stores st
    CROSS JOIN windows w
    CROSS JOIN LATERAL generate_series(w.calendar_start, w.recent_end, interval '1 day') AS cal(day)
+   WHERE st.key = ANY(%(store_keys)s)
    GROUP BY st.key
 ),
 active_skus AS (
-  SELECT id, store_key, current_price FROM skus WHERE active
+  SELECT id, store_key, current_price FROM skus WHERE active AND store_key = ANY(%(store_keys)s)
 ),
 events AS (
   SELECT e.sku_fk, a.store_key, e.observed_at, e.price, e.list_price,
@@ -204,16 +206,24 @@ STATS_SQL = STATS_SQL_TEMPLATE.format(
 )
 
 
+def stores_by_timezone(conn: psycopg.Connection) -> list[tuple[str, list[str]]]:
+    rows = conn.execute(
+        "SELECT timezone, array_agg(key ORDER BY key) FROM stores WHERE active GROUP BY timezone ORDER BY timezone"
+    ).fetchall()
+    return [(timezone, list(keys)) for timezone, keys in rows]
+
+
 def compute_stats(conn: psycopg.Connection, config: AnalysisConfig, as_of: dt.datetime | None = None) -> int:
+    """Recomputes price_stats for every active SKU. Calendar days are each store's own, so the statement
+    runs once per timezone."""
     as_of = as_of or dt.datetime.now(dt.UTC)
     longest_window = max(
         config.median_window_days + config.median_exclude_last_days,
         config.list_price_recent_days + config.list_price_reference_days,
         MIN_PRICE_WINDOW_DAYS,
     )
-    params = {
+    base_params = {
         "as_of": as_of,
-        "tz": config.day_timezone,
         "median_window": config.median_window_days,
         "median_exclude": config.median_exclude_last_days,
         "recent_days": config.list_price_recent_days,
@@ -222,8 +232,10 @@ def compute_stats(conn: psycopg.Connection, config: AnalysisConfig, as_of: dt.da
         "min_window": MIN_PRICE_WINDOW_DAYS,
     }
     started = time.monotonic()
+    written = 0
     with conn.transaction():
-        cursor = conn.execute(STATS_SQL, params)
-        written = cursor.rowcount
+        for timezone, store_keys in stores_by_timezone(conn):
+            params = {**base_params, "tz": timezone, "store_keys": store_keys}
+            written += conn.execute(STATS_SQL, params).rowcount
     log.info("price_stats: %d SKUs in %.1fs", written, time.monotonic() - started)
     return written

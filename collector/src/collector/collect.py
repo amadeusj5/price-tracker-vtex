@@ -27,6 +27,7 @@ class Snapshot:
     """Deduplicated catalog of one run. Simán lists the same product under several leaves."""
 
     store_key: str
+    seller_strategy: str = "first"
     products: dict[str, ProductRow] = field(default_factory=dict)
     skus: dict[str, SkuRow] = field(default_factory=dict)
     issues: list[dict] = field(default_factory=list)
@@ -39,7 +40,7 @@ class Snapshot:
         if product_id in self._seen_product_ids:
             return False
         self._seen_product_ids.add(product_id)
-        product, skus, issues = normalize_product(self.store_key, raw)
+        product, skus, issues = normalize_product(self.store_key, raw, self.seller_strategy)
         self.issues.extend(issues)
         if product is None:
             return True
@@ -147,7 +148,7 @@ def collect(store: Store, options: CollectOptions, http: httpx.AsyncClient | Non
         conn.commit()
     log.info("%s: run %d started at %s", store.key, run_id, run_started_at.isoformat())
 
-    snapshot = Snapshot(store_key=store.key)
+    snapshot = Snapshot(store_key=store.key, seller_strategy=store.seller)
     counters = db.RunCounters()
     limited = bool(options.leaf_paths) or options.max_leaves is not None
     status = "failed"

@@ -4,6 +4,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
+import dataclasses
+
 from collector.config import Store
 from collector.vtex import (
     Leaf,
@@ -73,9 +75,9 @@ def fake_catalog(leaf_totals: dict[str, int], requests: list[str] | None = None,
     return handler
 
 
-def client_for(handler, **kwargs):
+def client_for(handler, store=STORE, **kwargs):
     http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    return VtexClient(STORE, http, delay_range=(0, 0), retry_waits=(0, 0, 0), **kwargs)
+    return VtexClient(store, http, delay_range=(0, 0), retry_waits=(0, 0, 0), **kwargs)
 
 
 def test_build_query_encodes_spaces_as_percent_20():
@@ -216,3 +218,17 @@ def test_failures_below_the_breaker_keep_crawling():
     assert not result.aborted
     assert (result.leaves_ok, result.leaves_failed) == (19, 1)
 
+
+
+def test_a_configured_sales_channel_is_sent_on_searches_only():
+    requests = []
+    store = dataclasses.replace(STORE, sales_channel="2")
+    client = client_for(fake_catalog({"/1/2/3/": 10}, requests), store=store)
+
+    asyncio.run(client.crawl_leaf(Leaf("/1/2/3/", "x"), lambda leaf, ps: None))
+    tree_request = []
+    tree_client = client_for(lambda request: tree_request.append(str(request.url)) or httpx.Response(200, json=[]), store)
+    asyncio.run(tree_client.fetch_tree())
+
+    assert requests and all(parse_qs(urlsplit(r).query)["sc"] == ["2"] for r in requests)
+    assert "sc=" not in tree_request[0]

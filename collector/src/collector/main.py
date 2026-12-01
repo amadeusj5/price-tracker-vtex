@@ -1,9 +1,10 @@
-"""CLI: python -m collector collect --store <key> | analyze | migrate | sync-stores | window-check | dev-seed."""
+"""CLI: python -m collector collect --store <key> | analyze | migrate | sync-stores | list-stores | dev-seed."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import logging
 import os
 import sys
@@ -13,7 +14,7 @@ from zoneinfo import ZoneInfo
 from . import db
 from .analysis import compute_stats
 from .collect import CollectOptions, collect
-from .config import Event, get_store, load_analysis, load_events, load_stores
+from .config import Event, Store, get_store, load_analysis, load_events, load_stores
 
 log = logging.getLogger("collector")
 
@@ -25,6 +26,24 @@ def in_event_window(events: list[Event], today: dt.date, lead_days: int = EVENT_
         if event.start - dt.timedelta(days=lead_days) <= today <= event.end:
             return event
     return None
+
+
+def stores_due(
+    stores: list[Store], events: list[Event], now: dt.datetime, event_window_only: bool = False
+) -> list[Store]:
+    """Active stores to collect now. With event_window_only, only those inside one of their country's events
+    (or its lead days), judged on each store's own calendar day."""
+    due = []
+    for store in stores:
+        if not store.active:
+            continue
+        if event_window_only:
+            today = now.astimezone(ZoneInfo(store.timezone)).date()
+            own_events = [event for event in events if event.applies_to(store.country)]
+            if in_event_window(own_events, today) is None:
+                continue
+        due.append(store)
+    return due
 
 
 def cmd_collect(args: argparse.Namespace) -> int:
@@ -74,14 +93,11 @@ def cmd_sync_stores(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_window_check(args: argparse.Namespace) -> int:
-    today = dt.datetime.now(ZoneInfo(load_analysis().day_timezone)).date()
-    if args.date:
-        today = dt.date.fromisoformat(args.date)
-    event = in_event_window(load_events(), today)
-    should_run = event is not None
-    line = f"run={'true' if should_run else 'false'}"
-    print(line + (f" event={event.name}" if event else ""))
+def cmd_list_stores(args: argparse.Namespace) -> int:
+    now = dt.datetime.fromisoformat(args.at) if args.at else dt.datetime.now(dt.UTC)
+    due = stores_due(load_stores(), load_events(), now, event_window_only=args.in_event_window)
+    line = "stores=" + json.dumps([store.key for store in due])
+    print(line)
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
         with open(github_output, "a", encoding="utf-8") as handle:
@@ -120,9 +136,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_sync = sub.add_parser("sync-stores", help="make the stores table match config/stores.yaml")
     p_sync.set_defaults(func=cmd_sync_stores)
 
-    p_window = sub.add_parser("window-check", help="is today inside an events.yaml window (or its 7 lead days)?")
-    p_window.add_argument("--date", help="YYYY-MM-DD, defaults to today in America/Managua")
-    p_window.set_defaults(func=cmd_window_check)
+    p_list = sub.add_parser("list-stores", help="active stores to collect now, as JSON (for the workflow matrix)")
+    p_list.add_argument(
+        "--in-event-window", action="store_true", help="only stores inside an event of their country or its 7 lead days"
+    )
+    p_list.add_argument("--at", help="ISO timestamp to evaluate instead of now (testing)")
+    p_list.set_defaults(func=cmd_list_stores)
 
     p_seed = sub.add_parser("dev-seed", help="export a small real sample as db/fixtures/dev_seed.sql")
     p_seed.add_argument("--out", default="db/fixtures/dev_seed.sql")

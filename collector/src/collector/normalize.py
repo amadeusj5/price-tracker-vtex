@@ -11,7 +11,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .vtex import MAX_PRICE
 
 CENT = Decimal("0.01")
-EXPECTED_SELLER_ID = "1"
 
 
 class CommertialOffer(BaseModel):
@@ -107,7 +106,22 @@ def _issue(kind: str, product_id: str, sku_id: str | None = None, detail: str | 
     return issue
 
 
-def normalize_sku(store_key: str, product_id: str, product_name: str, position: int, item: Item):
+def pick_seller(sellers: list[Seller], strategy: str) -> Seller:
+    """first: the store's own listing (sellers[0]). cheapest: the lowest positive price among sellers with stock."""
+    if strategy == "cheapest":
+        in_stock = [
+            seller
+            for seller in sellers
+            if (seller.commertialOffer.AvailableQuantity or 0) > 0 and (_money(seller.commertialOffer.Price) or 0) > 0
+        ]
+        if in_stock:
+            return min(in_stock, key=lambda seller: _money(seller.commertialOffer.Price))
+    return sellers[0]
+
+
+def normalize_sku(
+    store_key: str, product_id: str, product_name: str, position: int, item: Item, seller_strategy: str = "first"
+):
     issues: list[dict] = []
     sku_id = canonical_sku(item.itemId)
     name = clean_name(item.name) or product_name
@@ -124,10 +138,11 @@ def normalize_sku(store_key: str, product_id: str, product_name: str, position: 
     if not item.sellers:
         issues.append(_issue("no_seller", product_id, sku_id))
         return unusable, issues
-    seller = item.sellers[0]
-    if seller.sellerId != EXPECTED_SELLER_ID or len(item.sellers) > 1:
+    seller = pick_seller(item.sellers, seller_strategy)
+    if seller_strategy == "first" and len(item.sellers) > 1:
+        # A marketplace listing: worth switching the store to seller: cheapest.
         seller_ids = ",".join(s.sellerId for s in item.sellers)
-        issues.append(_issue("unexpected_seller", product_id, sku_id, seller_ids, level="warning"))
+        issues.append(_issue("several_sellers", product_id, sku_id, seller_ids, level="warning"))
 
     offer = seller.commertialOffer
     price = _money(offer.Price)
@@ -150,7 +165,9 @@ def normalize_sku(store_key: str, product_id: str, product_name: str, position: 
     return row, issues
 
 
-def normalize_product(store_key: str, raw: dict) -> tuple[ProductRow | None, list[SkuRow], list[dict]]:
+def normalize_product(
+    store_key: str, raw: dict, seller_strategy: str = "first"
+) -> tuple[ProductRow | None, list[SkuRow], list[dict]]:
     try:
         product = Product.model_validate(raw)
     except ValidationError as exc:
@@ -178,7 +195,7 @@ def normalize_product(store_key: str, raw: dict) -> tuple[ProductRow | None, lis
     sku_rows: list[SkuRow] = []
     issues: list[dict] = []
     for position, item in enumerate(product.items):
-        row, sku_issues = normalize_sku(store_key, product_id, name, position, item)
+        row, sku_issues = normalize_sku(store_key, product_id, name, position, item, seller_strategy)
         sku_rows.append(row)
         issues.extend(sku_issues)
     return product_row, sku_rows, issues

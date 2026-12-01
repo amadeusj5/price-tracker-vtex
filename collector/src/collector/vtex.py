@@ -121,6 +121,8 @@ class VtexClient:
 
     async def _get(self, path: str, params: list[tuple[str, str | int]] | None = None) -> httpx.Response:
         url = self.store.base_url + path
+        if path == SEARCH_PATH and self.store.sales_channel is not None:
+            params = [*(params or []), ("sc", self.store.sales_channel)]
         if params:
             url += "?" + build_query(params)
         attempt = 0

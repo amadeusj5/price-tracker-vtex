@@ -19,12 +19,13 @@ def day_time(days_ago: int) -> dt.datetime:
 class Scenario:
     """One store + one SKU, with daily success runs and a hand-written price history."""
 
-    def __init__(self, conn, key: str):
+    def __init__(self, conn, key: str, timezone: str = "America/Managua"):
         self.conn = conn
         self.key = key
         conn.execute(
-            "INSERT INTO stores (key, name, country, currency, base_url) VALUES (%s, %s, 'NI', 'NIO', 'x')",
-            (key, key),
+            "INSERT INTO stores (key, name, country, currency, base_url, timezone)"
+            " VALUES (%s, %s, 'NI', 'NIO', 'x', %s)",
+            (key, key, timezone),
         )
         product_fk = conn.execute(
             "INSERT INTO products (store_key, product_id, link_text, name, first_seen_at, last_seen_at)"
@@ -183,3 +184,20 @@ def test_days_follow_managua_not_utc(conn, hours):
     analyze(conn)
 
     assert sku.stats()["history_days"] == (1 if hours == 5 else 0)
+
+
+def test_each_store_counts_days_in_its_own_timezone(conn):
+    # 03:00 UTC on Nov 30 is Nov 29 in Managua (UTC-6) but already Nov 30 in Madrid (UTC+1).
+    observed = dt.datetime(2026, 11, 30, 3, tzinfo=UTC)
+    managua = Scenario(conn, "case_tz_managua")
+    madrid = Scenario(conn, "case_tz_madrid", timezone="Europe/Madrid")
+    for sku in (managua, madrid):
+        conn.execute(
+            "INSERT INTO price_events (sku_fk, observed_at, price, list_price, available, run_id)"
+            " VALUES (%s, %s, 1, 1, TRUE, 0)",
+            (sku.sku_fk, observed),
+        )
+    analyze(conn)
+
+    assert managua.stats()["history_days"] == 1
+    assert madrid.stats()["history_days"] == 0

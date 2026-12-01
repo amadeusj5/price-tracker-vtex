@@ -1,3 +1,4 @@
+import dataclasses
 import datetime as dt
 import gzip
 import json
@@ -115,3 +116,27 @@ def test_snapshot_reports_an_invalid_product_once_even_if_listed_twice(sinsa_pro
 
     assert (first, second) == (True, False)
     assert [issue["kind"] for issue in snapshot.issues] == ["empty_name"]
+
+
+def test_stores_due_follows_each_store_country_and_calendar():
+    from collector.config import Event
+    from collector.main import stores_due
+
+    nicaragua = STORE
+    salvador = dataclasses.replace(STORE, key="demo_sv", country="SV", timezone="America/El_Salvador")
+    paused = dataclasses.replace(STORE, key="paused_ni", active=False)
+    madrid = dataclasses.replace(STORE, key="demo_es", country="ES", timezone="Europe/Madrid")
+    events = [
+        Event("Solo NI", dt.date(2026, 12, 10), dt.date(2026, 12, 10), countries=("NI",)),
+        Event("España", dt.date(2026, 12, 20), dt.date(2026, 12, 20), countries=("ES",)),
+    ]
+    stores = [nicaragua, salvador, paused, madrid]
+
+    regular = stores_due(stores, events, dt.datetime(2026, 12, 1, 12, tzinfo=dt.UTC))
+    ni_window = stores_due(stores, events, dt.datetime(2026, 12, 5, 12, tzinfo=dt.UTC), event_window_only=True)
+    # 23:30 UTC on Dec 12 is already Dec 13 in Madrid, the first lead day of its Dec 20 event.
+    es_lead_day = stores_due(stores, events, dt.datetime(2026, 12, 12, 23, 30, tzinfo=dt.UTC), event_window_only=True)
+
+    assert [s.key for s in regular] == ["siman_ni", "demo_sv", "demo_es"]
+    assert [s.key for s in ni_window] == ["siman_ni"]
+    assert [s.key for s in es_lead_day] == ["demo_es"]

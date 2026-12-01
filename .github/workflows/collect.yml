@@ -26,26 +26,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      run: ${{ steps.decide.outputs.run }}
+      stores: ${{ steps.decide.outputs.stores }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: '3.12', cache: pip, cache-dependency-path: collector/pyproject.toml }
       - run: pip install -e collector
       - id: decide
+        # Stores come from config/stores.yaml; the extra cron only keeps those inside an event of their country.
         run: |
           if [ "${{ github.event.schedule }}" = "$EVENT_CRON" ]; then
-            python -m collector window-check
+            python -m collector list-stores --in-event-window
           else
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            python -m collector list-stores
           fi
 
   collect:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.stores != '[]'
     strategy:
       fail-fast: false
-      matrix: { store: [sinsa_ni, siman_ni] }
+      matrix:
+        store: ${{ fromJSON(needs.gate.outputs.stores) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -69,7 +71,7 @@ jobs:
 
   analyze:
     needs: [gate, collect]
-    if: always() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true'
+    if: always() && needs.gate.result == 'success' && needs.gate.outputs.stores != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -77,6 +79,9 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: '3.12', cache: pip, cache-dependency-path: collector/pyproject.toml }
       - run: pip install -e collector
+      - run: python -m collector sync-stores
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
       - run: python -m collector analyze
         env:
           DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

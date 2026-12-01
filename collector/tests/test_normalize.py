@@ -1,3 +1,4 @@
+import copy
 from decimal import Decimal
 
 from collector.normalize import canonical_sku, clean_name, deepest_category, normalize_product
@@ -97,17 +98,31 @@ def test_sku_without_seller_is_seen_but_not_priced(sinsa_products):
     assert issues[0]["kind"] == "no_seller"
 
 
-def test_other_seller_is_a_warning(sinsa_products):
-    raw = sinsa_products[0]
-    raw["items"][0]["sellers"][0]["sellerId"] = "2"
+def with_marketplace_sellers(raw):
+    own = raw["items"][0]["sellers"][0]
+    cheaper = copy.deepcopy(own) | {"sellerId": "mkt1"}
+    cheaper["commertialOffer"] = own["commertialOffer"] | {"Price": 400.0, "ListPrice": 450.0}
+    no_stock = copy.deepcopy(own) | {"sellerId": "mkt2"}
+    no_stock["commertialOffer"] = own["commertialOffer"] | {"Price": 300.0, "AvailableQuantity": 0}
+    raw["items"][0]["sellers"] = [own, cheaper, no_stock]
+    return raw
 
-    _, skus, issues = normalize_product("sinsa_ni", raw)
 
-    assert skus[0].valid_offer is True
+def test_first_seller_strategy_keeps_the_store_listing_and_warns_about_a_marketplace(sinsa_products):
+    _, skus, issues = normalize_product("sinsa_ni", with_marketplace_sellers(sinsa_products[0]))
+
+    assert skus[0].price == Decimal("522.57")
     assert issues[0] == {
-        "level": "warning", "kind": "unexpected_seller", "product_id": "100397771",
-        "sku_id": "100397771", "detail": "2",
+        "level": "warning", "kind": "several_sellers", "product_id": "100397771",
+        "sku_id": "100397771", "detail": "1,mkt1,mkt2",
     }
+
+
+def test_cheapest_seller_strategy_takes_the_lowest_price_with_stock(sinsa_products):
+    _, skus, issues = normalize_product("sinsa_ni", with_marketplace_sellers(sinsa_products[0]), "cheapest")
+
+    assert (skus[0].price, skus[0].list_price) == (Decimal("400.00"), Decimal("450.00"))
+    assert issues == []
 
 
 def test_product_with_empty_name_is_skipped(sinsa_products):

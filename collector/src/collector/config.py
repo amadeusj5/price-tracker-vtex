@@ -47,7 +47,6 @@ class AnalysisConfig:
     median_exclude_last_days: int
     list_price_recent_days: int
     list_price_reference_days: int
-    day_timezone: str
 
 
 def _read_yaml(file_name: str, config_dir: Path) -> dict:
@@ -133,5 +132,4 @@ def load_analysis(config_dir: Path = CONFIG_DIR) -> AnalysisConfig:
         median_exclude_last_days=int(raw.get("median_exclude_last_days", 7)),
         list_price_recent_days=int(raw.get("list_price_recent_days", 30)),
         list_price_reference_days=int(raw.get("list_price_reference_days", 90)),
-        day_timezone=str(raw.get("day_timezone", "America/Managua")),
     )
