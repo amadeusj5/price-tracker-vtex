@@ -37,14 +37,31 @@ function resolveWidgetEntry(mode: string, command: 'build' | 'serve'): string {
 
 // Netlify reads dist/_headers. The CSP only allows the page itself and the Worker, which is what guarantees
 // no third-party requests, fonts or trackers.
+// Cookieless visit counts, only when site.yaml has a token: its beacon script and where it reports.
+const WEB_ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
+const WEB_ANALYTICS_REPORT = 'https://cloudflareinsights.com';
+
+function webAnalyticsToken(): string {
+  const token: string = readSite().web_analytics_token ?? '';
+  if (token && !/^[A-Za-z0-9]+$/.test(token)) throw new Error('config/site.yaml: landing.web_analytics_token must be letters and digits');
+  return token;
+}
+
+function webAnalyticsTag(token: string): string {
+  if (!token) return '';
+  return `<script defer src="${WEB_ANALYTICS_SCRIPT}/beacon.min.js" data-cf-beacon='{"token": "${token}"}'></script>`;
+}
+
 function securityHeaders(apiBaseUrl: string, mode: string): Plugin {
-  const connectSrc = mode === 'mock' ? "'self'" : `'self' ${new URL(apiBaseUrl).origin}`;
+  const analytics = webAnalyticsToken() !== '';
+  const apiOrigin = mode === 'mock' ? '' : ` ${new URL(apiBaseUrl).origin}`;
+  const connectSrc = `'self'${apiOrigin}${analytics ? ` ${WEB_ANALYTICS_REPORT}` : ''}`;
   const csp = [
     "default-src 'self'",
     `connect-src ${connectSrc}`,
     `img-src 'self' data: ${IMAGE_HOST_SUFFIXES.map((suffix) => `https://*${suffix}`).join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
-    "script-src 'self'",
+    `script-src 'self'${analytics ? ` ${WEB_ANALYTICS_SCRIPT}` : ''}`,
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
@@ -109,11 +126,11 @@ const CUP_ICON =
   '<path d="M17 5h1.5a3.5 3.5 0 0 1 0 7H17" fill="none" stroke="#fff" stroke-width="2.2"/>' +
   '<path d="M9.5 13.2 6.6 10.4a1.9 1.9 0 0 1 2.9-2.4 1.9 1.9 0 0 1 2.9 2.4z" fill="#ff5e5b"/></svg>';
 
-/** The "Invítame a un café" button in the footer, or nothing while site.yaml has no donate_url. */
+/** The "¿Un cafecito?" donate button in the footer, or nothing while site.yaml has no donate_url. */
 function donateLink(url: string | undefined): string {
   if (!url) return '';
   if (!/^https:\/\//.test(url)) throw new Error(`config/site.yaml: landing.donate_url must be https://, got "${url}"`);
-  return `<a class="kofi-button" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${CUP_ICON}<span>Invítame a un café</span></a>`;
+  return `<a class="kofi-button" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${CUP_ICON}<span>¿Un cafecito?</span></a>`;
 }
 
 /** The Chrome Web Store button, or a "coming soon" note while the extension has no store page. */
@@ -186,6 +203,7 @@ function siteTexts(): Plugin {
     SITE_STORE_CARDS: stores.map((store) => storeCard(store, countryNames)).join('\n'),
     SITE_EXTENSION_CTA: extensionCta(storeUrl),
     SITE_DONATE_LINK: donateLink(site.donate_url),
+    SITE_WEB_ANALYTICS: webAnalyticsTag(webAnalyticsToken()),
   };
   return {
     name: 'ptni-site-texts',

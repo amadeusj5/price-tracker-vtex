@@ -10,6 +10,7 @@
     <meta name="theme-color" content="#003978" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script type="module" src="/src/page.ts"></script>
+    %SITE_WEB_ANALYTICS%
   </head>
   <body>
     <header class="topbar">
@@ -22,11 +23,14 @@
       <section class="section">
         <div class="container prose">
           <h1 class="section-title">Privacidad</h1>
-          <p class="section-lead">La página y la extensión de Chrome muestran el historial de precios públicos de productos de %SITE_STORE_LIST%. No piden cuenta, no usan cookies ni analítica y no venden ni comparten datos.</p>
+          <p class="section-lead">La página y la extensión de Chrome muestran el historial de precios públicos de productos de %SITE_STORE_LIST%. No piden cuenta, no usan cookies y no venden ni comparten datos.</p>
 
           <h2>Qué se envía</h2>
           <p>Para dibujar la gráfica se pide el historial a nuestro servidor. Esa petición lleva solo la tienda y el identificador del producto, o la dirección de la página del producto. No lleva tu nombre, correo, ubicación ni nada que te identifique.</p>
           <p>Las fotos de los productos se cargan desde el servidor de imágenes de cada tienda, sin decirle de qué página vienes.</p>
+
+          <h2>Qué contamos</h2>
+          <p>Contamos de forma anónima cuántas visitas y cuántas búsquedas recibe el servicio, para saber si se usa y qué mejorar. Por cada búsqueda anotamos solo si vino de esta página o de la extensión, de qué tienda y qué producto era, y si ya teníamos su historial. Del producto guardamos su identificador, nunca la dirección completa que pegaste. De las visitas, solo totales como la página vista, el país y el tipo de dispositivo. Estos conteos no usan cookies ni guardan tu dirección IP, y no arman un perfil tuyo.</p>
 
           <h2>Qué hace la extensión en la página de la tienda</h2>
           <p>Lee el producto y el precio que muestra la página para colocar la gráfica debajo de las fotos. Esa lectura se queda en tu navegador: no se envía a ningún lado.</p>
