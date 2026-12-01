@@ -163,6 +163,10 @@ function siteTexts(): Plugin {
     SITE_SHARE_DESCRIPTION: site.share_description,
     SITE_EXAMPLE_URL: `${stores[0].base_url}/…/p`,
     SITE_STORE_NAMES: stores.map((store) => store.name).join(' · '),
+    // "A, B y C", for running text.
+    SITE_STORE_LIST: stores.length > 1
+      ? `${stores.slice(0, -1).map((store) => store.name).join(', ')} y ${stores[stores.length - 1].name}`
+      : stores.map((store) => store.name).join(''),
   };
   const html: Record<string, string> = {
     SITE_STORE_CARDS: stores.map((store) => storeCard(store, countryNames)).join('\n'),
@@ -203,6 +207,12 @@ export default defineConfig(({ mode, command }) => {
       target: 'es2020',
       outDir: 'dist',
       emptyOutDir: true,
+      rollupOptions: {
+        input: {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url)),
+        },
+      },
     },
     test: {
       environment: 'happy-dom',

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacidad · %SITE_TITLE%</title>
+    <meta name="description" content="Qué datos usa la página y la extensión de Chrome." />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#003978" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/page.ts"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/">%SITE_BRAND%</a>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="section">
+        <div class="container prose">
+          <h1 class="section-title">Privacidad</h1>
+          <p class="section-lead">La página y la extensión de Chrome muestran el historial de precios públicos de productos de %SITE_STORE_LIST%. No piden cuenta, no usan cookies ni analítica y no venden ni comparten datos.</p>
+
+          <h2>Qué se envía</h2>
+          <p>Para dibujar la gráfica se pide el historial a nuestro servidor. Esa petición lleva solo la tienda y el identificador del producto, o la dirección de la página del producto. No lleva tu nombre, correo, ubicación ni nada que te identifique.</p>
+          <p>Las fotos de los productos se cargan desde el servidor de imágenes de cada tienda, sin decirle de qué página vienes.</p>
+
+          <h2>Qué hace la extensión en la página de la tienda</h2>
+          <p>Lee el producto y el precio que muestra la página para colocar la gráfica debajo de las fotos. Esa lectura se queda en tu navegador: no se envía a ningún lado.</p>
+          <p>Guarda por 1 minuto, en el almacenamiento de sesión del navegador, el historial que ya consultó, para no volver a pedirlo al cambiar de foto o de variante. Se borra al cerrar el navegador y nunca se sincroniza.</p>
+
+          <h2>Qué guarda el servidor</h2>
+          <p>No hay cuentas ni una base de datos de consultas. Como cualquier sitio web, nuestros proveedores de alojamiento guardan por unos días un registro técnico de las peticiones (la dirección pedida, la hora y datos de la conexión) para detectar errores y abusos.</p>
+          <p>Los precios del historial se recolectan del catálogo público de cada tienda. No guardamos datos de compradores.</p>
+
+          <h2>Relación con las tiendas</h2>
+          <p>Es un proyecto independiente, sin relación con las tiendas que seguimos. Sus nombres y logos son de sus dueños.</p>
+
+          <h2>Contacto</h2>
+          <p>Para preguntas sobre esta política, abre un issue en el <a id="repo-link" href="#">repositorio del proyecto</a>.</p>
+
+          <p class="prose-updated">Última actualización: 1 de diciembre de 2026.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <p>Datos públicos de las tiendas · Solo precios públicos</p>
+        <a href="/">Inicio</a>
+      </div>
+    </footer>
+  </body>
+</html>

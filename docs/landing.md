@@ -35,7 +35,8 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 | Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su logo (`logo_url`, o la inicial) en un recuadro azul, nombre, descripción (`description`), host y país; toda la tarjeta abre la tienda en otra pestaña |
 | Extensión | Botón **Agregar a Chrome** hacia la Chrome Web Store (`extension.store_url` de `site.yaml`); mientras esté vacío muestra "Próximamente en Chrome Web Store" |
 | Preguntas frecuentes | Precio sin descuento, cada cuánto se actualiza, "sin datos", productos sin historial, que no hay relación con las tiendas, privacidad |
-| Pie | Una sola fila: el aviso de datos públicos y, a la derecha, el ícono de GitHub hacia el código (`REPO_URL`; oculto si está vacío) |
+| Privacidad | Página aparte, `/privacidad/` (`privacidad/index.html`): qué se envía al servidor, qué hace la extensión y qué registro técnico guarda el alojamiento, sin nombrar proveedores ni servicios internos. Es la política que pide la Chrome Web Store |
+| Pie | Una sola fila: el aviso de datos públicos con el enlace a **Privacidad** y, a la derecha, el ícono de GitHub hacia el código (`REPO_URL`; oculto si está vacío) |
 
 El nombre de la barra superior, el título, el encabezado, el subtítulo, la descripción para compartir y el ejemplo salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
 

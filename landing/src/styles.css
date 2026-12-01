@@ -837,3 +837,35 @@ code {
     transition: none;
   }
 }
+
+/* Static text pages (privacidad). */
+
+.prose {
+  max-width: 760px;
+}
+
+.prose h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-h3);
+}
+
+.prose p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+.prose a,
+.footer a {
+  color: var(--color-brand);
+}
+
+.prose-updated {
+  margin-top: var(--space-6);
+  font-size: var(--text-small);
+}
+
+a.brand {
+  color: inherit;
+  text-decoration: none;
+}
