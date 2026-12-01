@@ -5,23 +5,21 @@ Historial de precios públicos de tiendas VTEX. Hoy rastrea SINSA y Simán Nicar
 - **Extensión de Chrome:** aparece debajo de las fotos en la página de cada producto.
 - **Landing:** [price-tracker-vtex.netlify.app](https://price-tracker-vtex.netlify.app/), para pegar el enlace de un producto desde el celular.
 
-La gráfica muestra el precio de venta y el precio "antes", con la mediana de 90 días, el mínimo y el máximo históricos y los tramos sin datos.
+La gráfica muestra el precio de venta y el precio sin descuento que anuncia la tienda, con la mediana de 90 días, el mínimo y el máximo históricos y los tramos sin datos.
 
 ## Cómo funciona
 
-```
-SINSA / Simán (API pública de VTEX)
-        │  cada 6 h (GitHub Actions)
-        ▼
-Recolector ──► Neon Postgres ◄── Estadísticas por SKU
-                    │
-                    │ Hyperdrive (solo lectura)
-                    ▼
-     Worker de Cloudflare (API + caché) ◄── Extensión de Chrome
-                                        ◄── Landing (Netlify)
+```mermaid
+flowchart TD
+  stores["SINSA · Simán<br/>API pública de VTEX"] -->|cada 6 h · GitHub Actions| collector[Recolector]
+  collector -->|solo los cambios| db[(Neon Postgres)]
+  stats[Estadísticas por SKU] --> db
+  db -->|Hyperdrive · solo lectura| worker["Worker de Cloudflare<br/>API + caché"]
+  worker --> ext[Extensión de Chrome]
+  worker --> landing[Landing · Netlify]
 ```
 
-Solo se guardan los cambios: una fila por SKU cada vez que cambia su precio, su precio "antes" o su disponibilidad. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
+Solo se guardan los cambios: una fila por SKU cada vez que cambia su precio, su precio sin descuento o su disponibilidad. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Estructura
 

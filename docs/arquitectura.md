@@ -2,18 +2,26 @@
 
 Price Tracker VTEX guarda el historial de precios públicos de tiendas VTEX (hoy SINSA y Simán Nicaragua, configuradas en `config/stores.yaml`) y lo muestra en una gráfica: dentro de la página del producto (extensión de Chrome) o pegando el enlace en una página web (landing).
 
-```
-                 ┌──────────────────────────── ESCRITURA (GitHub Actions, cron) ────────────────────────────┐
- SINSA (VTEX) ◄──┤ Recolector Python ──► Detector de cambios ──► Neon Postgres ◄── Estadísticas por SKU     │
- Simán (VTEX) ◄──┤ (por subcategoría)      (solo escribe cambios)      ▲                                      │
-                 │        └──► NDJSON crudo → artifact de Actions (90 días)                                   │
-                 └─────────────────────────────────────────────────────┼────────────────────────────────────┘
-                                                                       │ Hyperdrive
-                 ┌──────────────────────────── LECTURA (Cloudflare) ────┼────────────────────────────────────┐
-                 │  Extensión de Chrome ──┐                             │                                    │
-                 │                        ├──► Worker (API + Cache API) ┘                                    │
-                 │  Landing (Netlify) ────┘                                                                  │
-                 └───────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  vtex["SINSA · Simán<br/>VTEX"] -->|catálogo por subcategoría| collector
+
+  subgraph write["Escritura · GitHub Actions (cron)"]
+    collector[Recolector Python] --> detector["Detector de cambios<br/>solo escribe cambios"]
+    collector --> raw["NDJSON crudo<br/>artifact de Actions, 90 días"]
+    stats[Estadísticas por SKU]
+  end
+
+  detector --> db[(Neon Postgres)]
+  stats --> db
+
+  subgraph read["Lectura · Cloudflare"]
+    worker["Worker<br/>API + Cache API"]
+  end
+
+  db -->|Hyperdrive · rol de solo lectura| worker
+  worker --> ext[Extensión de Chrome]
+  worker --> landing[Landing · Netlify]
 ```
 
 Solo el recolector y el cálculo de estadísticas escriben en la base de datos. El Worker se conecta con un rol de solo lectura.
