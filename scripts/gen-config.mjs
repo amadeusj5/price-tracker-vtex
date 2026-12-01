@@ -13,7 +13,7 @@ const SITE_TARGETS = ['extension/src', 'landing/src'];
 
 const REQUIRED_STORE_FIELDS = ['key', 'name', 'country', 'currency', 'timezone', 'locale', 'base_url', 'hosts', 'platform', 'variants', 'active'];
 const SELLER_STRATEGIES = ['first', 'cheapest'];
-const SITE_FIELDS = { extension: ['name', 'description'], landing: ['title', 'heading', 'subtitle', 'share_description'] };
+const SITE_FIELDS = { extension: ['name', 'description'], landing: ['brand', 'title', 'heading', 'subtitle', 'share_description'] };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function readYaml(file) {

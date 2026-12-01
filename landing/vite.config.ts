@@ -85,6 +85,8 @@ interface StoreEntry {
   country: string;
   hosts: string[];
   base_url: string;
+  /** Landing only; must be served from an image host the CSP allows (src/images.ts). */
+  logo_url?: string;
   active: boolean;
 }
 
@@ -108,16 +110,32 @@ function activeStores(): StoreEntry[] {
   return stores.filter((store) => store.active);
 }
 
+// The store's logo from stores.yaml (logo_url), or else its initial.
+function storeLogo(store: StoreEntry): string {
+  if (store.logo_url) {
+    const host = new URL(store.logo_url).hostname;
+    if (!store.logo_url.startsWith('https://') || !IMAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
+      throw new Error(`config/stores.yaml: store "${store.key}" logo_url must be https:// on ${IMAGE_HOST_SUFFIXES.join(' or ')}`);
+    }
+    return `<span class="store-logo"><img src="${escapeHtml(store.logo_url)}" alt="" height="40" loading="lazy" decoding="async" /></span>`;
+  }
+  return `<span class="store-badge" aria-hidden="true">${escapeHtml(store.name.charAt(0).toUpperCase())}</span>`;
+}
+
 function storeCard(store: StoreEntry, countryNames: Intl.DisplayNames): string {
   const host = store.hosts[0].replace(/^www\./, '');
   const country = countryNames.of(store.country) ?? store.country;
   return [
-    '<li class="store">',
-    `<span class="store-badge" aria-hidden="true">${escapeHtml(store.name.charAt(0).toUpperCase())}</span>`,
-    '<div>',
-    `<h3 class="store-name">${escapeHtml(store.name)}</h3>`,
-    `<p class="store-meta">${escapeHtml(host)} · ${escapeHtml(country)}</p>`,
-    '</div>',
+    '<li>',
+    `<a class="store" href="${escapeHtml(store.base_url)}" target="_blank" rel="noopener noreferrer">`,
+    storeLogo(store),
+    '<span class="store-text">',
+    `<span class="store-name">${escapeHtml(store.name)}</span>`,
+    `<span class="store-meta">${escapeHtml(host)} · ${escapeHtml(country)}</span>`,
+    '</span>',
+    '<svg class="icon store-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+    '<span class="sr-only">(se abre en otra pestaña)</span>',
+    '</a>',
     '</li>',
   ].join('');
 }
@@ -129,6 +147,7 @@ function siteTexts(): Plugin {
   const stores = activeStores();
   const countryNames = new Intl.DisplayNames(['es'], { type: 'region' });
   const text: Record<string, string> = {
+    SITE_BRAND: site.brand,
     SITE_TITLE: site.title,
     SITE_HEADING: site.heading,
     SITE_SUBTITLE: site.subtitle,

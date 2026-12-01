@@ -7,6 +7,7 @@ stores:
     timezone: America/Managua  # calendar days for stats, events and widget dates
     locale: es-NI              # money and date formatting
     base_url: https://www.sinsa.com.ni
+    logo_url: https://b2csinsa.vtexassets.com/assets/vtex/assets-builder/b2csinsa.store-theme/4.0.27/img/20240919-logo-superior___51c25e88f36f56881a0ce642224ed5c7.svg   # landing; drawn for a dark background
     hosts: [www.sinsa.com.ni, sinsa.com.ni]
     platform: vtex
     variants: false            # one SKU per product
@@ -24,6 +25,7 @@ stores:
     timezone: America/Managua
     locale: es-NI
     base_url: https://ni.siman.com
+    logo_url: https://siman.vteximg.com.br/arquivos/logo.svg   # landing; drawn for a dark background
     hosts: [ni.siman.com]
     platform: vtex
     variants: true             # sizes, colours and volumes are SKUs of one product

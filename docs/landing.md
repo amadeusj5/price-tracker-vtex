@@ -32,11 +32,12 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 | Portada | Tiendas, título, subtítulo, buscador y botón **o mira un ejemplo** (`example_url` de `site.yaml`) |
 | Resultado | Mensajes, el widget y el producto (hasta 3 fotos del SKU, nombre, tienda, **Abrir en la tienda** y **Compartir**); aparece al buscar y la página se desplaza hasta él |
 | Cómo funciona | Tres pasos: copiar, pegar, ver el historial |
-| Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su host y su país |
+| Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su logo (`logo_url`, o la inicial), host y país; toda la tarjeta abre la tienda en otra pestaña |
 | Extensión | Botón **Agregar a Chrome** hacia la Chrome Web Store (`extension.store_url` de `site.yaml`); mientras esté vacío muestra "Próximamente en Chrome Web Store" |
-| Preguntas frecuentes | Precio sin descuento, cada cuánto se actualiza, "sin datos", productos sin historial, privacidad |
+| Preguntas frecuentes | Precio sin descuento, cada cuánto se actualiza, "sin datos", productos sin historial, que no hay relación con las tiendas, privacidad |
+| Pie | Una sola fila: el aviso de datos públicos y, a la derecha, el ícono de GitHub hacia el código (`REPO_URL`; oculto si está vacío) |
 
-El título, el encabezado, el subtítulo, la descripción para compartir y el ejemplo salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
+El nombre de la barra superior, el título, el encabezado, el subtítulo, la descripción para compartir y el ejemplo salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
 
 ## Diseño
 
