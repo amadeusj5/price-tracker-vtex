@@ -4,7 +4,7 @@
 
 | Workflow | Cuándo corre | Qué hace |
 |---|---|---|
-| `collect.yml` | Cada 6 h (00:00, 06:00, 12:00 y 18:00 UTC) y a mano | El job `gate` arma la matriz con `list-stores` (las tiendas activas de `stores.yaml`); `collect` por tienda en paralelo, sube el NDJSON como artifact (90 días); `sync-stores` y `analyze` |
+| `collect.yml` | Cada 6 h (00:07, 06:07, 12:07 y 18:07 UTC) y a mano | El job `gate` arma la matriz con `list-stores` (las tiendas activas de `stores.yaml`); `collect` por tienda en paralelo, sube el NDJSON como artifact (90 días); `sync-stores` y `analyze` |
 | `collect.yml` (extra) | Cada 2 h en las horas intermedias | `gate` corre `list-stores --in-event-window`: solo las tiendas dentro de un evento de su país o sus 7 días previos |
 | `migrate.yml` | A mano | `python -m collector migrate` contra Neon |
 | `deploy-worker.yml` | Push a `main` que toca `worker/`, `config/`, `db/migrations/`, `packages/widget/src/api-types.ts`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests contra un Postgres de servicio y `wrangler deploy` |
