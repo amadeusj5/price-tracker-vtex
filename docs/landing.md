@@ -2,7 +2,7 @@
 
 Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de una de las tiendas configuradas y se muestra el mismo widget que inserta la extensión.
 
-- Producción: Netlify, que compila el sitio desde este repo con `netlify.toml`.
+- Producción: Netlify. Con cada push a `main` corre los tests, el typecheck y el build definidos en `netlify.toml`; si algo falla, no publica.
 - Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas.
 
 | Archivo | Qué hace |

@@ -1,6 +1,7 @@
-# Netlify builds the landing from this repo on every push to main (docs/landing.md).
+# Netlify tests, builds and publishes the landing on every push to main (docs/landing.md).
+# A failing test or type error stops the deploy.
 [build]
-  command = "npm run build -w landing"
+  command = "npm test -w landing && npm run build -w landing"
   publish = "landing/dist"
   # Skip the build when nothing the landing uses changed.
   ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- landing packages/widget config scripts/gen-config.mjs package.json package-lock.json netlify.toml"
