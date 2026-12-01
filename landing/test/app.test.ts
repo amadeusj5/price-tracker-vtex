@@ -60,6 +60,27 @@ beforeEach(() => {
   requests = [];
 });
 
+describe('product photos', () => {
+  it("shows the SKU's photos as VTEX thumbnails", async () => {
+    const app = start();
+    await app.search(SINSA);
+
+    const images = [...$('product-images').querySelectorAll('img')];
+    expect($('product-images').hidden).toBe(false);
+    expect(images).toHaveLength(3);
+    expect(images[0].src).toContain('/arquivos/ids/1031134-240-240/');
+    expect(images[0].alt).toBe('CEMENTO GRIS CANAL 42.5KGS, foto 1');
+  });
+
+  it('hides the gallery when the SKU has no photos', async () => {
+    const app = start();
+    await app.search('https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926');
+
+    expect($('product-images').hidden).toBe(true);
+    expect($('product-images').children).toHaveLength(0);
+  });
+});
+
 describe('example product', () => {
   it('stays hidden without an example URL', () => {
     start();

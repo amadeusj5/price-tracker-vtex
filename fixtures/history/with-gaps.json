@@ -6,7 +6,7 @@
     "brand": "Interceramic",
     "url": "https://www.sinsa.com.ni/piso-ceramico-45x45-beige-100288810/p"
   },
-  "sku": { "sku_id": "100288810", "name": "PISO CERAMICO 45X45 BEIGE" },
+  "sku": { "sku_id": "100288810", "name": "PISO CERAMICO 45X45 BEIGE", "images": [] },
   "variants": [],
   "current": { "price": 312.00, "list_price": 345.00, "available": true, "checked_at": "2026-11-30T18:00:00Z" },
   "series": [

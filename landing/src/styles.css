@@ -419,6 +419,23 @@ code {
   border: 1px solid var(--color-border);
 }
 
+.product-images {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  overflow-x: auto;
+}
+
+.product-images img {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border);
+}
+
 .product-name {
   margin: 0;
   font-size: var(--text-h3);

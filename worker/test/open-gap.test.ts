@@ -14,6 +14,7 @@ const selected: SelectedSkuRow = {
   sku_pk: '1',
   sku_id: '100397771',
   sku_name: 'CEMENTO GRIS CANAL 42.5KGS',
+  image_urls: [],
   current_price: '522.57',
   current_list_price: '522.57',
   current_available: true,

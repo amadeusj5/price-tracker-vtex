@@ -12,6 +12,7 @@ export interface SelectedSkuRow {
   sku_pk: string;
   sku_id: string;
   sku_name: string;
+  image_urls: string[];
   current_price: Numeric;
   current_list_price: Numeric;
   current_available: boolean | null;
@@ -49,6 +50,8 @@ function selectedSkuColumns(sql: Sql) {
   return sql`
     p.id AS product_pk, p.product_id, p.link_text, p.name AS product_name, p.brand,
     s.id AS sku_pk, s.sku_id, s.name AS sku_name,
+    -- As JSON: the client does not parse Postgres arrays (no type fetching through Hyperdrive).
+    array_to_json(s.image_urls) AS image_urls,
     s.current_price, s.current_list_price, s.current_available, s.last_checked_at,
     ps.computed_at AS stats_computed_at, ps.history_days, ps.median_price_90d, ps.pct_vs_median_90d,
     ps.min_price_all, ps.max_price_all, ps.min_price_90d, ps.pct_vs_min_all, ps.list_price_change_30d

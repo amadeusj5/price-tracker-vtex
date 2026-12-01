@@ -6,7 +6,7 @@
     "brand": "Clinique",
     "url": "https://ni.siman.com/frag-happy-w-100ml-421786/p"
   },
-  "sku": { "sku_id": "2003940", "name": "Clinique Happy Perfume Spray 100ml" },
+  "sku": { "sku_id": "2003940", "name": "Clinique Happy Perfume Spray 100ml", "images": [] },
   "variants": [
     { "sku_id": "2003940", "name": "Clinique Happy Perfume Spray 100ml", "current_price": 3360.00, "available": true },
     { "sku_id": "2003926", "name": "Clinique Happy Perfume Spray 50ml", "current_price": 2572.50, "available": true }

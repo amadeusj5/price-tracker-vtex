@@ -118,7 +118,7 @@ export function buildHistory(input: HistoryInput): HistoryResponse | null {
       brand: selected.brand,
       url: `${store.base_url}/${selected.link_text}/p`,
     },
-    sku: { sku_id: selected.sku_id, name: selected.sku_name },
+    sku: { sku_id: selected.sku_id, name: selected.sku_name, images: selected.image_urls ?? [] },
     variants: store.variants ? buildVariants(input.variants) : [],
     current: {
       // skus.current_* are nullable; the last event always has values.

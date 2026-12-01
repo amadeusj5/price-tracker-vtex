@@ -6,7 +6,7 @@
     "brand": null,
     "url": "https://ni.siman.com/camisa-clasica-de-manga-larga-para-mujer-105334637/p"
   },
-  "sku": { "sku_id": "9075376", "name": "BLUSA ML CAMISERA CLÁSICA WHITE 32" },
+  "sku": { "sku_id": "9075376", "name": "BLUSA ML CAMISERA CLÁSICA WHITE 32", "images": [] },
   "variants": [
     { "sku_id": "9075376", "name": "BLUSA ML CAMISERA CLÁSICA WHITE 32", "current_price": 2205.00, "available": true },
     { "sku_id": "9075377", "name": "BLUSA ML CAMISERA CLÁSICA WHITE 34", "current_price": 2205.00, "available": true },

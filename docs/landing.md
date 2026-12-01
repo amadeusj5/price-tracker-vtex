@@ -3,7 +3,7 @@
 Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de una de las tiendas configuradas y se muestra el mismo widget que inserta la extensión.
 
 - Producción: `https://price-tracker-vtex.netlify.app/` en Netlify. Con cada push a `main` corre los tests, el typecheck y el build definidos en `netlify.toml`; si algo falla, no publica.
-- Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas.
+- Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas. Lo único que se pide a terceros son las fotos del producto, al servidor de imágenes de la tienda y sin `Referer`.
 
 | Archivo | Qué hace |
 |---|---|
@@ -12,6 +12,7 @@ Página estática en `landing/` para consultar el historial desde el celular, do
 | `src/parse-url.ts` | Validación de la URL en el cliente |
 | `src/api.ts` | Llamadas al Worker |
 | `src/widget.ts` | Carga el widget de `packages/widget` |
+| `src/images.ts` | Miniaturas de VTEX (`/arquivos/ids/<id>-240-240/`) y los hosts de imágenes permitidos |
 | `src/messages.ts` | Mensajes; los de tiendas se arman con los nombres y hosts de `config/stores.yaml` |
 | `src/dev/` | API simulada y widget de prueba para desarrollo |
 
@@ -29,7 +30,7 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 | Sección | Contenido |
 |---|---|
 | Portada | Tiendas, título, subtítulo, buscador y botón **o mira un ejemplo** (`example_url` de `site.yaml`) |
-| Resultado | Mensajes, el widget y el producto; aparece al buscar y la página se desplaza hasta él |
+| Resultado | Mensajes, el widget y el producto (hasta 3 fotos del SKU, nombre, tienda, **Abrir en la tienda** y **Compartir**); aparece al buscar y la página se desplaza hasta él |
 | Cómo funciona | Tres pasos: copiar, pegar, ver el historial |
 | Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su host y su país |
 | Extensión | Botón **Agregar a Chrome** hacia la Chrome Web Store (`extension.store_url` de `site.yaml`); mientras esté vacío muestra "Próximamente en Chrome Web Store" |
@@ -66,7 +67,7 @@ Los errores los muestra la landing; el widget solo se monta en `loading` y `read
 
 ## Seguridad
 
-El build genera `dist/_headers`, que Netlify aplica a todo el sitio: una política de seguridad (CSP) que solo permite el propio sitio y el origen de `API_BASE_URL`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` y `Permissions-Policy`. Los archivos de `assets/` se guardan en caché un año (llevan hash en el nombre).
+El build genera `dist/_headers`, que Netlify aplica a todo el sitio: una política de seguridad (CSP) que solo permite el propio sitio, el origen de `API_BASE_URL` y, para las fotos, los servidores de imágenes de VTEX (`*.vteximg.com.br` y `*.vtexassets.com`), `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` y `Permissions-Policy`. Los archivos de `assets/` se guardan en caché un año (llevan hash en el nombre).
 
 ## Desarrollo
 

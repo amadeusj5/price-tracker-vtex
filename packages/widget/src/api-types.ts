@@ -29,6 +29,8 @@ export interface HistoryProduct {
 export interface HistorySku {
   sku_id: string;
   name: string;
+  /** Up to 3 photo URLs on the store's VTEX image server; empty when the store lists none. */
+  images: string[];
 }
 
 export interface HistoryVariant {

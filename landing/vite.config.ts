@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { parse } from 'yaml';
+import { IMAGE_HOST_SUFFIXES } from './src/images';
 
 const WIDGET_ENTRY = fileURLToPath(new URL('../packages/widget/src/index.ts', import.meta.url));
 const WIDGET_STUB = fileURLToPath(new URL('./src/dev/widget-stub.ts', import.meta.url));
@@ -41,7 +42,7 @@ function securityHeaders(apiBaseUrl: string, mode: string): Plugin {
   const csp = [
     "default-src 'self'",
     `connect-src ${connectSrc}`,
-    "img-src 'self' data:",
+    `img-src 'self' data: ${IMAGE_HOST_SUFFIXES.map((suffix) => `https://*${suffix}`).join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
     "script-src 'self'",
     "font-src 'self'",

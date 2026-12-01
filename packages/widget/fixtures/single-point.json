@@ -6,7 +6,7 @@
     "brand": "DeWalt",
     "url": "https://www.sinsa.com.ni/mandril-para-taladro-dewalt12-100775233/p"
   },
-  "sku": { "sku_id": "100775233", "name": "MANDRIL PARA TALADRO DEWALT 1/2\"" },
+  "sku": { "sku_id": "100775233", "name": "MANDRIL PARA TALADRO DEWALT 1/2\"", "images": [] },
   "variants": [],
   "current": { "price": 759.00, "list_price": 759.00, "available": true, "checked_at": "2026-11-30T18:00:00Z" },
   "series": [

@@ -42,7 +42,10 @@ Cómo resuelve una URL:
     "brand": "Clinique",
     "url": "https://ni.siman.com/frag-happy-w-100ml-421786/p"
   },
-  "sku": { "sku_id": "2003926", "name": "Clinique Happy Perfume Spray 50ml" },
+  "sku": {
+    "sku_id": "2003926", "name": "Clinique Happy Perfume Spray 50ml",
+    "images": ["https://siman.vteximg.com.br/arquivos/ids/371325/441282100000_22.jpg?v=637250976879770000"]
+  },
   "variants": [
     { "sku_id": "2003940", "name": "Clinique Happy Perfume Spray 100ml", "current_price": 3360.00, "available": true },
     { "sku_id": "2003926", "name": "Clinique Happy Perfume Spray 50ml",  "current_price": 2572.50, "available": true }
@@ -72,6 +75,7 @@ Cómo resuelve una URL:
 | Campo | Contenido |
 |---|---|
 | `store` | Datos de la tienda de `config/stores.yaml`: el widget toma de aquí la moneda, el formato (`locale`) y la zona horaria |
+| `sku.images` | Hasta 3 fotos del SKU en el servidor de imágenes de VTEX de la tienda; `[]` si no tiene |
 | `variants` | Todos los SKUs activos del producto, por `position`. Vacío (`[]`) en tiendas sin variantes (SINSA) |
 | `current` | Valores actuales del SKU; `checked_at` es la última corrida que lo vio |
 | `series` | Todo el historial del SKU, ordenado por `t`. Es una función escalonada: cada punto vale hasta el siguiente. El cliente filtra por rango |

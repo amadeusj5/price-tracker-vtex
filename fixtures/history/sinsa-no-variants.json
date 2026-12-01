@@ -6,7 +6,7 @@
     "brand": "Cemex",
     "url": "https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p"
   },
-  "sku": { "sku_id": "100397771", "name": "CEMENTO GRIS CANAL 42.5KGS" },
+  "sku": { "sku_id": "100397771", "name": "CEMENTO GRIS CANAL 42.5KGS", "images": ["https://b2csinsa.vteximg.com.br/arquivos/ids/1031134/100397771-1.jpg?v=639311585662530000", "https://b2csinsa.vteximg.com.br/arquivos/ids/1031136/100397771-2.jpg?v=639311585663170000", "https://b2csinsa.vteximg.com.br/arquivos/ids/1031135/100397771-3.jpg?v=639311585662530000"] },
   "variants": [],
   "current": { "price": 522.57, "list_price": 522.57, "available": true, "checked_at": "2026-11-30T18:00:00Z" },
   "series": [

@@ -57,6 +57,8 @@ INSERT INTO skus (id, product_fk, store_key, sku_id, name, position, current_pri
   (51, 5, 'sinsa_ni', '100000001', 'PRODUCTO SIN EVENTOS', 0, NULL, NULL, NULL,
       '2026-11-30 18:00Z', '2026-11-30 18:00Z', '2026-11-30 18:00Z', TRUE);
 
+UPDATE skus SET image_urls = ARRAY['https://b2csinsa.vteximg.com.br/arquivos/ids/1031134/100397771-1.jpg?v=639311585662530000','https://b2csinsa.vteximg.com.br/arquivos/ids/1031136/100397771-2.jpg?v=639311585663170000','https://b2csinsa.vteximg.com.br/arquivos/ids/1031135/100397771-3.jpg?v=639311585662530000'] WHERE id = 11;
+
 INSERT INTO price_events (sku_fk, observed_at, price, list_price, available, run_id) VALUES
   -- fixtures/history/sinsa-no-variants.json
   (11, '2026-08-01 12:00Z', 540.00, 540.00, TRUE, 1),

@@ -1,5 +1,6 @@
 import type { HistoryResponse, MountWidget, WidgetHandle } from '../../packages/widget/src/types';
 import { fetchHistory, type FetchFailure, type HistoryQuery } from './api';
+import { thumbnailUrl } from './images';
 import { MESSAGES, SHARE_COPIED, SHARE_FAILED } from './messages';
 import { parseProductUrl, variantUrl, type ParseError } from './parse-url';
 
@@ -21,6 +22,7 @@ interface Elements {
   result: HTMLElement;
   widgetHost: HTMLElement;
   product: HTMLElement;
+  productImages: HTMLElement;
   productName: HTMLElement;
   productStore: HTMLElement;
   productLink: HTMLAnchorElement;
@@ -43,6 +45,7 @@ function findElements(doc: Document): Elements {
     result: requireElement(doc, 'result'),
     widgetHost: requireElement(doc, 'widget-host'),
     product: requireElement(doc, 'product'),
+    productImages: requireElement(doc, 'product-images'),
     productName: requireElement(doc, 'product-name'),
     productStore: requireElement(doc, 'product-store'),
     productLink: requireElement(doc, 'product-link'),
@@ -135,7 +138,26 @@ export function createApp(deps: AppDeps): App {
     return variantUrl(parsed.url, data.sku.sku_id);
   }
 
+  function showImages(data: HistoryResponse): void {
+    const urls = data.sku.images.map(thumbnailUrl).filter((url): url is string => url !== null);
+    el.productImages.replaceChildren(
+      ...urls.map((src, index) => {
+        const img = doc.createElement('img');
+        img.src = src;
+        img.alt = `${data.sku.name}, foto ${index + 1}`;
+        img.width = 120;
+        img.height = 120;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        return img;
+      }),
+    );
+    el.productImages.hidden = urls.length === 0;
+  }
+
   function showProduct(data: HistoryResponse): void {
+    showImages(data);
     el.productName.textContent = data.product.name;
     el.productStore.textContent = data.store.name;
 

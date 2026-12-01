@@ -33,10 +33,15 @@
     "sku": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sku_id", "name"],
+      "required": ["sku_id", "name", "images"],
       "properties": {
         "sku_id": { "$ref": "#/$defs/skuId" },
-        "name": { "type": "string", "minLength": 1 }
+        "name": { "type": "string", "minLength": 1 },
+        "images": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "pattern": "^https://" }
+        }
       }
     },
     "variants": {
