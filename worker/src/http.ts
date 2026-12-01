@@ -7,12 +7,14 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
-// 200 → 1 h, 404 → 10 min, every other error is never cached.
+// Browsers keep 200 and 404 for 1 minute; every other error is never cached.
 export function cacheControlFor(status: number): string {
-  if (status === 200) return 'public, max-age=3600';
-  if (status === 404) return 'public, max-age=600';
+  if (status === 200 || status === 404) return 'public, max-age=60';
   return 'no-store';
 }
+
+// The edge copy can live long because its key changes with every successful run (handlers.ts).
+export const EDGE_CACHE_CONTROL = 'public, max-age=21600';
 
 export function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {

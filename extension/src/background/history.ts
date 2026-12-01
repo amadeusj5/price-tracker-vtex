@@ -1,8 +1,9 @@
 import type { ApiErrorResponse, HistoryResponse } from '@price-tracker-vtex/widget';
 import type { HistoryRequest, HistoryResult } from '../messages';
 
-export const OK_TTL_MS = 60 * 60 * 1000;
-export const NOT_TRACKED_TTL_MS = 10 * 60 * 1000;
+// Same as the API's browser cache: the Worker already serves each run's data from its edge cache.
+export const OK_TTL_MS = 60 * 1000;
+export const NOT_TRACKED_TTL_MS = 60 * 1000;
 export const TIMEOUT_MS = 8000;
 
 export interface CacheStore {

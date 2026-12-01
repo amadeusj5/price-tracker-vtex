@@ -4,19 +4,39 @@ import type { Env } from './env';
 import { notTrackedYet } from './errors';
 import { toIsoUtc } from './format';
 import { buildHistory } from './history';
-import { errorResponse, jsonResponse } from './http';
-import { findHealth, findSkuById, findSkuByProductUrl, findTimeline, findVariants } from './queries';
+import { cacheControlFor, EDGE_CACHE_CONTROL, errorResponse, jsonResponse } from './http';
+import { findHealth, findLastSuccess, findSkuById, findSkuByProductUrl, findTimeline, findVariants } from './queries';
 import { historyCacheKey, parseHistoryQuery, type HistoryQuery } from './resolve';
 import { allStores } from './stores';
 
-async function cached(cacheKey: string, ctx: ExecutionContext, produce: () => Promise<Response>): Promise<Response> {
+/** The cache key for the data as of the latest successful run. */
+export function withRevision(cacheKey: string, lastSuccess: Date | null): string {
+  const key = new URL(cacheKey);
+  key.searchParams.set('rev', lastSuccess ? toIsoUtc(lastSuccess) : 'none');
+  return key.toString();
+}
+
+function withHeader(response: Response, cacheControl: string): Response {
+  const copy = new Response(response.body, response);
+  copy.headers.set('Cache-Control', cacheControl);
+  return copy;
+}
+
+async function cached(
+  env: Env,
+  ctx: ExecutionContext,
+  cacheKey: string,
+  storeKey: string | null,
+  produce: () => Promise<Response>,
+): Promise<Response> {
+  const key = withRevision(cacheKey, await findLastSuccess(connect(env), storeKey));
   const cache = caches.default;
-  const hit = await cache.match(cacheKey);
-  if (hit !== undefined) return hit;
+  const hit = await cache.match(key);
+  if (hit !== undefined) return withHeader(hit, cacheControlFor(hit.status));
 
   const response = await produce();
   if (response.status === 200 || response.status === 404) {
-    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    ctx.waitUntil(cache.put(key, withHeader(response.clone(), EDGE_CACHE_CONTROL)));
   }
   return response;
 }
@@ -68,10 +88,10 @@ export async function handleHistory(request: Request, env: Env, ctx: ExecutionCo
   const requestUrl = new URL(request.url);
   const query = parseHistoryQuery(requestUrl.searchParams);
   const cacheKey = historyCacheKey(requestUrl.origin, query);
-  return cached(cacheKey, ctx, () => loadHistory(env, query));
+  return cached(env, ctx, cacheKey, query.store.key, () => loadHistory(env, query));
 }
 
 export async function handleHealth(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const cacheKey = new URL('/v1/health', request.url).toString();
-  return cached(cacheKey, ctx, () => loadHealth(env));
+  return cached(env, ctx, cacheKey, null, () => loadHealth(env));
 }

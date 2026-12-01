@@ -89,7 +89,7 @@ describe('getHistory', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('maps 404 not_tracked_yet and caches it for 10 minutes', async () => {
+  it('maps 404 not_tracked_yet and caches it for 1 minute', async () => {
     const cache = memoryCache();
     const fetch = vi.fn(async () => jsonResponse(404, NOT_TRACKED));
     const result = await getHistory(byUrl, { apiBaseUrl: API, cache, fetch, now: () => 0 });

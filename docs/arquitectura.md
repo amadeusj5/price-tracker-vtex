@@ -38,7 +38,7 @@ Solo el recolector y el cálculo de estadísticas escriben en la base de datos. 
 1. Cada 6 h, `collect.yml` recorre el catálogo completo de cada tienda por la API pública de VTEX.
 2. El detector compara cada SKU con su último valor y solo inserta una fila en `price_events` si cambió el precio, el precio sin descuento (`list_price`) o la disponibilidad.
 3. Al terminar, `analyze` recalcula `price_stats` para todos los SKUs activos.
-4. El Worker arma la respuesta de `GET /v1/history` con el producto, sus variantes, la serie de eventos, los huecos y las estadísticas, y la guarda 1 h en el caché de Cloudflare.
+4. El Worker arma la respuesta de `GET /v1/history` con el producto, sus variantes, la serie de eventos, los huecos y las estadísticas, y la guarda en el caché de Cloudflare hasta la siguiente corrida exitosa de la tienda.
 5. La extensión y la landing piden esa respuesta y la dibujan con el widget.
 
 ## Servicios y límites gratuitos

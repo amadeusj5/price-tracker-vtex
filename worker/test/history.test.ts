@@ -1,15 +1,16 @@
 import { Validator } from '@cfworker/json-schema';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import shortHistory from '../../fixtures/history/short-history.json';
 import simanTwoVariants from '../../fixtures/history/siman-2-variants.json';
 import sinsaNoVariants from '../../fixtures/history/sinsa-no-variants.json';
 import statsNull from '../../fixtures/history/stats-null.json';
 import withGaps from '../../fixtures/history/with-gaps.json';
 import notTrackedFixture from '../../fixtures/history/error-not-tracked-yet.json';
-import type { HistoryResponse } from '../src/contract';
+import type { HealthResponse, HistoryResponse } from '../src/contract';
 import { EVENTS } from '../src/events.generated';
 import { toLocalDate } from '../src/format';
 import schema from './history.schema.json';
+import { withRevision } from '../src/handlers';
 import { historyCacheKey, parseHistoryQuery } from '../src/resolve';
 import { callApi, historyByUrl } from './helpers';
 
@@ -117,10 +118,10 @@ describe('GET /v1/history against the seeded database', () => {
     expect(body.gaps).toEqual([]);
   });
 
-  it('a slug that does not exist → 404 not_tracked_yet, cacheable for 10 minutes (acceptance #5)', async () => {
+  it('a slug that does not exist → 404 not_tracked_yet, cacheable by browsers for 1 minute (acceptance #5)', async () => {
     const response = await callApi(historyByUrl('https://www.sinsa.com.ni/no-existe-999/p'));
     expect(response.status).toBe(404);
-    expect(response.headers.get('Cache-Control')).toBe('public, max-age=600');
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=60');
     expect(await response.json()).toEqual(notTrackedFixture);
   });
 
@@ -139,10 +140,10 @@ describe('GET /v1/history against the seeded database', () => {
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe('unsupported_store');
   });
 
-  it('200 responses are JSON, public for 1 hour and open to any origin', async () => {
+  it('200 responses are JSON, public for 1 minute in browsers and open to any origin', async () => {
     const response = await callApi('/v1/history?store=sinsa_ni&sku=100397771');
     expect(response.headers.get('Content-Type')).toBe('application/json; charset=utf-8');
-    expect(response.headers.get('Cache-Control')).toBe('public, max-age=3600');
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=60');
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
 
@@ -160,21 +161,61 @@ describe('GET /v1/history against the seeded database', () => {
 });
 
 describe('edge cache', () => {
-  it('a URL with ?utm_source=x uses the same cache entry as without it (acceptance #4)', async () => {
-    const origin = 'https://cache-test.price-tracker-vtex.test';
-    const plain = historyByUrl('https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926');
-    const withUtm = historyByUrl('https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926&utm_source=x');
+  // Each test gets its own origin, so the markers one test stores never reach another.
+  let origin = '';
+  beforeEach(({ task }) => {
+    origin = `https://cache-${task.id}.price-tracker-vtex.test`;
+  });
+  const plain = historyByUrl('https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926');
 
+  async function simanLastRun(): Promise<Date> {
+    const health = (await (await callApi('/v1/health', { origin })).json()) as HealthResponse;
+    return new Date(health.stores.find((store) => store.key === 'siman_ni')!.last_success_at!);
+  }
+
+  function baseKey(): string {
+    return historyCacheKey(origin, parseHistoryQuery(new URL(plain, origin).searchParams));
+  }
+
+  it('a URL with ?utm_source=x uses the same cache entry as without it (acceptance #4)', async () => {
+    const withUtm = historyByUrl('https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926&utm_source=x');
     const first = await callApi(plain, { origin });
     expect(first.status).toBe(200);
 
     // Replace the stored entry with a marker: if the utm request reads the same entry, it gets the marker.
-    const cacheKey = historyCacheKey(origin, parseHistoryQuery(new URL(plain, origin).searchParams));
+    const cacheKey = withRevision(baseKey(), await simanLastRun());
     expect(await caches.default.match(cacheKey)).toBeDefined();
     await caches.default.put(cacheKey, new Response('"cached marker"', { headers: { 'Cache-Control': 'public, max-age=3600' } }));
 
     const second = await callApi(withUtm, { origin });
     expect(await second.text()).toBe('"cached marker"');
+  });
+
+  it('keeps the edge copy for 6 hours but tells browsers 1 minute, also on a cache hit', async () => {
+    await callApi(plain, { origin });
+    const stored = await caches.default.match(withRevision(baseKey(), await simanLastRun()));
+    expect(stored?.headers.get('Cache-Control')).toBe('public, max-age=21600');
+
+    const hit = await callApi(plain, { origin });
+    expect(hit.headers.get('Cache-Control')).toBe('public, max-age=60');
+  });
+
+  it('never serves an entry stored before the latest successful run', async () => {
+    const lastRun = await simanLastRun();
+    const earlierRun = new Date(lastRun.getTime() - 6 * 3_600_000);
+    await caches.default.put(
+      withRevision(baseKey(), earlierRun),
+      new Response('"before the last run"', { headers: { 'Cache-Control': 'public, max-age=3600' } }),
+    );
+
+    const response = await callApi(plain, { origin });
+    expect(await response.text()).not.toBe('"before the last run"');
+  });
+
+  it('gives every run its own key', () => {
+    const key = baseKey();
+    expect(withRevision(key, new Date('2026-12-01T16:03:36Z'))).not.toBe(withRevision(key, new Date('2026-12-01T22:03:36Z')));
+    expect(withRevision(key, null)).toContain('rev=none');
   });
 });
 

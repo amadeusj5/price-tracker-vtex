@@ -58,7 +58,7 @@ Si la galería no aparece en 5 s, el widget se muestra en un panel flotante cola
 
 - Recibe `{ type: 'history', url, storeKey, skuId }` del content script.
 - Llama a `GET {API_BASE_URL}/v1/history`: con `?store=&sku=` si hay `skuId`, o con `?url=` si no.
-- Guarda las respuestas en `chrome.storage.session`: 1 h los 200 y 10 min los 404. Timeout de 8 s.
+- Guarda las respuestas en `chrome.storage.session`: 1 minuto los 200 y los 404. Timeout de 8 s.
 
 | Situación | Qué se ve |
 |---|---|
