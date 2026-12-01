@@ -1,9 +1,5 @@
 -- Minimal seed that reproduces the cases in fixtures/history/*.json.
--- Applied on top of the 00 §8 schema by test/db-setup.ts. Will give way to db/fixtures/dev_seed.sql (agent 01).
-
-INSERT INTO stores (key, name, country, currency, base_url) VALUES
-  ('sinsa_ni', 'SINSA', 'NI', 'NIO', 'https://www.sinsa.com.ni'),
-  ('siman_ni', 'Simán Nicaragua', 'NI', 'NIO', 'https://ni.siman.com');
+-- Applied by test/db-setup.ts after db/migrations/*.sql, which already insert the stores.
 
 -- SINSA ran every 6 h from 2026-08-01 12:00 to 2026-11-30 18:00 UTC, except:
 --   2026-10-12 00:00 → 2026-10-14 06:00 (54 h without a success: a gap),

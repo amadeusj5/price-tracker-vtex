@@ -8,7 +8,7 @@ on:
       - 'config/**'
       - 'packages/widget/src/api-types.ts'
       - 'scripts/gen-config.mjs'
-      - 'docs/00-contexto-y-contratos.md'
+      - 'db/migrations/**'
       - 'package-lock.json'
       - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:

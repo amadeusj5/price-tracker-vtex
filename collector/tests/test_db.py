@@ -1,9 +1,7 @@
 import datetime as dt
-import re
 from decimal import Decimal
 
 from collector import db
-from collector.config import REPO_ROOT
 from collector.normalize import ProductRow, SkuRow
 
 UTC = dt.UTC
@@ -49,15 +47,6 @@ def events(conn, sku_id="s1"):
         " WHERE s.sku_id = %s ORDER BY e.observed_at",
         (sku_id,),
     ).fetchall()
-
-
-def test_001_init_matches_the_contract_schema():
-    contract = (REPO_ROOT / "docs" / "00-contexto-y-contratos.md").read_text(encoding="utf-8")
-    section = contract.split("## 8.")[1]
-    schema = re.search(r"```sql\n(.*?)```", section, re.S).group(1)
-    migration = (REPO_ROOT / "db" / "migrations" / "001_init.sql").read_text(encoding="utf-8")
-
-    assert schema in migration
 
 
 def test_migrate_is_idempotent(conn):

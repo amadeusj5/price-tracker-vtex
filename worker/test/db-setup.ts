@@ -1,27 +1,21 @@
 // Runs in Node (from vitest.config.ts), before the Workers runtime starts.
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 
-const CONTRACT_DOC = fileURLToPath(new URL('../../docs/00-contexto-y-contratos.md', import.meta.url));
+const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations/', import.meta.url));
 const SEED_FILE = fileURLToPath(new URL('./sql/seed.sql', import.meta.url));
 export const READ_ONLY_ROLE = 'worker_ro_test';
 
-/** The schema is taken verbatim from the ```sql block of 00 §8, so tests always run against the contract. */
-export function contractSchemaSql(): string {
-  const doc = readFileSync(CONTRACT_DOC, 'utf8');
-  const sectionStart = doc.indexOf('\n## 8.');
-  const sectionEnd = doc.indexOf('\n## 9.', sectionStart);
-  if (sectionStart === -1 || sectionEnd === -1) {
-    throw new Error('Section 8 not found in docs/00-contexto-y-contratos.md');
-  }
-  const section = doc.slice(sectionStart, sectionEnd);
-  const block = /```sql\n([\s\S]*?)```/.exec(section);
-  if (block === null) {
-    throw new Error('No ```sql block in 00 §8');
-  }
-  return block[1];
+/** The tests run against the same schema as production: every migration, in order. */
+export function migrationsSql(): string {
+  return readdirSync(MIGRATIONS_DIR)
+    .filter((file) => file.endsWith('.sql'))
+    .sort()
+    .map((file) => readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))
+    .join('\n');
 }
 
 /**
@@ -33,7 +27,7 @@ export async function prepareTestDatabase(adminUrl: string): Promise<string> {
   const password = randomUUID().replaceAll('-', '');
   try {
     await admin.unsafe('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
-    await admin.unsafe(contractSchemaSql());
+    await admin.unsafe(migrationsSql());
     await admin.unsafe(readFileSync(SEED_FILE, 'utf8'));
     await admin.unsafe(`
       DO $$ BEGIN
