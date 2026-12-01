@@ -1,6 +1,6 @@
 # Widget
 
-Gráfica de historial de precio en `packages/widget/`, compartida por la extensión y la landing. Es TypeScript sin framework, se dibuja dentro de un Shadow DOM propio (los estilos de la página no le afectan, ni los suyos a la página) y usa uPlot para la gráfica escalonada. Pesa ~69 KB minificado con uPlot incluido; el build falla si pasa de 80 KB.
+Gráfica de historial de precio en `packages/widget/`, compartida por la extensión y la landing. Es TypeScript sin framework, se dibuja dentro de un Shadow DOM propio (los estilos de la página no le afectan, ni los suyos a la página) y usa uPlot para la gráfica escalonada. Pesa ~79 KB minificado (~33 KB gzip) con uPlot incluido; el build falla si pasa de 80 KB.
 
 ## Uso
 
@@ -60,8 +60,18 @@ interface WidgetOptions {
    - tooltip con la fecha y los dos precios;
    - un punto donde termina la línea (el precio actual);
    - en rangos de 3 días o menos el eje muestra horas, y la fecha en cada medianoche.
-5. **Estadísticas:** Actual · Mínimo · Máximo · Mediana 90 días ("—" si no hay dato).
-6. **Pie:** "Rastreando desde {fecha}" · "Actualizado hace {X}" (`current.checked_at`) · "Último cambio hace {X}".
+5. **Panel de la gráfica**, a la derecha (debajo en anchos menores de 640 px), con botones que encienden y apagan cada capa:
+
+   | Sección | Opción | En la gráfica | Valor |
+   |---|---|---|---|
+   | Precios | Precio, Precio "antes" | Sus líneas (encendidas al abrir) | Actual |
+   | Referencias | Mediana 90 días, Mínimo histórico | Línea horizontal punteada con su etiqueta | `stats` |
+   | Eventos | Uno por evento de `events` | Resalta su banda y traza el precio de antes del evento sobre sus días | "Antes C$… · durante C$…" |
+
+   Solo un evento a la vez. Las opciones se reinician con cada producto.
+6. **Cursor:** líneas vertical y horizontal, la fecha (con hora en rangos de 30 días o menos) sobre el eje X, el precio sobre el eje Y, un punto en cada serie visible y el tooltip con sus valores. En pantallas táctiles se toca o arrastra sobre la gráfica.
+7. **Estadísticas:** Actual · Mínimo · Máximo · Mediana 90 días ("—" si no hay dato).
+8. **Pie:** "Rastreando desde {fecha}" · "Actualizado hace {X}" (`current.checked_at`) · "Último cambio hace {X}".
 
 Si `livePrice` difiere de `current.price`, el último tramo usa `livePrice` y aparece la nota "Precio actual leído de la página".
 

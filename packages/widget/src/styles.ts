@@ -48,6 +48,42 @@ select {
 button:focus-visible, select:focus-visible { outline: 2px solid #0969da; outline-offset: 2px; }
 .chart { position: relative; width: 100%; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: #424a53; margin-top: 4px; flex-wrap: wrap; }
+.chart-area { display: grid; gap: 12px; }
+.chart-column { min-width: 0; }
+@container ptni (min-width: 640px) {
+  .chart-area { grid-template-columns: minmax(0, 1fr) 264px; align-items: start; }
+}
+.panel h3 {
+  margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #57606a;
+}
+.panel h3:not(:first-child) { margin-top: 12px; }
+.panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.layer {
+  width: 100%; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px;
+  padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer;
+  font: inherit; font-size: 13px; color: #57606a; text-align: left;
+}
+.layer:hover { background: #f6f8fa; }
+.layer[aria-pressed="true"] { color: #1f2328; background: #f6f8fa; border-color: #d0d7de; }
+.layer-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.layer-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.layer-value-wide { grid-column: 2 / -1; font-size: 12px; color: #57606a; font-weight: 400; white-space: normal; }
+.swatch { width: 14px; height: 0; border-top: 2px solid currentColor; opacity: 0.35; }
+.layer[aria-pressed="true"] .swatch { opacity: 1; }
+.swatch-price { color: #1f4e8c; }
+.swatch-listPrice { color: #57606a; border-top-style: dashed; }
+.swatch-median { color: #8250df; border-top-style: dashed; }
+.swatch-minimum { color: #1a7f37; border-top-style: dashed; }
+.swatch-event { height: 10px; border: 0; background: rgba(31, 78, 140, 0.3); border-radius: 2px; }
+.layer-event[aria-pressed="true"] .swatch-event { background: #bc4c00; }
+.axis-label {
+  position: absolute; z-index: 11; pointer-events: none; white-space: nowrap; font-size: 11px; font-weight: 600;
+  color: #ffffff; background: #1f2328; border-radius: 4px; padding: 2px 6px;
+}
+.axis-label[hidden] { display: none; }
+.axis-label-x { transform: translate(-50%, 4px); }
+.axis-label-y { transform: translate(calc(-100% - 4px), -50%); }
+.u-cursor-x, .u-cursor-y { border-color: rgba(31, 35, 40, 0.35) !important; }
 .legend span::before {
   content: ""; display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px;
   border-top: 2px solid #1f4e8c;

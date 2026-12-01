@@ -1,5 +1,6 @@
 import { buildChips } from './chips';
 import { buildEventChips } from './events';
+import { defaultLayers, eventComparison, panelHtml, type ChartLayers, type LineLayer } from './panel';
 import { createChart, type ChartHandle } from './chart';
 import { createFormatters, DEFAULT_LOCALE, DEFAULT_TIME_ZONE, escapeHtml, type Formatters } from './format';
 import { defaultRange, RANGES, rangeWindow, type RangeKey } from './range';
@@ -37,6 +38,8 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
   let chartBox: HTMLElement | null = null;
   let range: RangeKey | null = null;
   let rangeSkuKey: string | null = null;
+  // What the chart shows; reset for each product, like the range.
+  let layers: ChartLayers = defaultLayers();
   let destroyed = false;
 
   const resizeObserver =
@@ -77,10 +80,28 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
     const skuKey = `${data.store.key}:${data.sku.sku_id}`;
     if (range === null || rangeSkuKey !== skuKey) {
       range = defaultRange(data.tracking_since, now);
+      layers = defaultLayers();
       rangeSkuKey = skuKey;
     }
 
-    root.innerHTML = readyHtml(data, opts, fmt, range, now);
+    root.innerHTML = readyHtml(data, opts, fmt, range, now, layers);
+
+    root.querySelectorAll<HTMLButtonElement>('.panel button[data-layer]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const layer = button.dataset.layer as LineLayer;
+        layers = { ...layers, [layer]: !layers[layer] };
+        render();
+        shadow.querySelector<HTMLButtonElement>(`.panel button[data-layer="${layer}"]`)?.focus();
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>('.panel button[data-event]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.event);
+        layers = { ...layers, event: layers.event === index ? null : index };
+        render();
+        shadow.querySelector<HTMLButtonElement>(`.panel button[data-event="${index}"]`)?.focus();
+      });
+    });
 
     root.querySelectorAll<HTMLButtonElement>('.ranges button').forEach((button) => {
       button.addEventListener('click', () => {
@@ -114,6 +135,9 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
       width,
       height,
       tooltip,
+      layers,
+      references: { median: data.stats?.median_price_90d ?? null, minimum: data.stats?.min_price_all ?? null },
+      comparison: layers.event === null ? null : eventComparison(data, layers.event, timeZoneOf(opts)),
     });
     resizeObserver?.observe(chartBox);
   }
@@ -191,7 +215,14 @@ function errorHtml(): string {
     <button type="button" class="retry">Reintentar</button>`;
 }
 
-function readyHtml(data: HistoryResponse, opts: WidgetOptions, fmt: Formatters, range: RangeKey, now: number): string {
+function readyHtml(
+  data: HistoryResponse,
+  opts: WidgetOptions,
+  fmt: Formatters,
+  range: RangeKey,
+  now: number,
+  layers: ChartLayers,
+): string {
   const showLive = hasLivePriceDifference(data, opts.livePrice);
   const currentPrice = showLive && opts.livePrice ? opts.livePrice.price : data.current.price;
   const stats = data.stats;
@@ -227,7 +258,6 @@ function readyHtml(data: HistoryResponse, opts: WidgetOptions, fmt: Formatters, 
 
   const hasGaps = data.gaps.length > 0;
   const hasEvents = data.events.length > 0;
-  const hasListPrice = data.series.some((point) => Math.abs(point.list_price - point.price) >= 0.005);
 
   return `
     <div class="header">
@@ -237,12 +267,19 @@ function readyHtml(data: HistoryResponse, opts: WidgetOptions, fmt: Formatters, 
     ${chips ? `<ul class="chips" aria-label="Datos clave">${chips}</ul>` : ''}
     ${showLive ? '<p class="live-note">Precio actual leído de la página</p>' : ''}
     <div class="ranges" role="group" aria-label="Rango de la gráfica">${rangeButtons}</div>
-    <div class="chart" role="img" aria-label="${escapeHtml(summary)}"></div>
-    <div class="legend" aria-hidden="true">
-      <span class="l-price">Precio</span>
-      ${hasListPrice ? `<span class="l-list">Precio 'antes'</span>` : ''}
-      ${hasEvents ? '<span class="l-event">Eventos</span>' : ''}
-      ${hasGaps ? '<span class="l-gap">Sin datos</span>' : ''}
+    <div class="chart-area">
+      <div class="chart-column">
+        <div class="chart" role="img" aria-label="${escapeHtml(summary)}"></div>
+        ${
+          hasEvents || hasGaps
+            ? `<div class="legend" aria-hidden="true">
+                ${hasEvents ? '<span class="l-event">Eventos</span>' : ''}
+                ${hasGaps ? '<span class="l-gap">Sin datos</span>' : ''}
+              </div>`
+            : ''
+        }
+      </div>
+      ${panelHtml(data, layers, currentPrice, timeZoneOf(opts), fmt)}
     </div>
     <dl class="stats">
       <div><dt>Actual</dt><dd>${escapeHtml(fmt.money(currentPrice))}</dd></div>

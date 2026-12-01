@@ -1,6 +1,7 @@
 import uPlot from 'uplot';
 import type { Formatters } from './format';
 import { escapeHtml } from './format';
+import type { ChartLayers, EventComparison } from './panel';
 import { segmentAt, toChartData, visibleListPrice, type Segment, type TimeBand } from './segments';
 
 export const COLORS = {
@@ -9,8 +10,13 @@ export const COLORS = {
   grid: '#e6e8eb',
   axis: '#57606a',
   eventBand: 'rgba(31, 78, 140, 0.07)',
+  eventSelected: 'rgba(31, 78, 140, 0.16)',
   gapBand: 'rgba(110, 118, 129, 0.18)',
   gapText: '#424a53',
+  median: '#8250df',
+  minimum: '#1a7f37',
+  before: '#bc4c00',
+  crosshair: 'rgba(31, 35, 40, 0.35)',
 };
 
 export interface ChartInput {
@@ -22,6 +28,9 @@ export interface ChartInput {
   width: number;
   height: number;
   tooltip: HTMLElement;
+  layers: ChartLayers;
+  references: { median: number | null; minimum: number | null };
+  comparison: EventComparison | null;
 }
 
 export interface ChartHandle {
@@ -30,7 +39,10 @@ export interface ChartHandle {
 }
 
 export function createChart(container: HTMLElement, input: ChartInput): ChartHandle {
-  const { segments, window, events, gaps, fmt, tooltip } = input;
+  const { segments, window, events, gaps, fmt, tooltip, layers, references, comparison } = input;
+  const median = layers.median ? references.median : null;
+  const minimum = layers.minimum ? references.minimum : null;
+  const before = comparison?.before ?? null;
   const data = toChartData(segments);
   const stepped = uPlot.paths.stepped!({ align: 1 });
 
@@ -63,8 +75,78 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     ctx.restore();
   };
 
+  const label = (u: uPlot, text: string, x: number, y: number, color: string, align: CanvasTextAlign) => {
+    // Outlined text instead of a box, so the label never hides the lines underneath.
+    const ctx = u.ctx;
+    ctx.save();
+    ctx.font = `600 ${Math.round(11 * uPlot.pxRatio)}px system-ui, sans-serif`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'bottom';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3 * uPlot.pxRatio;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  };
+
+  // Horizontal reference lines (median, all-time minimum), labelled at the right edge.
+  const drawReferences = (u: uPlot) => {
+    const right = u.bbox.left + u.bbox.width;
+    const lines: Array<[number | null, string, string]> = [
+      [median, COLORS.median, `Mediana ${median === null ? '' : fmt.moneyShort(median)}`],
+      [minimum, COLORS.minimum, `Mínimo ${minimum === null ? '' : fmt.moneyShort(minimum)}`],
+    ];
+    for (const [value, color, text] of lines) {
+      if (value === null) continue;
+      const y = u.valToPos(value, 'y', true);
+      const ctx = u.ctx;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5 * uPlot.pxRatio;
+      ctx.setLineDash([6 * uPlot.pxRatio, 4 * uPlot.pxRatio]);
+      ctx.beginPath();
+      ctx.moveTo(u.bbox.left, y);
+      ctx.lineTo(right, y);
+      ctx.stroke();
+      ctx.restore();
+      label(u, text, right - 2 * uPlot.pxRatio, y - 2 * uPlot.pxRatio, color, 'right');
+    }
+  };
+
+  // The selected event: its band stands out and a line shows the price before it, across the event's days.
+  const drawComparison = (u: uPlot) => {
+    if (!comparison) return;
+    fillBands(u, [{ from: comparison.from, to: comparison.to }], COLORS.eventSelected);
+    if (before === null) return;
+    const left = u.valToPos(Math.max(comparison.from, window.from) / 1000, 'x', true);
+    const right = u.valToPos(Math.min(comparison.to, window.to) / 1000, 'x', true);
+    if (right <= left) return;
+    const y = u.valToPos(before, 'y', true);
+    const ctx = u.ctx;
+    ctx.save();
+    ctx.strokeStyle = COLORS.before;
+    ctx.lineWidth = 2 * uPlot.pxRatio;
+    ctx.beginPath();
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
+    ctx.stroke();
+    ctx.restore();
+    const text = `Antes ${fmt.moneyShort(before)}`;
+    u.ctx.save();
+    u.ctx.font = `600 ${Math.round(11 * uPlot.pxRatio)}px system-ui, sans-serif`;
+    const textWidth = u.ctx.measureText(text).width;
+    u.ctx.restore();
+    // Events near "now" sit at the right edge: anchor the label to the right so it is not cut off.
+    const plotRight = u.bbox.left + u.bbox.width;
+    const fitsRight = left + textWidth <= plotRight;
+    label(u, text, fitsRight ? left : plotRight, y - 3 * uPlot.pxRatio, COLORS.before, fitsRight ? 'left' : 'right');
+  };
+
   // A dot where the price line ends (now), so a short history does not read as a line running off the chart.
   const markCurrentPrice = (u: uPlot) => {
+    if (!layers.price) return;
     const prices = u.data[1];
     let index = prices.length - 1;
     while (index >= 0 && prices[index] == null) index--;
@@ -93,11 +175,17 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     height: input.height,
     padding: [12, 24, 0, 4], // room on the right for the end dot and the last time label
     legend: { show: false },
-    cursor: { y: false, points: { show: false }, drag: { x: false, y: false } },
+    cursor: {
+      x: true,
+      y: true,
+      points: { show: true, size: 8, width: 2, fill: '#ffffff' },
+      drag: { x: false, y: false },
+    },
     select: { show: false, left: 0, top: 0, width: 0, height: 0 },
     scales: {
       x: { time: true, range: () => [window.from / 1000, window.to / 1000] },
-      y: { range: (_u, min, max) => paddedRange(min, max) },
+      // The reference and comparison lines must stay inside the chart even when they lie outside the prices.
+      y: { range: (_u, min, max) => paddedRange(...extend(min, max, [median, minimum, before])) },
     },
     axes: [
       {
@@ -118,9 +206,10 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     ],
     series: [
       {},
-      { label: 'Precio', stroke: COLORS.price, width: 2, paths: stepped, spanGaps: false, points: { show: false } },
+      { label: 'Precio', show: layers.price, stroke: COLORS.price, width: 2, paths: stepped, spanGaps: false, points: { show: false } },
       {
         label: "Precio 'antes'",
+        show: layers.listPrice,
         stroke: COLORS.listPrice,
         width: 1.5,
         dash: [5, 4],
@@ -136,16 +225,25 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
           fillBands(u, gaps, COLORS.gapBand);
         },
       ],
-      draw: [labelGaps, markCurrentPrice],
-      setCursor: [(u) => renderTooltip(u, segments, events, fmt, tooltip)],
+      draw: [labelGaps, drawComparison, drawReferences, markCurrentPrice],
+      setCursor: [
+        (u) => renderTooltip(u, segments, events, fmt, tooltip, layers),
+        (u) => moveAxisLabels(u, axisLabels, window, fmt),
+      ],
     },
   };
 
+  const axisLabels = { x: axisLabel('axis-label-x'), y: axisLabel('axis-label-y') };
   const chart = new uPlot(opts, data as uPlot.AlignedData, container);
   chart.over.appendChild(tooltip);
-  chart.over.addEventListener('mouseleave', () => {
+  chart.root.append(axisLabels.x, axisLabels.y);
+  const hideCursorLabels = () => {
     tooltip.hidden = true;
-  });
+    axisLabels.x.hidden = true;
+    axisLabels.y.hidden = true;
+  };
+  chart.over.addEventListener('mouseleave', hideCursorLabels);
+  bindTouch(chart, hideCursorLabels);
 
   return {
     setSize: (width, height) => chart.setSize({ width, height }),
@@ -174,6 +272,73 @@ function dedupeLabels(labels: string[]): string[] {
   return labels.map((label, index) => (index > 0 && labels[index - 1] === label ? '' : label));
 }
 
+function extend(min: number | null, max: number | null, values: Array<number | null>): [number | null, number | null] {
+  let low = min;
+  let high = max;
+  for (const value of values) {
+    if (value === null) continue;
+    low = low === null ? value : Math.min(low, value);
+    high = high === null ? value : Math.max(high, value);
+  }
+  return [low, high];
+}
+
+function axisLabel(className: string): HTMLDivElement {
+  const element = document.createElement('div');
+  element.className = `axis-label ${className}`;
+  element.hidden = true;
+  element.setAttribute('aria-hidden', 'true');
+  return element;
+}
+
+/** Date under the vertical line on the X axis and price under the horizontal one on the Y axis. */
+function moveAxisLabels(
+  u: uPlot,
+  labels: { x: HTMLElement; y: HTMLElement },
+  window: { from: number; to: number },
+  fmt: Formatters,
+): void {
+  const left = u.cursor.left ?? -1;
+  const top = u.cursor.top ?? -1;
+  if (left < 0 || top < 0) {
+    labels.x.hidden = true;
+    labels.y.hidden = true;
+    return;
+  }
+  const plotLeft = u.bbox.left / uPlot.pxRatio;
+  const plotTop = u.bbox.top / uPlot.pxRatio;
+  const plotHeight = u.bbox.height / uPlot.pxRatio;
+  const t = u.posToVal(left, 'x') * 1000;
+  const withTime = window.to - window.from <= SHORT_WINDOW_MS * 10;
+  labels.x.textContent = withTime ? `${fmt.date(t)} ${fmt.time(t)}` : fmt.date(t);
+  labels.x.hidden = false;
+  labels.x.style.left = `${plotLeft + left}px`;
+  labels.x.style.top = `${plotTop + plotHeight}px`;
+  labels.y.textContent = fmt.money(u.posToVal(top, 'y'));
+  labels.y.hidden = false;
+  labels.y.style.left = `${plotLeft}px`;
+  labels.y.style.top = `${plotTop + top}px`;
+}
+
+/** Touch: tap or drag across the chart to move the cursor; vertical swipes still scroll the page. */
+function bindTouch(u: uPlot, hide: () => void): void {
+  const move = (event: TouchEvent) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    const rect = u.over.getBoundingClientRect();
+    const left = Math.min(Math.max(touch.clientX - rect.left, 0), rect.width);
+    const top = Math.min(Math.max(touch.clientY - rect.top, 0), rect.height);
+    u.setCursor({ left, top });
+  };
+  u.over.style.touchAction = 'pan-y';
+  u.over.addEventListener('touchstart', move, { passive: true });
+  u.over.addEventListener('touchmove', move, { passive: true });
+  u.over.addEventListener('touchend', () => {
+    u.setCursor({ left: -10, top: -10 });
+    hide();
+  });
+}
+
 function paddedRange(min: number | null, max: number | null): uPlot.Range.MinMax {
   if (min === null || max === null) return [0, 1];
   const spread = max - min;
@@ -181,7 +346,14 @@ function paddedRange(min: number | null, max: number | null): uPlot.Range.MinMax
   return [Math.max(0, min - pad), max + pad];
 }
 
-function renderTooltip(u: uPlot, segments: Segment[], events: TimeBand[], fmt: Formatters, tooltip: HTMLElement): void {
+function renderTooltip(
+  u: uPlot,
+  segments: Segment[],
+  events: TimeBand[],
+  fmt: Formatters,
+  tooltip: HTMLElement,
+  layers: ChartLayers,
+): void {
   const left = u.cursor.left ?? -1;
   if (left < 0) {
     tooltip.hidden = true;
@@ -201,9 +373,11 @@ function renderTooltip(u: uPlot, segments: Segment[], events: TimeBand[], fmt: F
   if (segment.price === null) {
     rows.push(`<div>${segment.gap ? 'Sin datos' : 'Aún sin historial'}</div>`);
   } else {
-    rows.push(`<div><span class="tt-key tt-price"></span>Precio: ${escapeHtml(fmt.money(segment.price))}</div>`);
+    if (layers.price) {
+      rows.push(`<div><span class="tt-key tt-price"></span>Precio: ${escapeHtml(fmt.money(segment.price))}</div>`);
+    }
     const listPrice = visibleListPrice(segment) ?? segment.listPrice;
-    if (listPrice !== null) {
+    if (layers.listPrice && listPrice !== null) {
       rows.push(`<div><span class="tt-key tt-list"></span>Precio 'antes': ${escapeHtml(fmt.money(listPrice))}</div>`);
     }
     if (segment.available === false) rows.push('<div>No disponible</div>');
