@@ -2,7 +2,7 @@ name: collect
 
 on:
   schedule:
-    - cron: '0 */6 * * *'                      # regular runs: 18:00, 00:00, 06:00, 12:00 in Managua
+    - cron: '0 */6 * * *'                      # regular runs (UTC 00, 06, 12, 18): 18:00, 00:00, 06:00, 12:00 in Managua
     - cron: '0 2,4,8,10,14,16,20,22 * * *'     # extra runs, only inside events.yaml windows (+7 lead days)
   workflow_dispatch:
     inputs:
