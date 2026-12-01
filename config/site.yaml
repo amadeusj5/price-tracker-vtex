@@ -1,0 +1,9 @@
+# Public texts of the extension and the landing.
+extension:
+  name: Historial de precios · SINSA y Simán
+  description: Muestra el historial de precio de cada producto de SINSA y Simán Nicaragua, debajo de sus fotos.
+landing:
+  title: Historial de precios · SINSA y Simán Nicaragua
+  heading: ¿Cuánto costaba antes?
+  subtitle: Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio
+  share_description: Pega el enlace de un producto y mira cuánto ha costado antes.

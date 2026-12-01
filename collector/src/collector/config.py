@@ -4,6 +4,7 @@ import datetime as dt
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
@@ -24,6 +25,9 @@ class Store:
     variants: bool
     sales_channel: str | None
     active: bool
+    timezone: str = "UTC"
+    locale: str = "es"
+    seller: str = "first"
 
 
 @dataclass(frozen=True)
@@ -31,6 +35,10 @@ class Event:
     name: str
     start: dt.date
     end: dt.date
+    countries: tuple[str, ...] = ()
+
+    def applies_to(self, country: str) -> bool:
+        return not self.countries or country in self.countries
 
 
 @dataclass(frozen=True)
@@ -61,8 +69,11 @@ def load_stores(config_dir: Path = CONFIG_DIR) -> list[Store]:
                 hosts=tuple(entry["hosts"]),
                 platform=entry["platform"],
                 variants=bool(entry["variants"]),
-                sales_channel=entry.get("sales_channel"),
+                sales_channel=_optional_str(entry.get("sales_channel")),
                 active=bool(entry.get("active", True)),
+                timezone=_valid_timezone(entry["timezone"], entry["key"]),
+                locale=str(entry["locale"]),
+                seller=_valid_seller(entry.get("seller", "first"), entry["key"]),
             )
         )
     return stores
@@ -75,6 +86,27 @@ def get_store(key: str, config_dir: Path = CONFIG_DIR) -> Store:
     raise KeyError(f"store {key!r} is not in config/stores.yaml")
 
 
+SELLER_STRATEGIES = ("first", "cheapest")
+
+
+def _optional_str(value) -> str | None:
+    return None if value is None else str(value)
+
+
+def _valid_timezone(value, store_key: str) -> str:
+    try:
+        ZoneInfo(str(value))
+    except (ZoneInfoNotFoundError, ValueError) as error:
+        raise ValueError(f"store {store_key!r}: unknown timezone {value!r}") from error
+    return str(value)
+
+
+def _valid_seller(value, store_key: str) -> str:
+    if value not in SELLER_STRATEGIES:
+        raise ValueError(f"store {store_key!r}: seller must be one of {SELLER_STRATEGIES}, got {value!r}")
+    return str(value)
+
+
 def _as_date(value) -> dt.date:
     if isinstance(value, dt.date):
         return value
@@ -84,7 +116,12 @@ def _as_date(value) -> dt.date:
 def load_events(config_dir: Path = CONFIG_DIR) -> list[Event]:
     raw = _read_yaml("events.yaml", config_dir)
     return [
-        Event(name=str(entry["name"]), start=_as_date(entry["start"]), end=_as_date(entry["end"]))
+        Event(
+            name=str(entry["name"]),
+            start=_as_date(entry["start"]),
+            end=_as_date(entry["end"]),
+            countries=tuple(str(country) for country in entry.get("countries") or ()),
+        )
         for entry in raw.get("events", [])
     ]
 

@@ -49,6 +49,23 @@ def events(conn, sku_id="s1"):
     ).fetchall()
 
 
+def test_sync_stores_updates_listed_stores_and_deactivates_the_rest(conn):
+    from collector.config import load_stores
+
+    conn.execute("INSERT INTO stores (key, name, country, currency, base_url) VALUES ('old_ni', 'Vieja', 'NI', 'NIO', 'https://x')")
+    stores = load_stores()
+
+    deactivated = db.sync_stores(conn, stores)
+
+    assert deactivated == ["old_ni"]
+    rows = conn.execute("SELECT key, active, timezone, locale FROM stores ORDER BY key").fetchall()
+    assert rows == [
+        ("old_ni", False, "UTC", "es"),
+        ("siman_ni", True, "America/Managua", "es-NI"),
+        ("sinsa_ni", True, "America/Managua", "es-NI"),
+    ]
+
+
 def test_migrate_is_idempotent(conn):
     assert db.migrate(conn) == []
     stores = conn.execute("SELECT key FROM stores ORDER BY key").fetchall()

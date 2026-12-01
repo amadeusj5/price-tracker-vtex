@@ -73,14 +73,40 @@ def migrate(conn: psycopg.Connection, migrations_dir: Path = MIGRATIONS_DIR) -> 
 def ensure_store(conn: psycopg.Connection, store: Store) -> None:
     conn.execute(
         """
-        INSERT INTO stores (key, name, country, currency, base_url, active)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        INSERT INTO stores (key, name, country, currency, base_url, active, timezone, locale)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         ON CONFLICT (key) DO UPDATE
           SET name = EXCLUDED.name, country = EXCLUDED.country, currency = EXCLUDED.currency,
-              base_url = EXCLUDED.base_url, active = EXCLUDED.active
+              base_url = EXCLUDED.base_url, active = EXCLUDED.active,
+              timezone = EXCLUDED.timezone, locale = EXCLUDED.locale
         """,
-        (store.key, store.name, store.country, store.currency, store.base_url, store.active),
+        (
+            store.key,
+            store.name,
+            store.country,
+            store.currency,
+            store.base_url,
+            store.active,
+            store.timezone,
+            store.locale,
+        ),
     )
+
+
+def sync_stores(conn: psycopg.Connection, stores: list[Store]) -> list[str]:
+    """Makes the stores table match config/stores.yaml. A store no longer listed is deactivated, never deleted.
+
+    Returns the keys that were deactivated.
+    """
+    with conn.transaction():
+        for store in stores:
+            ensure_store(conn, store)
+        listed = [store.key for store in stores]
+        rows = conn.execute(
+            "UPDATE stores SET active = FALSE WHERE active AND NOT (key = ANY(%s)) RETURNING key",
+            (listed,),
+        ).fetchall()
+    return [row[0] for row in rows]
 
 
 def start_run(conn: psycopg.Connection, store_key: str) -> tuple[int, dt.datetime]:

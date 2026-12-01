@@ -1,7 +1,11 @@
+# Commercial events: shaded bands on the chart and collection every 2 h during them and their 7 previous days.
+# countries: optional list of ISO country codes; without it the event applies to every store.
 events:
   - name: Black Friday 2026
     start: 2026-11-27
     end: 2026-11-29
+    countries: [NI]
   - name: Cyber Monday 2026
     start: 2026-11-30
     end: 2026-11-30
+    countries: [NI]

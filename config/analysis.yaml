@@ -3,4 +3,3 @@ median_window_days: 90          # window for the usual (median) price
 median_exclude_last_days: 7     # skip the last week (a current promotion would skew the median)
 list_price_recent_days: 30      # recent window for the "before" (list) price
 list_price_reference_days: 90   # earlier window the recent list price is compared against
-day_timezone: America/Managua   # calendar days of the daily series

@@ -9,8 +9,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const STORE_TARGETS = ['worker/src', 'extension/src', 'landing/src'];
 const EVENT_TARGETS = ['worker/src', 'extension/src'];
+const SITE_TARGETS = ['extension/src', 'landing/src'];
 
-const REQUIRED_STORE_FIELDS = ['key', 'name', 'country', 'currency', 'base_url', 'hosts', 'platform', 'variants', 'active'];
+const REQUIRED_STORE_FIELDS = ['key', 'name', 'country', 'currency', 'timezone', 'locale', 'base_url', 'hosts', 'platform', 'variants', 'active'];
+const SELLER_STRATEGIES = ['first', 'cheapest'];
+const SITE_FIELDS = { extension: ['name', 'description'], landing: ['title', 'heading', 'subtitle', 'share_description'] };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function readYaml(file) {
@@ -29,6 +32,12 @@ function validateStores(stores) {
         throw new Error(`config/stores.yaml: store "${store.key ?? '?'}" is missing "${field}"`);
       }
     }
+    if (!isKnownTimeZone(store.timezone)) {
+      throw new Error(`config/stores.yaml: store "${store.key}" has an unknown timezone "${store.timezone}"`);
+    }
+    if (store.seller !== undefined && !SELLER_STRATEGIES.includes(store.seller)) {
+      throw new Error(`config/stores.yaml: store "${store.key}" has seller "${store.seller}"; use ${SELLER_STRATEGIES.join(' or ')}`);
+    }
     if (seenKeys.has(store.key)) {
       throw new Error(`config/stores.yaml: duplicate key "${store.key}"`);
     }
@@ -38,6 +47,25 @@ function validateStores(stores) {
         throw new Error(`config/stores.yaml: host "${host}" belongs to more than one store`);
       }
       seenHosts.add(host);
+    }
+  }
+}
+
+function isKnownTimeZone(timeZone) {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function validateSite(site) {
+  for (const [section, fields] of Object.entries(SITE_FIELDS)) {
+    for (const field of fields) {
+      if (typeof site?.[section]?.[field] !== 'string' || site[section][field].trim() === '') {
+        throw new Error(`config/site.yaml: "${section}.${field}" is required`);
+      }
     }
   }
 }
@@ -61,7 +89,8 @@ function normalizeEvents(events) {
     if (end < start) {
       throw new Error(`config/events.yaml: event "${event.name}" ends before it starts`);
     }
-    return { name: String(event.name), start, end };
+    const countries = (event.countries ?? []).map(String);
+    return { name: String(event.name), start, end, countries };
   });
 }
 
@@ -75,10 +104,14 @@ function storesModule(stores) {
       name: store.name,
       country: store.country,
       currency: store.currency,
+      timezone: store.timezone,
+      locale: store.locale,
       base_url: store.base_url,
       hosts: store.hosts,
       platform: store.platform,
       variants: store.variants,
+      gallery: store.extension?.gallery ?? null,
+      anchor_closest: store.extension?.anchor_closest ?? null,
     }));
 
   const hostToStore = {};
@@ -100,9 +133,13 @@ function storesModule(stores) {
 function eventsModule(events) {
   return (
     HEADER +
-    `export interface CommercialEvent {\n  name: string;\n  start: string;\n  end: string;\n}\n\n` +
+    `export interface CommercialEvent {\n  name: string;\n  start: string;\n  end: string;\n  /** ISO country codes; empty means every store. */\n  countries: readonly string[];\n}\n\n` +
     `export const EVENTS: readonly CommercialEvent[] = ${JSON.stringify(events, null, 2)};\n`
   );
+}
+
+function siteModule(site) {
+  return HEADER + `export const SITE = ${JSON.stringify(site, null, 2)} as const;\n`;
 }
 
 function writeTarget(dir, fileName, content) {
@@ -119,5 +156,10 @@ const storesSource = storesModule(stores);
 const { events } = readYaml('events.yaml');
 const eventsSource = eventsModule(normalizeEvents(events));
 
+const site = readYaml('site.yaml');
+validateSite(site);
+const siteSource = siteModule({ extension: site.extension, landing: site.landing });
+
 for (const dir of STORE_TARGETS) writeTarget(dir, 'stores.generated.ts', storesSource);
+for (const dir of SITE_TARGETS) writeTarget(dir, 'site.generated.ts', siteSource);
 for (const dir of EVENT_TARGETS) writeTarget(dir, 'events.generated.ts', eventsSource);

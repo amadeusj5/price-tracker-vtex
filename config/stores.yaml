@@ -1,21 +1,34 @@
+# One entry per store. Adding a VTEX store is adding an entry here (docs/arquitectura.md).
 stores:
-  - key: sinsa_ni              # ID estable; se usa en la BD y en la API
+  - key: sinsa_ni              # stable ID used in the database and the API
     name: SINSA
     country: NI
     currency: NIO
+    timezone: America/Managua  # calendar days for stats, events and widget dates
+    locale: es-NI              # money and date formatting
     base_url: https://www.sinsa.com.ni
     hosts: [www.sinsa.com.ni, sinsa.com.ni]
     platform: vtex
-    variants: false            # SINSA: 1 SKU por producto (verificado)
-    sales_channel: null        # Usar el canal por defecto (no enviar sc)
+    variants: false            # one SKU per product
+    seller: first              # first | cheapest
+    sales_channel: null        # sent as sc= when set
     active: true
+    extension:
+      gallery: .vtex-store-components-3-x-productImagesContainer--image-pdp
+      # The gallery sits in a flex row: the widget goes after the column block that contains it.
+      anchor_closest: .vtex-flex-layout-0-x-flexColChild--pdp-gallery-column
   - key: siman_ni
     name: Simán Nicaragua
     country: NI
     currency: NIO
+    timezone: America/Managua
+    locale: es-NI
     base_url: https://ni.siman.com
     hosts: [ni.siman.com]
     platform: vtex
-    variants: true             # Simán: varios SKUs por producto (tallas, colores, tamaños)
-    sales_channel: null        # Simán responde 401 si se envía sc → NO enviarlo
+    variants: true             # sizes, colours and volumes are SKUs of one product
+    seller: first
+    sales_channel: null        # Simán answers 401 when sc is sent
     active: true
+    extension:
+      gallery: .vtex-store-components-3-x-productImagesContainer--product-images-pdp

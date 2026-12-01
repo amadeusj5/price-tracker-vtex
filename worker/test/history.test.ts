@@ -34,7 +34,9 @@ function expectValidSchema(body: unknown) {
 function expectEventsByRule(body: HistoryResponse) {
   const firstDay = toManaguaDate(new Date(body.tracking_since));
   const today = toManaguaDate(new Date());
-  const expected = EVENTS.filter((event) => event.end >= firstDay && event.start <= today);
+  const expected = EVENTS.filter((event) => event.end >= firstDay && event.start <= today).map(
+    ({ name, start, end }) => ({ name, start, end }),
+  );
   expect(body.events).toEqual(expected);
 }
 

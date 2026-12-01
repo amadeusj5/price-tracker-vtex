@@ -1,4 +1,4 @@
-"""CLI: python -m collector collect --store <key> | analyze | migrate | window-check | dev-seed."""
+"""CLI: python -m collector collect --store <key> | analyze | migrate | sync-stores | window-check | dev-seed."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from . import db
 from .analysis import compute_stats
 from .collect import CollectOptions, collect
-from .config import Event, get_store, load_analysis, load_events
+from .config import Event, get_store, load_analysis, load_events, load_stores
 
 log = logging.getLogger("collector")
 
@@ -60,7 +60,17 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 def cmd_migrate(args: argparse.Namespace) -> int:
     with db.connect() as conn:
         applied = db.migrate(conn)
+        deactivated = db.sync_stores(conn, load_stores())
     print("applied: " + (", ".join(applied) if applied else "nothing (up to date)"))
+    if deactivated:
+        print("deactivated stores no longer in stores.yaml: " + ", ".join(deactivated))
+    return 0
+
+
+def cmd_sync_stores(args: argparse.Namespace) -> int:
+    with db.connect() as conn:
+        deactivated = db.sync_stores(conn, load_stores())
+    print("stores synced" + (f"; deactivated: {', '.join(deactivated)}" if deactivated else ""))
     return 0
 
 
@@ -106,6 +116,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_migrate = sub.add_parser("migrate", help="apply db/migrations/*.sql in order")
     p_migrate.set_defaults(func=cmd_migrate)
+
+    p_sync = sub.add_parser("sync-stores", help="make the stores table match config/stores.yaml")
+    p_sync.set_defaults(func=cmd_sync_stores)
 
     p_window = sub.add_parser("window-check", help="is today inside an events.yaml window (or its 7 lead days)?")
     p_window.add_argument("--date", help="YYYY-MM-DD, defaults to today in America/Managua")
