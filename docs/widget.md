@@ -66,7 +66,7 @@ interface WidgetOptions {
    | Eventos | Uno por evento de `events` | Resalta su banda | Sus días ("del 27 nov al 29 nov") |
 
    Solo un evento a la vez. Las opciones se reinician con cada producto.
-6. **Cursor:** líneas vertical y horizontal, la fecha (con hora en rangos de 30 días o menos) sobre el eje X, el precio sobre el eje Y, un punto en cada serie visible y el tooltip con sus valores. En pantallas táctiles se toca o arrastra sobre la gráfica.
+6. **Cursor:** una línea vertical en la fecha del puntero, con esa fecha (y la hora en rangos de 30 días o menos) sobre el eje X. La línea horizontal y la etiqueta del eje Y se quedan en el valor de la gráfica en esa fecha (el precio, o el precio "antes" si el precio está apagado), no en la altura del puntero; sobre un hueco no se muestran. Además, un punto en cada serie visible y el tooltip con sus valores. En pantallas táctiles se toca o arrastra sobre la gráfica.
 7. **Estadísticas:** Actual · Mínimo · Máximo · Mediana 90 días ("—" si no hay dato).
 8. **Pie:** "Rastreando desde {fecha}" · "Actualizado hace {X}" (`current.checked_at`) · "Último cambio hace {X}".
 

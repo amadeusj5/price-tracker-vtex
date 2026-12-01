@@ -151,7 +151,8 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     legend: { show: false },
     cursor: {
       x: true,
-      y: true,
+      // The horizontal line is ours: it snaps to the chart's value, not to the pointer (see moveAxisLabels).
+      y: false,
       points: { show: true, size: 8, width: 2, fill: '#ffffff' },
       drag: { x: false, y: false },
     },
@@ -202,19 +203,20 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
       draw: [labelGaps, highlightEvent, drawReferences, markCurrentPrice],
       setCursor: [
         (u) => renderTooltip(u, segments, events, fmt, tooltip, layers),
-        (u) => moveAxisLabels(u, axisLabels, window, fmt),
+        (u) => moveAxisLabels(u, axisLabels, window, fmt, segments, layers),
       ],
     },
   };
 
-  const axisLabels = { x: axisLabel('axis-label-x'), y: axisLabel('axis-label-y') };
+  const axisLabels = { x: axisLabel('axis-label-x'), y: axisLabel('axis-label-y'), line: axisLabel('cursor-hline') };
   const chart = new uPlot(opts, data as uPlot.AlignedData, container);
   chart.over.appendChild(tooltip);
-  chart.root.append(axisLabels.x, axisLabels.y);
+  chart.root.append(axisLabels.x, axisLabels.y, axisLabels.line);
   const hideCursorLabels = () => {
     tooltip.hidden = true;
     axisLabels.x.hidden = true;
     axisLabels.y.hidden = true;
+    axisLabels.line.hidden = true;
   };
   chart.over.addEventListener('mouseleave', hideCursorLabels);
   bindTouch(chart, hideCursorLabels);
@@ -265,22 +267,28 @@ function axisLabel(className: string): HTMLDivElement {
   return element;
 }
 
-/** Date under the vertical line on the X axis and price under the horizontal one on the Y axis. */
+/**
+ * Date on the X axis under the vertical line; on the Y axis, the chart's own value at that date (the price, or the
+ * "before" price when the price line is off), with a horizontal line at that height. Nothing on Y over a gap.
+ */
 function moveAxisLabels(
   u: uPlot,
-  labels: { x: HTMLElement; y: HTMLElement },
+  labels: { x: HTMLElement; y: HTMLElement; line: HTMLElement },
   window: { from: number; to: number },
   fmt: Formatters,
+  segments: Segment[],
+  layers: ChartLayers,
 ): void {
   const left = u.cursor.left ?? -1;
-  const top = u.cursor.top ?? -1;
-  if (left < 0 || top < 0) {
+  if (left < 0) {
     labels.x.hidden = true;
     labels.y.hidden = true;
+    labels.line.hidden = true;
     return;
   }
   const plotLeft = u.bbox.left / uPlot.pxRatio;
   const plotTop = u.bbox.top / uPlot.pxRatio;
+  const plotWidth = u.bbox.width / uPlot.pxRatio;
   const plotHeight = u.bbox.height / uPlot.pxRatio;
   const t = u.posToVal(left, 'x') * 1000;
   const withTime = window.to - window.from <= SHORT_WINDOW_MS * 10;
@@ -288,10 +296,23 @@ function moveAxisLabels(
   labels.x.hidden = false;
   labels.x.style.left = `${plotLeft + left}px`;
   labels.x.style.top = `${plotTop + plotHeight}px`;
-  labels.y.textContent = fmt.money(u.posToVal(top, 'y'));
+
+  const segment = segmentAt(segments, t);
+  const value = !segment ? null : layers.price ? segment.price : layers.listPrice ? segment.listPrice : null;
+  if (value === null) {
+    labels.y.hidden = true;
+    labels.line.hidden = true;
+    return;
+  }
+  const y = u.valToPos(value, 'y');
+  labels.y.textContent = fmt.money(value);
   labels.y.hidden = false;
   labels.y.style.left = `${plotLeft}px`;
-  labels.y.style.top = `${plotTop + top}px`;
+  labels.y.style.top = `${plotTop + y}px`;
+  labels.line.hidden = false;
+  labels.line.style.left = `${plotLeft}px`;
+  labels.line.style.top = `${plotTop + y}px`;
+  labels.line.style.width = `${plotWidth}px`;
 }
 
 /** Touch: tap or drag across the chart to move the cursor; vertical swipes still scroll the page. */

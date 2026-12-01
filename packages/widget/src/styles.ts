@@ -94,6 +94,10 @@ button:focus-visible, select:focus-visible { outline: 2px solid #0969da; outline
 .axis-label[hidden] { display: none; }
 .axis-label-x { transform: translate(-50%, 4px); }
 .axis-label-y { transform: translate(calc(-100% - 4px), -50%); }
+.cursor-hline {
+  position: absolute; z-index: 10; pointer-events: none; height: 0; padding: 0; border-radius: 0; background: none;
+  border-top: 1px dashed rgba(31, 35, 40, 0.45);
+}
 .u-cursor-x, .u-cursor-y { border-color: rgba(31, 35, 40, 0.35) !important; }
 .legend span::before {
   content: ""; display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px;
