@@ -12,7 +12,8 @@ export interface PriceRun {
   to: number;
 }
 
-function samePrice(a: number, b: number): boolean {
+/** Equal to the cent: any one-cent difference counts. */
+export function samePrice(a: number, b: number): boolean {
   return Math.abs(a - b) < PRICE_EPSILON;
 }
 

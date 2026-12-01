@@ -2,7 +2,7 @@ import uPlot from 'uplot';
 import type { Formatters } from './format';
 import { escapeHtml, formatSignedPct } from './format';
 import type { ChartLayers } from './panel';
-import { advertisedDiscount, previousPriceAt, type PriceRun } from './discount';
+import { advertisedDiscount, previousPriceAt, samePrice, type PriceRun } from './discount';
 import { segmentAt, toChartData, type Segment, type TimeBand } from './segments';
 
 export const COLORS = {
@@ -375,6 +375,10 @@ function renderTooltip(
   } else {
     const price = `<strong>${escapeHtml(fmt.money(segment.price))}</strong>`;
     const discount = advertisedDiscount(segment.price, segment.listPrice);
+    const previous = previousPriceAt(runs, t);
+    // When the price without discount is the one it actually sold at before, a second percentage would repeat the first.
+    const listIsPrevious = discount !== null && previous !== null && samePrice(previous.price, segment.listPrice!);
+
     if (discount !== null && segment.listPrice !== null) {
       rows.push(
         `<div><span class="tt-key tt-price"></span>Precio: ${price} <span class="tt-discount">(${formatSignedPct(discount)})</span></div>`,
@@ -384,8 +388,7 @@ function renderTooltip(
       rows.push(`<div><span class="tt-key tt-price"></span>Precio: ${price}</div>`);
     }
 
-    const previous = previousPriceAt(runs, t);
-    if (previous) {
+    if (previous && !listIsPrevious) {
       const ratio = (segment.price - previous.price) / previous.price;
       const change = ratio < 0 ? `<span class="tt-discount">${formatSignedPct(ratio)}</span>` : formatSignedPct(ratio);
       rows.push(`<div class="tt-note tt-prev">${change} vs. su precio anterior (${escapeHtml(fmt.money(previous.price))})</div>`);
