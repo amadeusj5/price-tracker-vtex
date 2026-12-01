@@ -1,4 +1,4 @@
-"""Raw NDJSON.gz of every run, uploaded as a GitHub Actions artifact (doc 01 §1.5)."""
+"""Raw NDJSON.gz of every run, uploaded as a GitHub Actions artifact."""
 
 from __future__ import annotations
 

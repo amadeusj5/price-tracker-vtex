@@ -1,6 +1,6 @@
 import uplotCss from 'uplot/dist/uPlot.min.css?inline';
 
-// Neutral palette only: no good/bad colours anywhere (decision B). Text colours meet WCAG AA on white.
+// Neutral palette only: no good/bad colours anywhere. Text colours meet WCAG AA on white.
 const widgetCss = `
 :host {
   all: initial;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates *.generated.ts from config/*.yaml for every TypeScript consumer (00 §5, §9).
+// Generates *.generated.ts from config/*.yaml for every TypeScript consumer (docs/arquitectura.md).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

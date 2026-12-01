@@ -23,7 +23,7 @@ async function cached(cacheKey: string, ctx: ExecutionContext, produce: () => Pr
 
 /** At most 3 queries: the selected SKU, then variants and timeline in parallel. */
 async function loadHistory(env: Env, query: HistoryQuery): Promise<Response> {
-  // Returned instead of thrown so the 404 is cached like a 200 (00 §10).
+  // Returned instead of thrown so the 404 is cached like a 200.
   const notTracked = () => errorResponse(notTrackedYet());
   const sql = connect(env);
 

@@ -4,7 +4,7 @@ import { formatAbsPct, formatSignedPct, type Formatters } from './format';
 const LIST_PRICE_CHANGE_THRESHOLD = 0.05;
 const SHORT_HISTORY_DAYS = 30;
 
-/** Neutral facts from 00 §11. Each chip only appears when its value is present. */
+/** Neutral facts (docs/widget.md). Each chip only appears when its value is present. */
 export function buildChips(stats: HistoryStats | null, fmt: Formatters): string[] {
   if (!stats) return [];
   const chips: string[] = [];

@@ -6,7 +6,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 const WIDGET_ENTRY = fileURLToPath(new URL('../packages/widget/src/index.ts', import.meta.url));
 const WIDGET_STUB = fileURLToPath(new URL('./src/dev/widget-stub.ts', import.meta.url));
 
-// Default for `wrangler dev` on the Worker (agent 02). Production must pass API_BASE_URL explicitly.
+// Default for `wrangler dev` on the Worker. Production must pass API_BASE_URL explicitly.
 const DEV_API_BASE_URL = 'http://127.0.0.1:8787';
 
 function resolveApiBaseUrl(mode: string, command: 'build' | 'serve', value: string | undefined): string {

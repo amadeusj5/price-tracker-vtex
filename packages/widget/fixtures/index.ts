@@ -1,5 +1,5 @@
 // Every history fixture, typed against the contract. Shared ones live in /fixtures/history (repo root);
-// only the cases missing there are added here (doc 03 A.4).
+// only the cases missing there are added here.
 import type { ApiErrorResponse, HistoryResponse } from '../src/types';
 import sinsaNoVariants from '../../../fixtures/history/sinsa-no-variants.json';
 import simanTwoVariants from '../../../fixtures/history/siman-2-variants.json';

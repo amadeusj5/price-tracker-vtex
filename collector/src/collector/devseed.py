@@ -1,4 +1,4 @@
-"""Exports a small, real sample of the database as db/fixtures/dev_seed.sql (doc 01 §9)."""
+"""Exports a small, real sample of the database as db/fixtures/dev_seed.sql."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import psycopg
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-# Products the other agents' acceptance criteria refer to (doc 02 §7).
+# Products the Worker tests and docs use as examples.
 ANCHOR_PRODUCTS = {"sinsa_ni": ["100397771"], "siman_ni": ["2003942"]}
 
 TABLES = [

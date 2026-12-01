@@ -7,7 +7,7 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Max-Age': '86400',
 };
 
-// 00 §10: 200 → 1 h, 404 → 10 min, every other error is never cached.
+// 200 → 1 h, 404 → 10 min, every other error is never cached.
 export function cacheControlFor(status: number): string {
   if (status === 200) return 'public, max-age=3600';
   if (status === 404) return 'public, max-age=600';

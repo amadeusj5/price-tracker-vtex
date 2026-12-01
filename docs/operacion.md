@@ -1,0 +1,58 @@
+# Operación
+
+## Workflows
+
+| Workflow | Cuándo corre | Qué hace |
+|---|---|---|
+| `collect.yml` | Cada 6 h (00:00, 06:00, 12:00 y 18:00 UTC) y a mano | `collect` por tienda en paralelo, sube el NDJSON como artifact (90 días) y corre `analyze` |
+| `collect.yml` (extra) | Cada 2 h en las horas intermedias | Un job `gate` corre `window-check`: solo recolecta durante un evento de `events.yaml` o sus 7 días previos |
+| `migrate.yml` | A mano | `python -m collector migrate` contra Neon |
+| `deploy-worker.yml` | Push a `main` que toca `worker/`, `config/`, `db/migrations/`, `packages/widget/src/api-types.ts`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests contra un Postgres de servicio y `wrangler deploy` |
+| `deploy-landing.yml` | Push a `main` que toca `landing/`, `packages/widget/`, `config/`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests, build y publicación en GitHub Pages |
+
+`collect` y `migrate` comparten el grupo de concurrencia `collect`, así que nunca corren a la vez.
+
+**Corrida de muestra:** *Actions → collect → Run workflow* con `max_leaves` = N recolecta solo N subcategorías por tienda. Queda como `partial` y no cuenta para la regla de inactividad.
+
+Si una corrida falla, GitHub manda su correo de falla de workflow.
+
+## Secrets y variables
+
+En *Settings → Secrets and variables → Actions*:
+
+| Nombre | Tipo | Uso |
+|---|---|---|
+| `NEON_DATABASE_URL` | Secret | Conexión de dueño a Neon (`sslmode=require`) para `collect`, `analyze` y `migrate` |
+| `CLOUDFLARE_API_TOKEN` | Secret | Token con la plantilla "Edit Cloudflare Workers", para `wrangler deploy` |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | Cuenta de Cloudflare |
+| `HYPERDRIVE_ID` | Secret | ID del Hyperdrive. `worker/wrangler.toml` trae `HYPERDRIVE_ID_PLACEHOLDER` y el workflow lo reemplaza al desplegar |
+| `API_BASE_URL` | Variable (del repo, no de un environment) | URL del Worker, usada al compilar la landing |
+
+## Montar el sistema desde cero
+
+1. **GitHub.** Repo público (Actions es gratis en repos públicos). En *Settings → Pages*, *Source: GitHub Actions*.
+2. **Neon.** Proyecto con Postgres 17. Copiar la cadena de conexión **sin pooling** (el host sin `-pooler`) y guardarla como `NEON_DATABASE_URL`.
+3. **Migraciones.** *Actions → migrate → Run workflow*. Crea las tablas y el rol `worker_ro`.
+4. **Contraseña de `worker_ro`.** Generarla (`openssl rand -hex 24`) y aplicarla en el SQL Editor de Neon:
+   ```sql
+   ALTER ROLE worker_ro WITH PASSWORD '<contraseña>';
+   ```
+5. **Cloudflare.**
+   - En *Workers & Pages*, elegir el subdominio `*.workers.dev`. El Worker se llama `api`, así que su URL es `https://api.<subdominio>.workers.dev`.
+   - Guardar el *Account ID* como `CLOUDFLARE_ACCOUNT_ID` y crear el API token (`CLOUDFLARE_API_TOKEN`).
+   - En *Storage & Databases → Hyperdrive*, crear una configuración para una base pública: host de Neon sin `-pooler`, puerto `5432`, base `neondb`, usuario `worker_ro` y su contraseña. Guardar su ID como `HYPERDRIVE_ID`.
+6. **Variable `API_BASE_URL`** con la URL del Worker.
+7. **Push a `main`.** Publica el Worker y la landing.
+8. **Primera recolección.** *Actions → collect → Run workflow* sin `max_leaves`. Después el cron sigue solo.
+
+Comprobar: `GET https://api.<subdominio>.workers.dev/v1/health` y la landing en `https://<usuario>.github.io/<repo>/`.
+
+## Mantenimiento
+
+- **Actividad del repo.** GitHub apaga los workflows programados de un repo público tras 60 días sin actividad, y no documenta qué cuenta como actividad. Hay que hacer un commit en `main` al menos cada 45 días. Si el cron ya se apagó: *Actions → collect → Enable workflow*, o `gh workflow enable collect.yml`.
+- **Espacio en Neon.** El plan gratuito tiene 1 GB. La primera corrida completa escribe un evento por cada SKU (~105 mil); las siguientes solo escriben los cambios. Revisar el uso en el panel de Neon.
+- **Cómputo en Neon.** 100 CU-horas al mes. Cada corrida completa dura ~7 min, y Neon se suspende tras 5 min sin uso.
+- **Artifacts.** Cada corrida completa sube ~85 MB de NDJSON, que se borran a los 90 días.
+- **Logs del Worker.** `npx wrangler tail api` (Node 22.12+) muestra los errores en vivo. Los 500 nunca exponen el detalle al cliente.
+- **Caché.** Las respuestas de la API se guardan 1 h, `/v1/health` incluido. Los datos de una corrida pueden tardar hasta 1 h en verse.
+- **Eventos comerciales.** Agregar fechas en `config/events.yaml` (por ejemplo Día de las Madres o Navidad). Un push a `main` vuelve a desplegar el Worker con ellas.

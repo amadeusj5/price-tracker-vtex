@@ -1,4 +1,4 @@
-"""price_stats: facts only, never verdicts (doc 01 §6, decision "option B")."""
+"""price_stats: facts only, never verdicts (docs/base-de-datos.md#estadísticas-price_stats)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ MIN_PRICE_WINDOW_DAYS = 90
 #   median of price:      [today - window - exclude + 1, today - exclude + 1)
 #   recent list price:    [today - recent + 1, today + 1)
 #   reference list price: [today - recent - reference + 1, today - recent + 1)
-# A day is covered only when its store had a 'success' run that day (00 §8: gaps are not data).
+# A day is covered only when its store had a 'success' run that day (gaps are not data).
 STATS_SQL_TEMPLATE = """
 WITH params AS (
   SELECT %(as_of)s::timestamptz AS as_of,

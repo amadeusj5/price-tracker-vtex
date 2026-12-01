@@ -1,4 +1,4 @@
-"""One collector run for one store: crawl → normalize → write changes (doc 01 §5.1)."""
+"""One collector run for one store: crawl → normalize → write changes (docs/recolector.md)."""
 
 from __future__ import annotations
 

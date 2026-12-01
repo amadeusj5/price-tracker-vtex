@@ -1,4 +1,4 @@
-"""Database writes: migrations, runs and the change detector (doc 01 §5)."""
+"""Database writes: migrations, runs and the change detector."""
 
 from __future__ import annotations
 
@@ -238,7 +238,7 @@ UPDATE skus s
    AND t.valid_offer
 """
 
-# Oldest start among the last 3 success runs, the current one included (doc 01 §5.3).
+# Oldest start among the last 3 success runs, the current one included.
 INACTIVITY_THRESHOLD_SQL = """
 SELECT started_at FROM (
   SELECT started_at FROM collector_runs

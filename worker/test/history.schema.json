@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://price-tracker-ni/schemas/history.schema.json",
-  "title": "GET /v1/history 200 response (docs/00-contexto-y-contratos.md §10)",
+  "title": "GET /v1/history 200 response (docs/api.md)",
   "type": "object",
   "additionalProperties": false,
   "required": ["store", "product", "sku", "variants", "current", "series", "gaps", "stats", "events", "tracking_since", "last_price_change_at"],

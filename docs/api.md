@@ -1,0 +1,143 @@
+# API (Worker)
+
+Cloudflare Worker de solo lectura en `worker/`. Lee Neon a través de Hyperdrive con el rol `worker_ro` y guarda las respuestas en el caché de Cloudflare.
+
+- Producción: `https://api.price-tracker-ni.workers.dev`
+- Todas las respuestas son JSON con `Content-Type: application/json; charset=utf-8`.
+- Los tipos TypeScript de la respuesta están en `packages/widget/src/api-types.ts`, y el JSON Schema en `worker/test/history.schema.json`.
+
+| Archivo | Qué hace |
+|---|---|
+| `src/index.ts` | Rutas, métodos y errores |
+| `src/resolve.ts` | Parámetros y URL de producto → tienda, slug y SKU; clave de caché |
+| `src/queries.ts` | SQL (como máximo 3 consultas por request) |
+| `src/history.ts` | Arma la respuesta de `/v1/history` |
+| `src/handlers.ts` | Caché y base de datos por endpoint |
+
+## `GET /v1/history`
+
+Recibe **una** de estas dos formas:
+
+- `?store=sinsa_ni&sku=100397771`
+- `?url=<URL del producto codificada>`, por ejemplo `?url=https%3A%2F%2Fni.siman.com%2Ffrag-happy-w-100ml-421786%2Fp%3FskuId%3D2003926`
+
+Cómo resuelve una URL:
+
+1. Debe ser `https:` y su host debe estar en los `hosts` de alguna tienda de `config/stores.yaml`.
+2. La ruta debe terminar en `/p` o `/p/`. El slug es la ruta sin `/` inicial ni `/p` final, decodificada y en minúsculas.
+3. Si trae `?skuId=` (solo dígitos), se usa ese SKU sin ceros a la izquierda. Si no trae, o ese SKU no es de ese producto, se usa el de `position = 0`.
+4. Se ignoran los demás parámetros (`utm_*`, etc.) y el fragmento.
+
+### Respuesta 200
+
+```json
+{
+  "store": { "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO" },
+  "product": {
+    "product_id": "2003942",
+    "name": "Clinique Happy Perfume Spray",
+    "brand": "Clinique",
+    "url": "https://ni.siman.com/frag-happy-w-100ml-421786/p"
+  },
+  "sku": { "sku_id": "2003926", "name": "Clinique Happy Perfume Spray 50ml" },
+  "variants": [
+    { "sku_id": "2003940", "name": "Clinique Happy Perfume Spray 100ml", "current_price": 3360.00, "available": true },
+    { "sku_id": "2003926", "name": "Clinique Happy Perfume Spray 50ml",  "current_price": 2572.50, "available": true }
+  ],
+  "current": { "price": 2572.50, "list_price": 3675.00, "available": true, "checked_at": "2026-11-30T18:00:00Z" },
+  "series": [
+    { "t": "2026-11-30T12:00:00Z", "price": 2572.50, "list_price": 3675.00, "available": true }
+  ],
+  "gaps": [],
+  "stats": {
+    "history_days": 0,
+    "median_price_90d": null,
+    "pct_vs_median_90d": null,
+    "min_price_all": 2572.50,
+    "max_price_all": 2572.50,
+    "min_price_90d": 2572.50,
+    "pct_vs_min_all": 0,
+    "list_price_change_30d": null,
+    "computed_at": "2026-11-30T18:05:00Z"
+  },
+  "events": [ { "name": "Black Friday 2026", "start": "2026-11-27", "end": "2026-11-29" } ],
+  "tracking_since": "2026-11-30T12:00:00Z",
+  "last_price_change_at": "2026-11-30T12:00:00Z"
+}
+```
+
+| Campo | Contenido |
+|---|---|
+| `variants` | Todos los SKUs activos del producto, por `position`. Vacío (`[]`) en tiendas sin variantes (SINSA) |
+| `current` | Valores actuales del SKU; `checked_at` es la última corrida que lo vio |
+| `series` | Todo el historial del SKU, ordenado por `t`. Es una función escalonada: cada punto vale hasta el siguiente. El cliente filtra por rango |
+| `gaps` | Tramos sin datos de la tienda (ver [base-de-datos.md](base-de-datos.md#huecos-de-datos)), incluido el que sigue abierto |
+| `stats` | `price_stats` del SKU, o `null` si aún no se calcularon. Las proporciones son fracciones: `-0.0323` es −3.23 % |
+| `events` | Eventos de `config/events.yaml` que se cruzan con el historial (fechas de `America/Managua`) |
+| `tracking_since` | Primer evento del SKU |
+| `last_price_change_at` | Último evento del SKU |
+
+El dinero se redondea a 2 decimales y las proporciones a 4. Las fechas van en ISO 8601 UTC con `Z`.
+
+### Errores
+
+Siempre con este formato:
+
+```json
+{ "error": { "code": "not_tracked_yet", "message": "Este producto todavía no está en nuestro historial." } }
+```
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `invalid_params` | Faltan parámetros, vienen las dos formas a la vez, el SKU no cumple `^\d{1,20}$` o la URL no es de una página de producto |
+| 400 | `unsupported_store` | Host o `store` desconocidos |
+| 404 | `not_tracked_yet` | El producto o SKU no está en la base de datos |
+| 404 | `not_found` | Ruta inexistente |
+| 405 | `method_not_allowed` | Método distinto de `GET` u `OPTIONS` (con `Allow: GET, OPTIONS`) |
+| 500 | `internal` | Cualquier otro error. El detalle va a los logs del Worker, nunca a la respuesta |
+
+## `GET /v1/health`
+
+```json
+{ "stores": [ { "key": "sinsa_ni", "last_success_at": "2026-11-30T18:00:00Z", "skus_active": 43990 } ] }
+```
+
+`last_success_at` es el fin de la última corrida `success` de la tienda, o `null` si no hay ninguna.
+
+## Caché
+
+- Clave: la URL canónica del request, con solo `store`, `sku` y `url` y, dentro de `url`, solo el slug y el `skuId`. Dos URLs que solo difieren en `utm_*` comparten la entrada.
+- `Cache-Control`: 200 → `public, max-age=3600`; 404 → `public, max-age=600`; los demás errores → `no-store`.
+- No se purga después de cada recolección: los datos pueden tardar hasta 1 h en verse.
+
+## CORS y seguridad
+
+- `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, OPTIONS`, `Access-Control-Max-Age: 86400`. `OPTIONS` responde 204.
+- Todas las consultas son parametrizadas.
+- El Worker se conecta con `worker_ro`, que solo tiene `SELECT`.
+
+## Desarrollo
+
+Requiere Node 22.12+ para `wrangler dev` y `wrangler deploy`; los tests corren en Node 20+.
+
+```sh
+# Postgres desechable (los tests borran el esquema: nunca apuntarlos a Neon)
+docker run -d --name ptni-worker-dev-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=ptni_dev \
+  -p 127.0.0.1:54329:5432 postgres:17-alpine
+
+npm install
+WORKER_TEST_PG_ADMIN_URL=postgres://postgres:dev@127.0.0.1:54329/ptni_dev npm test -w worker
+```
+
+Los tests corren dentro del runtime de Workers (`@cloudflare/vitest-plugin`). Antes de cada corrida recrean el esquema con `db/migrations/*.sql`, cargan `worker/test/sql/seed.sql` y se conectan por el binding `HYPERDRIVE` con un rol de solo lectura. Las respuestas se validan contra `history.schema.json`.
+
+Servidor local contra una base local:
+
+```sh
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgres://<usuario>:<contraseña>@127.0.0.1:54329/<base>
+npm run dev -w worker        # http://localhost:8787/v1/health
+```
+
+### Fixtures
+
+`fixtures/history/*.json` son respuestas de ejemplo de `/v1/history` (SINSA sin variantes, Simán con 2 variantes, `stats: null`, historial corto, con huecos y el error `not_tracked_yet`). Las usan el widget, la extensión y la landing en modo de datos de ejemplo. `npm run check:fixtures` las valida contra los tipos.

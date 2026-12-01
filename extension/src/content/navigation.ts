@@ -10,7 +10,7 @@ export interface UrlWatchOptions {
  * (e.g. a redirect right after a click) into one call with the final URL.
  */
 export function watchUrl(onChange: (href: string) => void, options: UrlWatchOptions = {}): () => void {
-  // 250 ms instead of the 500 ms in doc 03 B.6: with the 300 ms debounce it keeps variant switches under 1 s.
+  // With the 300 ms debounce, 250 ms keeps a variant switch under 1 s.
   const intervalMs = options.intervalMs ?? 250;
   const debounceMs = options.debounceMs ?? 300;
   const readHref = options.readHref ?? (() => location.href);

@@ -1,4 +1,4 @@
-// Prints minified and gzipped sizes of the build; fails above the 80 KB budget (doc 03 A.1).
+// Prints minified and gzipped sizes of the build; fails above the 80 KB budget.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 

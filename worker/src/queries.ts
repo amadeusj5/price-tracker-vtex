@@ -98,7 +98,7 @@ export async function findVariants(sql: Sql, productPk: string): Promise<Variant
 }
 
 /**
- * Query 3: the price series plus the store's data gaps (00 §8: more than 36 h between two
+ * Query 3: the price series plus the store's data gaps (more than 36 h between two
  * consecutive successful runs), limited to gaps that end after the SKU was first seen, plus the
  * store's last successful run so the caller can mark a gap that is still open.
  */

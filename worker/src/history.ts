@@ -110,7 +110,7 @@ export function buildHistory(input: HistoryInput): HistoryResponse | null {
     sku: { sku_id: selected.sku_id, name: selected.sku_name },
     variants: store.variants ? buildVariants(input.variants) : [],
     current: {
-      // skus.current_* are nullable in 00 §8; the last event always has values.
+      // skus.current_* are nullable; the last event always has values.
       price: toMoney(selected.current_price) ?? lastPoint.price,
       list_price: toMoney(selected.current_list_price) ?? lastPoint.list_price,
       available: selected.current_available ?? lastPoint.available,

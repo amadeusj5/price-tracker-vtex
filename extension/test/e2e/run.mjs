@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Optional E2E against the live stores with the unpacked extension (doc 03 B.10/B.11).
+// Optional E2E against the live stores with the unpacked extension (docs/extension.md#tests).
 // Build first with mock data: `npm run build:mock -w @price-tracker-ni/extension`, then `npm run e2e -w …`.
 // Needs a Chromium that still accepts --load-extension (Playwright's Chromium / Chrome for Testing, not
 // branded Chrome). Set PTNI_CHROMIUM to its executable if Playwright's own download is not installed.

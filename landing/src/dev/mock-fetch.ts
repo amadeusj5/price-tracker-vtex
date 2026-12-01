@@ -1,5 +1,5 @@
 // Mock mode only (`vite --mode mock`): answers GET /v1/history from fixtures/history/*.json
-// with the Worker's resolution rules (00 §10), so the landing works before the Worker exists.
+// with the Worker's resolution rules (docs/api.md), so the landing runs without a Worker.
 import notTrackedYet from '../../../fixtures/history/error-not-tracked-yet.json';
 import shortHistory from '../../../fixtures/history/short-history.json';
 import simanTwoVariants from '../../../fixtures/history/siman-2-variants.json';

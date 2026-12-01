@@ -46,7 +46,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
         f" deactivated_products={outcome.products_deactivated} deactivated_skus={outcome.skus_deactivated}"
         f" requests={outcome.requests_made} seconds={outcome.seconds}"
     )
-    # A failed run exits non-zero so GitHub's own failure e-mail is the only alert (doc 01 §7).
+    # A failed run exits non-zero so GitHub's own failure e-mail is the only alert.
     return 1 if outcome.status == "failed" else 0
 
 

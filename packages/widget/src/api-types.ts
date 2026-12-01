@@ -1,4 +1,4 @@
-// API contract shared by the Worker, widget, extension and landing: docs/00-contexto-y-contratos.md §10.
+// API contract shared by the Worker, widget, extension and landing (docs/api.md).
 // DOM-free so the Worker can import it.
 // Timestamps are ISO 8601 UTC strings; money is a plain number in the store's currency.
 
@@ -51,7 +51,7 @@ export interface HistoryGap {
   to: IsoTimestamp;
 }
 
-/** Facts only (decision B): never a verdict or label. */
+/** Facts only: never a verdict or label. */
 export interface HistoryStats {
   history_days: number;
   median_price_90d: number | null;

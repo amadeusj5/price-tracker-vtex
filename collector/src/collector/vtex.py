@@ -1,4 +1,4 @@
-"""Client for the public VTEX catalog API (doc 01 §3)."""
+"""Client for the public VTEX catalog API (docs/recolector.md#recorrido-de-vtex)."""
 
 from __future__ import annotations
 

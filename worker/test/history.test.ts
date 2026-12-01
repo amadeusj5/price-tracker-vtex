@@ -15,8 +15,8 @@ import { callApi, historyByUrl } from './helpers';
 
 const validator = new Validator(schema as object, '2020-12', false);
 
-// The seed's only SINSA gap (2026-10-12 → 10-14, 54 h). Gaps are per store (00 §8), so every SINSA
-// SKU tracked before it shows it; fixtures/history/sinsa-no-variants.json predates that rule.
+// The seed's only SINSA gap (2026-10-12 → 10-14, 54 h). Gaps are per store, so every SINSA SKU tracked
+// before it shows it. The seed's November outage lasts exactly 36 h, which is not a gap.
 const SINSA_OCTOBER_GAP = { from: '2026-10-12T00:00:00Z', to: '2026-10-14T06:00:00Z' };
 
 async function getHistory(pathAndQuery: string): Promise<{ response: Response; body: HistoryResponse }> {

@@ -23,7 +23,7 @@ export function productSlug(url: URL): string {
   }
 }
 
-/** Canonical SKU: digits only, without the leading zeros JSON-LD adds (00 §7). */
+/** Canonical SKU: digits only, without the leading zeros JSON-LD adds. */
 export function normalizeSku(raw: unknown): string | null {
   if (typeof raw !== 'string' && typeof raw !== 'number') return null;
   const trimmed = String(raw).trim().replace(/^0+(?=\d)/, '');
@@ -110,7 +110,7 @@ function idMatchesSlug(id: string, slug: string): boolean {
   }
 }
 
-/** Order from doc 03 B.5: ?skuId → __STATE__ → JSON-LD → let the Worker resolve the URL. */
+/** Order (docs/extension.md): ?skuId → __STATE__ → JSON-LD → let the Worker resolve the URL. */
 export function readVtexSelection(doc: Document, url: URL): Selection | null {
   if (!isVtexProductPage(url)) return null;
   const slug = productSlug(url);

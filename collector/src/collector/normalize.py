@@ -1,4 +1,4 @@
-"""Cleans VTEX products into rows for products/skus (doc 01 §4)."""
+"""Cleans VTEX products into rows for products/skus (docs/recolector.md#normalización)."""
 
 from __future__ import annotations
 

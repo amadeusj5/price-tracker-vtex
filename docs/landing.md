@@ -1,0 +1,66 @@
+# Landing
+
+Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de SINSA o Simán y se muestra el mismo widget que inserta la extensión.
+
+- Producción: `https://amadeusj5.github.io/price-tracker-ni/`
+- Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas.
+
+| Archivo | Qué hace |
+|---|---|
+| `index.html` | Estructura y metadatos |
+| `src/main.ts`, `src/app.ts` | Flujo de búsqueda, variantes, compartir |
+| `src/parse-url.ts` | Validación de la URL en el cliente |
+| `src/api.ts` | Llamadas al Worker |
+| `src/widget.ts` | Carga el widget de `packages/widget` |
+| `src/dev/` | API simulada y widget de prueba para desarrollo |
+
+## Flujo
+
+1. El usuario pega el enlace (botón **Pegar** si el navegador permite leer el portapapeles) y toca **Ver historial**. También puede llegar con `?url=` en el enlace de la landing.
+2. La landing valida la URL y llama a `GET {API_BASE_URL}/v1/history?url=…`. El Worker resuelve el SKU por el slug y el `?skuId=`.
+3. Se monta el widget. Si el producto tiene varias variantes aparece el selector; al cambiar de variante se pide `?store=&sku=` y se actualiza el mismo widget.
+4. Debajo del widget aparecen el nombre del producto, la tienda, **Abrir en la tienda** y **Compartir**.
+
+La landing no puede leer el HTML de la tienda (otro dominio), así que no hay precio en vivo: todo lo resuelve el Worker.
+
+## Validación de la URL
+
+- Se recortan los espacios. Si el texto trae más que la URL ("Mira esto https://…"), se toma la primera URL `https://`.
+- El host debe estar en `config/stores.yaml` y la ruta debe terminar en `/p`.
+- La URL se normaliza a `https://host/ruta/p[?skuId=N]`, sin `utm_*` ni fragmento, antes de llamar al Worker y al escribirla en `?url=`.
+
+| Caso | Mensaje |
+|---|---|
+| Vacío | "Pega el enlace de un producto de SINSA o Simán" |
+| No es una URL | "Eso no parece un enlace" |
+| Tienda no soportada | "Por ahora solo funciona con sinsa.com.ni y ni.siman.com" |
+| No es página de producto | "Abre la página del producto y copia ese enlace" |
+| 404 `not_tracked_yet` | "Todavía no tenemos historial de este producto" |
+| Error de red o 5xx | "No pudimos cargar el historial. Intenta de nuevo", con el botón "Reintentar" |
+
+Los errores los muestra la landing; el widget solo se monta en `loading` y `ready`.
+
+## Enlaces y compartir
+
+- `…/price-tracker-ni/?url=<url codificada>` carga el historial directamente. Al buscar, la dirección se actualiza con `history.replaceState`, así que se puede copiar y compartir.
+- **Compartir** usa `navigator.share()` y, si no existe, copia el enlace.
+- `product.url` de la API solo se usa como enlace si pasa la misma validación que la entrada del usuario.
+
+## Seguridad
+
+GitHub Pages no permite encabezados HTTP propios. El build inyecta en `index.html` una política de seguridad como `<meta http-equiv="Content-Security-Policy">` que solo permite el propio sitio y el origen de `API_BASE_URL`. `index.html` trae además `<meta name="referrer" content="no-referrer">`.
+
+## Desarrollo
+
+```sh
+npm test -w landing
+npm run typecheck -w landing
+npm run dev:mock -w landing      # API simulada con fixtures/history (sin Worker)
+npm run dev -w landing           # contra un Worker local en http://127.0.0.1:8787
+API_BASE_URL=https://api.price-tracker-ni.workers.dev BASE_PATH=/price-tracker-ni/ npm run build -w landing
+```
+
+- `API_BASE_URL` es obligatoria en `build` y debe ser `https://`.
+- `BASE_PATH` es la subruta del sitio (`/` por defecto). En GitHub Pages es `/<nombre del repo>/`.
+- En modo de datos de ejemplo, los slugs `mock-500` y `mock-red` (por ejemplo `https://www.sinsa.com.ni/mock-500/p`) simulan un 5xx y un error de red; cualquier otro slug desconocido responde 404.
+- `build:mock` genera un sitio con la API simulada.

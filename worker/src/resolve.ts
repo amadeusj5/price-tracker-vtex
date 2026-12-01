@@ -14,7 +14,7 @@ export type HistoryQuery =
   | { kind: 'sku'; store: StoreConfig; skuId: string }
   | { kind: 'url'; store: StoreConfig; slug: string; skuId: string | null };
 
-/** 00 §7: canonical SKU is the VTEX itemId without leading zeros (but "0" stays "0"). */
+/** Canonical SKU: the VTEX itemId without leading zeros (but "0" stays "0"). */
 export function canonicalSkuId(value: string): string | null {
   if (!SKU_PATTERN.test(value)) return null;
   return value.replace(/^0+(?=\d)/, '');

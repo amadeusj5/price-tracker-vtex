@@ -1,4 +1,4 @@
-// Client-side mirror of the Worker's URL rules (02 §3.1), for instant feedback before any request.
+// Client-side mirror of the Worker's URL rules (docs/api.md), for instant feedback before any request.
 import { HOST_TO_STORE, type StoreKey } from './stores.generated';
 
 export type ParseError = 'empty' | 'not_url' | 'unsupported_store' | 'not_product';

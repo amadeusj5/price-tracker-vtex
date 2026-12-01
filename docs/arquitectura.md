@@ -1,0 +1,93 @@
+# Arquitectura
+
+Price Tracker NI guarda el historial de precios públicos de SINSA y Simán Nicaragua y lo muestra en una gráfica: dentro de la página del producto (extensión de Chrome) o pegando el enlace en una página web (landing).
+
+```
+                 ┌──────────────────────────── ESCRITURA (GitHub Actions, cron) ────────────────────────────┐
+ SINSA (VTEX) ◄──┤ Recolector Python ──► Detector de cambios ──► Neon Postgres ◄── Estadísticas por SKU     │
+ Simán (VTEX) ◄──┤ (por subcategoría)      (solo escribe cambios)      ▲                                      │
+                 │        └──► NDJSON crudo → artifact de Actions (90 días)                                   │
+                 └─────────────────────────────────────────────────────┼────────────────────────────────────┘
+                                                                       │ Hyperdrive
+                 ┌──────────────────────────── LECTURA (Cloudflare) ────┼────────────────────────────────────┐
+                 │  Extensión de Chrome ──┐                             │                                    │
+                 │                        ├──► Worker (API + Cache API) ┘                                    │
+                 │  Landing (GH Pages) ───┘                                                                  │
+                 └───────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Solo el recolector y el cálculo de estadísticas escriben en la base de datos. El Worker se conecta con un rol de solo lectura.
+
+## Componentes
+
+| Carpeta | Qué es | Documentación |
+|---|---|---|
+| `collector/` | Recolector, detector de cambios y estadísticas (Python 3.12) | [recolector.md](recolector.md) |
+| `db/migrations/` | Esquema de la base de datos (SQL versionado) | [base-de-datos.md](base-de-datos.md) |
+| `worker/` | API de solo lectura en Cloudflare Workers (TypeScript) | [api.md](api.md) |
+| `packages/widget/` | Gráfica de historial, compartida por la extensión y la landing | [widget.md](widget.md) |
+| `extension/` | Extensión de Chrome (Manifest V3) | [extension.md](extension.md) |
+| `landing/` | Página web estática para el celular | [landing.md](landing.md) |
+| `config/` | Tiendas, eventos comerciales y ventanas de las estadísticas | Este documento |
+| `fixtures/history/` | Respuestas de ejemplo de `GET /v1/history` para desarrollo y tests | [api.md](api.md) |
+| `scripts/gen-config.mjs` | Genera `*.generated.ts` desde `config/*.yaml` | Este documento |
+| `.github/workflows/` | Recolección, migraciones y despliegues | [operacion.md](operacion.md) |
+
+## Flujo de datos
+
+1. Cada 6 h, `collect.yml` recorre el catálogo completo de cada tienda por la API pública de VTEX.
+2. El detector compara cada SKU con su último valor y solo inserta una fila en `price_events` si cambió el precio, el precio "antes" o la disponibilidad.
+3. Al terminar, `analyze` recalcula `price_stats` para todos los SKUs activos.
+4. El Worker arma la respuesta de `GET /v1/history` con el producto, sus variantes, la serie de eventos, los huecos y las estadísticas, y la guarda 1 h en el caché de Cloudflare.
+5. La extensión y la landing piden esa respuesta y la dibujan con el widget.
+
+## Servicios y límites gratuitos
+
+| Servicio | Uso | Límite relevante |
+|---|---|---|
+| GitHub Actions | Cron del recolector, migraciones y despliegues | Gratis en repos públicos. Los workflows programados se apagan tras 60 días sin actividad en el repo |
+| Artifacts de Actions | NDJSON crudo de cada corrida | Retención de 90 días |
+| Neon Postgres | Base de datos | 1 GB por proyecto, 100 CU-horas al mes; se suspende tras 5 min sin uso |
+| Cloudflare Workers | API | 100,000 requests al día, 10 ms de CPU por request |
+| Cloudflare Hyperdrive | Conexión del Worker a Neon | 100,000 consultas al día |
+| GitHub Pages | Hosting de la landing | Sitio estático; sin encabezados HTTP propios |
+
+## Configuración
+
+### Tiendas (`config/stores.yaml`)
+
+Agregar una tienda VTEX es agregar una entrada; el código no cambia.
+
+| Campo | Significado |
+|---|---|
+| `key` | ID estable, usado en la base de datos y en la API (`sinsa_ni`, `siman_ni`) |
+| `name`, `country`, `currency` | Datos que se muestran y se guardan en `stores` |
+| `base_url` | Origen de la API de VTEX y de las URLs de producto |
+| `hosts` | Hosts aceptados en las URLs de producto |
+| `platform` | Hoy solo `vtex` |
+| `variants` | `true` si un producto tiene varios SKUs (tallas, colores, tamaños) |
+| `sales_channel` | `null`: no se envía el parámetro `sc` (Simán responde 401 si se envía) |
+| `active` | Si se recolecta |
+
+### Eventos comerciales (`config/events.yaml`)
+
+Lista de `name`, `start` y `end` (fechas `YYYY-MM-DD`). Se dibujan como bandas en la gráfica, y durante cada evento y los 7 días previos el recolector corre cada 2 h en vez de cada 6 h.
+
+### Ventanas de las estadísticas (`config/analysis.yaml`)
+
+Ver [base-de-datos.md](base-de-datos.md#estadísticas-price_stats).
+
+### Archivos generados
+
+`npm run gen:config` lee `stores.yaml` y `events.yaml` y escribe `stores.generated.ts` y `events.generated.ts` en `worker/src/`, `extension/src/` y `landing/src/` (la landing solo usa las tiendas). No se versionan: los builds y los tests los generan antes de compilar.
+
+## Convenciones
+
+- **Tiempos:** se guardan en UTC (`timestamptz`) y se muestran en `America/Managua`.
+- **Dinero:** `NUMERIC(12,2)` en la base de datos y número en el JSON. La moneda viene de la tienda (`NIO`).
+- **SKU canónico:** el `itemId` de VTEX como string, sin ceros a la izquierda (`"100397771"`). El JSON-LD de las tiendas lo trae con ceros (`000100397771`) y se normaliza al leerlo.
+- **Identidad:** un producto es `(store_key, product_id)` y un SKU es `(store_key, sku_id)`. Nunca se usa el SKU solo.
+- **Slug:** el `linkText` de VTEX, igual a la ruta de la URL sin `/` inicial ni `/p` final.
+- **Nombres:** se quitan los `&` y espacios iniciales que traen algunos productos de SINSA.
+- **Idioma:** código e identificadores en inglés; textos visibles en español.
+- **Solo hechos:** la API y el widget muestran números (mediana, mínimo, cambio del precio "antes") y nunca etiquetas de juicio como "oferta" o "buen precio". Los tests del Worker y del widget lo comprueban.

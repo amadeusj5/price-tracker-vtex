@@ -1,4 +1,4 @@
-// Widget contract: docs/00-contexto-y-contratos.md §11. Re-exports the API types of §10.
+// Widget options (docs/widget.md). Re-exports the API types.
 import type { HistoryResponse } from './api-types';
 
 export * from './api-types';
