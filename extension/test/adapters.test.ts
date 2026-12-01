@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { adapterForHost } from '../src/content/adapters/index';
-import { simanAdapter } from '../src/content/adapters/siman';
-import { sinsaAdapter } from '../src/content/adapters/sinsa';
+import { adapterForHost, vtexAdapterFor } from '../src/content/adapters/index';
+import { STORES } from '../src/stores.generated';
 import { normalizeSku, productSlug, readVtexSelection } from '../src/content/adapters/vtex-common';
 import { loadPage, PAGES } from './helpers';
 
 const SINSA = 'https://www.sinsa.com.ni';
 const SIMAN = 'https://ni.siman.com';
+const sinsaAdapter = adapterForHost('www.sinsa.com.ni')!;
+const simanAdapter = adapterForHost('ni.siman.com')!;
 
 describe('adapterForHost', () => {
   it('maps every configured host to its store adapter', () => {
-    expect(adapterForHost('www.sinsa.com.ni')).toBe(sinsaAdapter);
+    expect(sinsaAdapter.storeKey).toBe('sinsa_ni');
     expect(adapterForHost('sinsa.com.ni')).toBe(sinsaAdapter);
-    expect(adapterForHost('ni.siman.com')).toBe(simanAdapter);
+    expect(simanAdapter.storeKey).toBe('siman_ni');
   });
 
   it('ignores other hosts', () => {
@@ -167,6 +168,12 @@ describe('findAnchor', () => {
   it.each([PAGES.simanHappy, PAGES.simanCamisa, PAGES.simanCamisaHombre])('Simán %s: the gallery container', (page) => {
     const anchor = simanAdapter.findAnchor(loadPage(page));
     expect(anchor?.classList.contains('vtex-store-components-3-x-productImagesContainer--product-images-pdp')).toBe(true);
+  });
+
+  it('a store without extension settings uses the generic VTEX gallery container', () => {
+    const bare = { ...STORES[1], key: 'demo_sv', gallery: null, anchor_closest: null } as unknown as (typeof STORES)[number];
+    const anchor = vtexAdapterFor(bare).findAnchor(loadPage(PAGES.simanHappy));
+    expect(anchor?.classList.contains('vtex-store-components-3-x-productImagesContainer')).toBe(true);
   });
 
   it('returns null when there is no gallery', () => {

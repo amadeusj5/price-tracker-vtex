@@ -25,7 +25,8 @@ if (!['http:', 'https:'].includes(apiOrigin.protocol)) {
 }
 
 execFileSync(process.execPath, [join(repoRoot, 'scripts/gen-config.mjs')], { stdio: 'inherit' });
-const stores = await loadStores();
+const { STORES: stores } = await loadGenerated('src/stores.generated.ts');
+const { SITE: site } = await loadGenerated('src/site.generated.ts');
 
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(join(distDir, 'icons'), { recursive: true });
@@ -59,9 +60,9 @@ await bundle('src/background/index.ts', 'background.js', 'es');
 const storeOrigins = stores.flatMap((store) => store.hosts.map((host) => `https://${host}/*`));
 const manifest = {
   manifest_version: 3,
-  name: 'Historial de precios · SINSA y Simán',
+  name: site.extension.name,
   version: '0.1.0',
-  description: 'Muestra el historial de precio de cada producto de SINSA y Simán Nicaragua, debajo de sus fotos.',
+  description: site.extension.description,
   permissions: ['storage'],
   host_permissions: mock ? storeOrigins : [...storeOrigins, `${apiOrigin.origin}/*`],
   background: { service_worker: 'background.js', type: 'module' },
@@ -73,9 +74,9 @@ writeFileSync(join(distDir, 'icons/128.png'), createIconPng(128));
 
 console.log(`extension/dist ready · API_BASE_URL=${mock ? '(mock fixtures)' : apiBaseUrl}`);
 
-async function loadStores() {
+async function loadGenerated(file) {
   const result = await esbuild({
-    entryPoints: [join(extensionDir, 'src/stores.generated.ts')],
+    entryPoints: [join(extensionDir, file)],
     bundle: true,
     format: 'esm',
     write: false,
@@ -83,6 +84,5 @@ async function loadStores() {
   });
   const source = result.outputFiles[0].text;
   const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
-  const { STORES } = await import(moduleUrl);
-  return STORES;
+  return import(moduleUrl);
 }

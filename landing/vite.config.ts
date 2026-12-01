@@ -1,7 +1,8 @@
 /// <reference types="vitest/config" />
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { parse } from 'yaml';
 
 const WIDGET_ENTRY = fileURLToPath(new URL('../packages/widget/src/index.ts', import.meta.url));
 const WIDGET_STUB = fileURLToPath(new URL('./src/dev/widget-stub.ts', import.meta.url));
@@ -59,6 +60,35 @@ function contentSecurityPolicy(apiBaseUrl: string, mode: string): Plugin {
   };
 }
 
+const CONFIG_DIR = fileURLToPath(new URL('../config/', import.meta.url));
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// index.html carries %SITE_…% placeholders; the texts come from config/site.yaml and the example URL from
+// the first store in config/stores.yaml.
+function siteTexts(): Plugin {
+  const site = parse(readFileSync(`${CONFIG_DIR}site.yaml`, 'utf8')).landing;
+  const [firstStore] = parse(readFileSync(`${CONFIG_DIR}stores.yaml`, 'utf8')).stores;
+  const values: Record<string, string> = {
+    SITE_TITLE: site.title,
+    SITE_HEADING: site.heading,
+    SITE_SUBTITLE: site.subtitle,
+    SITE_SHARE_DESCRIPTION: site.share_description,
+    SITE_EXAMPLE_URL: `${firstStore.base_url}/…/p`,
+  };
+  return {
+    name: 'ptni-site-texts',
+    transformIndexHtml(html) {
+      return html.replace(/%(SITE_[A-Z_]+)%/g, (placeholder, key: string) => {
+        if (!(key in values)) throw new Error(`index.html: unknown placeholder ${placeholder}`);
+        return escapeHtml(values[key]);
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode, command }) => {
   const env = { ...loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), ''), ...process.env };
   const apiBaseUrl = resolveApiBaseUrl(mode, command, env.API_BASE_URL);
@@ -75,7 +105,7 @@ export default defineConfig(({ mode, command }) => {
       __API_BASE_URL__: JSON.stringify(apiBaseUrl),
       __REPO_URL__: JSON.stringify(repoUrl),
     },
-    plugins: [contentSecurityPolicy(apiBaseUrl, mode)],
+    plugins: [siteTexts(), contentSecurityPolicy(apiBaseUrl, mode)],
     build: {
       target: 'es2020',
       outDir: 'dist',

@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Historial de precios · SINSA y Simán Nicaragua</title>
-    <meta name="description" content="Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio." />
+    <title>%SITE_TITLE%</title>
+    <meta name="description" content="%SITE_SUBTITLE%." />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#1f3a5f" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_NI" />
-    <meta property="og:title" content="Historial de precios · SINSA y Simán Nicaragua" />
-    <meta property="og:description" content="Pega el enlace de un producto y mira cuánto ha costado antes." />
+    <meta property="og:title" content="%SITE_TITLE%" />
+    <meta property="og:description" content="%SITE_SHARE_DESCRIPTION%" />
     <meta property="og:image" content="/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -22,8 +22,8 @@
   <body>
     <main class="page">
       <header class="intro">
-        <h1>¿Cuánto costaba antes?</h1>
-        <p class="subtitle">Pega el enlace de un producto de SINSA o Simán Nicaragua y mira su historial de precio</p>
+        <h1>%SITE_HEADING%</h1>
+        <p class="subtitle">%SITE_SUBTITLE%</p>
       </header>
 
       <form id="search-form" class="search" role="search" novalidate>
@@ -39,7 +39,7 @@
             autocorrect="off"
             spellcheck="false"
             enterkeyhint="go"
-            placeholder="https://www.sinsa.com.ni/…/p"
+            placeholder="%SITE_EXAMPLE_URL%"
             aria-describedby="message"
           />
           <button id="paste-button" class="button button-secondary" type="button" hidden>Pegar</button>
