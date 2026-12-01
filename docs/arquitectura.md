@@ -36,7 +36,7 @@ Solo el recolector y el cálculo de estadísticas escriben en la base de datos. 
 ## Flujo de datos
 
 1. Cada 6 h, `collect.yml` recorre el catálogo completo de cada tienda por la API pública de VTEX.
-2. El detector compara cada SKU con su último valor y solo inserta una fila en `price_events` si cambió el precio, el precio tachado (`list_price`) o la disponibilidad.
+2. El detector compara cada SKU con su último valor y solo inserta una fila en `price_events` si cambió el precio, el precio sin descuento (`list_price`) o la disponibilidad.
 3. Al terminar, `analyze` recalcula `price_stats` para todos los SKUs activos.
 4. El Worker arma la respuesta de `GET /v1/history` con el producto, sus variantes, la serie de eventos, los huecos y las estadísticas, y la guarda 1 h en el caché de Cloudflare.
 5. La extensión y la landing piden esa respuesta y la dibujan con el widget.
@@ -101,4 +101,4 @@ Ver [base-de-datos.md](base-de-datos.md#estadísticas-price_stats).
 - **Slug:** el `linkText` de VTEX, igual a la ruta de la URL sin `/` inicial ni `/p` final.
 - **Nombres:** se quitan los `&` y espacios iniciales que traen algunos productos de SINSA.
 - **Idioma:** código e identificadores en inglés; textos visibles en español.
-- **Solo hechos:** la API y el widget muestran números (mediana, mínimo, cambio del precio tachado) y nunca etiquetas de juicio como "oferta" o "buen precio". Los tests del Worker y del widget lo comprueban.
+- **Solo hechos:** la API y el widget muestran números (mediana, mínimo, cambio del precio sin descuento) y nunca etiquetas de juicio como "oferta" o "buen precio". Los tests del Worker y del widget lo comprueban.

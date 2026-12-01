@@ -1,8 +1,9 @@
 import uPlot from 'uplot';
 import type { Formatters } from './format';
-import { escapeHtml } from './format';
+import { escapeHtml, formatSignedPct } from './format';
 import type { ChartLayers } from './panel';
-import { segmentAt, toChartData, visibleListPrice, type Segment, type TimeBand } from './segments';
+import { advertisedDiscount, previousPriceAt, type PriceRun } from './discount';
+import { segmentAt, toChartData, type Segment, type TimeBand } from './segments';
 
 export const COLORS = {
   price: '#1f4e8c',
@@ -28,6 +29,8 @@ export interface ChartInput {
   height: number;
   tooltip: HTMLElement;
   layers: ChartLayers;
+  /** Sale-price runs of the whole history, so the tooltip can name the previous price even before the window. */
+  runs: PriceRun[];
   references: { median: number | null; minimum: number | null };
   /** The event chosen in the panel, drawn as a stronger band. */
   selectedEvent: { from: number; to: number } | null;
@@ -39,7 +42,7 @@ export interface ChartHandle {
 }
 
 export function createChart(container: HTMLElement, input: ChartInput): ChartHandle {
-  const { segments, window, events, gaps, fmt, tooltip, layers, references, selectedEvent } = input;
+  const { segments, window, events, gaps, fmt, tooltip, layers, runs, references, selectedEvent } = input;
   const median = layers.median ? references.median : null;
   const minimum = layers.minimum ? references.minimum : null;
   const data = toChartData(segments);
@@ -110,7 +113,8 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
       ctx.lineTo(right, y);
       ctx.stroke();
       ctx.restore();
-      label(u, text, right - 2 * uPlot.pxRatio, y - 2 * uPlot.pxRatio, color, 'right');
+      // Clear of the dot that marks the current price at the right edge.
+      label(u, text, right - 12 * uPlot.pxRatio, y - 4 * uPlot.pxRatio, color, 'right');
     }
   };
 
@@ -183,7 +187,7 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
       {},
       { label: 'Precio', show: layers.price, stroke: COLORS.price, width: 2, paths: stepped, spanGaps: false, points: { show: false } },
       {
-        label: 'Precio tachado',
+        label: 'Precio sin descuento',
         show: layers.listPrice,
         stroke: COLORS.listPrice,
         width: 1.5,
@@ -202,7 +206,7 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
       ],
       draw: [labelGaps, highlightEvent, drawReferences, markCurrentPrice],
       setCursor: [
-        (u) => renderTooltip(u, segments, events, fmt, tooltip, layers),
+        (u) => renderTooltip(u, segments, events, fmt, tooltip, layers, runs),
         (u) => moveAxisLabels(u, axisLabels, window, fmt, segments, layers),
       ],
     },
@@ -348,6 +352,7 @@ function renderTooltip(
   fmt: Formatters,
   tooltip: HTMLElement,
   layers: ChartLayers,
+  runs: PriceRun[],
 ): void {
   const left = u.cursor.left ?? -1;
   if (left < 0) {
@@ -368,12 +373,19 @@ function renderTooltip(
   if (segment.price === null) {
     rows.push(`<div>${segment.gap ? 'Sin datos' : 'Aún sin historial'}</div>`);
   } else {
-    if (layers.price) {
-      rows.push(`<div><span class="tt-key tt-price"></span>Precio: ${escapeHtml(fmt.money(segment.price))}</div>`);
+    rows.push(`<div><span class="tt-key tt-price"></span>Precio: ${escapeHtml(fmt.money(segment.price))}</div>`);
+
+    const previous = previousPriceAt(runs, t);
+    if (previous) {
+      const change = formatSignedPct((segment.price - previous.price) / previous.price);
+      rows.push(`<div class="tt-note">${change} vs. su precio anterior (${escapeHtml(fmt.money(previous.price))})</div>`);
     }
-    const listPrice = visibleListPrice(segment) ?? segment.listPrice;
-    if (layers.listPrice && listPrice !== null) {
-      rows.push(`<div><span class="tt-key tt-list"></span>Precio tachado: ${escapeHtml(fmt.money(listPrice))}</div>`);
+
+    const discount = advertisedDiscount(segment.price, segment.listPrice);
+    if (discount !== null && segment.listPrice !== null) {
+      rows.push(
+        `<div class="tt-note">La tienda anuncia ${formatSignedPct(discount)} sobre ${escapeHtml(fmt.money(segment.listPrice))}</div>`,
+      );
     }
     if (segment.available === false) rows.push('<div>No disponible</div>');
   }
@@ -382,6 +394,7 @@ function renderTooltip(
   tooltip.hidden = false;
   const overWidth = u.over.clientWidth;
   const tipWidth = tooltip.offsetWidth || 160;
-  const x = left + 12 + tipWidth > overWidth ? left - tipWidth - 12 : left + 12;
-  tooltip.style.transform = `translate(${Math.max(0, x)}px, 8px)`;
+  const preferred = left + 12 + tipWidth > overWidth ? left - tipWidth - 12 : left + 12;
+  const x = Math.min(Math.max(0, preferred), Math.max(0, overWidth - tipWidth));
+  tooltip.style.transform = `translate(${x}px, 8px)`;
 }

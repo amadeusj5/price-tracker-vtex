@@ -48,10 +48,10 @@ describe('buildChips', () => {
   it("only mentions the crossed-out price change from 5% up, in either direction", () => {
     expect(buildChips(stats({ list_price_change_30d: 0.049 }), fmt)).toEqual([]);
     expect(buildChips(stats({ list_price_change_30d: 0.3 }), fmt)).toEqual([
-      'El precio tachado subió 30% en los últimos 30 días',
+      'El precio sin descuento subió 30% en los últimos 30 días',
     ]);
     expect(buildChips(stats({ list_price_change_30d: -0.05 }), fmt)).toEqual([
-      'El precio tachado bajó 5% en los últimos 30 días',
+      'El precio sin descuento bajó 5% en los últimos 30 días',
     ]);
   });
 

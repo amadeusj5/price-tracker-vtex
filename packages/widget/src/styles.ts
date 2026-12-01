@@ -38,19 +38,6 @@ select {
 .chip {
   background: #f3f4f6; border: 1px solid #d0d7de; border-radius: 999px; padding: 3px 10px; font-size: 13px;
 }
-.discount {
-  display: grid; gap: 4px; margin: 10px 0 4px; padding: 8px 12px; border: 1px solid #d0d7de; border-radius: 6px;
-  font-size: 13px;
-}
-.discount div { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 8px; align-items: baseline; }
-.discount dt { color: #424a53; }
-.discount dd { margin: 0; font-variant-numeric: tabular-nums; }
-.discount strong { font-weight: 600; margin-right: 4px; }
-.discount span { color: #424a53; }
-@container ptni (max-width: 480px) {
-  .discount div { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .discount div + div { margin-top: 4px; }
-}
 .live-note { font-size: 13px; color: #424a53; margin: 6px 0 0; }
 .ranges { display: flex; gap: 4px; margin: 10px 0 6px; flex-wrap: wrap; }
 .ranges button {
@@ -120,13 +107,14 @@ button:focus-visible, select:focus-visible { outline: 2px solid #0969da; outline
 .legend .l-gap::before { height: 10px; border: 0; background: rgba(110, 118, 129, 0.35); }
 .legend .l-event::before { height: 10px; border: 0; background: rgba(31, 78, 140, 0.15); }
 .tooltip {
-  position: absolute; top: 0; left: 0; z-index: 10; pointer-events: none; white-space: nowrap;
+  position: absolute; top: 0; left: 0; z-index: 10; pointer-events: none; white-space: nowrap; max-width: 100%;
   background: #ffffff; border: 1px solid #8c959f; border-radius: 6px; padding: 6px 8px; font-size: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 .tooltip[hidden] { display: none; }
 .tt-date { font-weight: 600; }
-.tt-event { color: #424a53; }
+.tt-event, .tt-note { color: #424a53; }
+.tt-note { padding-left: 18px; white-space: normal; }
 .tt-key { display: inline-block; width: 12px; margin-right: 6px; vertical-align: middle; border-top: 2px solid #1f4e8c; }
 .tt-list { border-top: 2px dashed #57606a; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }

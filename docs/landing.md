@@ -34,7 +34,7 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 | Cómo funciona | Tres pasos: copiar, pegar, ver el historial |
 | Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su host y su país |
 | Extensión | Botón **Agregar a Chrome** hacia la Chrome Web Store (`extension.store_url` de `site.yaml`); mientras esté vacío muestra "Próximamente en Chrome Web Store" |
-| Preguntas frecuentes | Precio tachado, cada cuánto se actualiza, "sin datos", productos sin historial, privacidad |
+| Preguntas frecuentes | Precio sin descuento, cada cuánto se actualiza, "sin datos", productos sin historial, privacidad |
 
 El título, el encabezado, el subtítulo, la descripción para compartir y el ejemplo salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
 

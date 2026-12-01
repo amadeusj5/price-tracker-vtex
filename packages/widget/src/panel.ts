@@ -4,7 +4,7 @@ import type { HistoryResponse } from './types';
 
 const DAY_MS = 86_400_000;
 
-/** What the chart draws; every product opens with only the sale price on. */
+/** What the chart draws; every product opens with the sale price and its all-time minimum. */
 export interface ChartLayers {
   price: boolean;
   listPrice: boolean;
@@ -17,7 +17,7 @@ export interface ChartLayers {
 export type LineLayer = 'price' | 'listPrice' | 'median' | 'minimum';
 
 export function defaultLayers(): ChartLayers {
-  return { price: true, listPrice: false, median: false, minimum: false, event: null };
+  return { price: true, listPrice: false, median: false, minimum: true, event: null };
 }
 
 /** The selected event's days on the chart, from local midnight to local midnight. */
@@ -51,7 +51,7 @@ export function panelHtml(
   const stats = data.stats;
   const prices = [
     lineButton('price', 'Precio', fmt.money(currentPrice), layers.price),
-    lineButton('listPrice', 'Precio tachado', fmt.money(data.current.list_price), layers.listPrice),
+    lineButton('listPrice', 'Precio sin descuento', fmt.money(data.current.list_price), layers.listPrice),
   ].join('');
 
   const references = [

@@ -39,14 +39,14 @@ describe('chart panel', () => {
     host.remove();
   });
 
-  it('opens with only the sale price on, and the panel expanded', () => {
+  it('opens with the sale price and the all-time minimum on, and the panel expanded', () => {
     mountWidget({ host, state: 'ready', data: siman });
 
     expect(pressed('button[data-layer="price"]')).toBe('true');
     expect(pressed('button[data-layer="listPrice"]')).toBe('false');
     expect(shadow().querySelector('.panel-toggle')?.getAttribute('aria-expanded')).toBe('true');
     expect(pressed('button[data-layer="median"]')).toBe('false');
-    expect(pressed('button[data-layer="minimum"]')).toBe('false');
+    expect(pressed('button[data-layer="minimum"]')).toBe('true');
     expect([...shadow().querySelectorAll('button[data-event]')].map((b) => b.getAttribute('aria-pressed'))).toEqual([
       'false',
       'false',
