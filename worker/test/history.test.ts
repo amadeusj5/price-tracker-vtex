@@ -8,7 +8,7 @@ import withGaps from '../../fixtures/history/with-gaps.json';
 import notTrackedFixture from '../../fixtures/history/error-not-tracked-yet.json';
 import type { HistoryResponse } from '../src/contract';
 import { EVENTS } from '../src/events.generated';
-import { toManaguaDate } from '../src/format';
+import { toLocalDate } from '../src/format';
 import schema from './history.schema.json';
 import { historyCacheKey, parseHistoryQuery } from '../src/resolve';
 import { callApi, historyByUrl } from './helpers';
@@ -32,11 +32,14 @@ function expectValidSchema(body: unknown) {
 
 /** Events depend on config/events.yaml and today's date, so they are checked by rule, not by fixture. */
 function expectEventsByRule(body: HistoryResponse) {
-  const firstDay = toManaguaDate(new Date(body.tracking_since));
-  const today = toManaguaDate(new Date());
-  const expected = EVENTS.filter((event) => event.end >= firstDay && event.start <= today).map(
-    ({ name, start, end }) => ({ name, start, end }),
-  );
+  const firstDay = toLocalDate(new Date(body.tracking_since), body.store.timezone);
+  const today = toLocalDate(new Date(), body.store.timezone);
+  const expected = EVENTS.filter(
+    (event) =>
+      (event.countries.length === 0 || event.countries.includes(body.store.country)) &&
+      event.end >= firstDay &&
+      event.start <= today,
+  ).map(({ name, start, end }) => ({ name, start, end }));
   expect(body.events).toEqual(expected);
 }
 

@@ -1,3 +1,4 @@
+import { startOfLocalDay } from './format';
 import type { HistoryEvent, HistoryGap, HistoryResponse } from './types';
 
 export interface Segment {
@@ -24,9 +25,6 @@ interface StepPoint {
 }
 
 const PRICE_EPSILON = 0.005;
-// Managua has no DST: event dates (local calendar days) start at 06:00 UTC.
-const MANAGUA_OFFSET = '-06:00';
-const DAY_MS = 86_400_000;
 
 function stepPoints(data: HistoryResponse): StepPoint[] {
   const points: StepPoint[] = data.series.map((point) => ({
@@ -65,12 +63,18 @@ function parseGaps(gaps: HistoryGap[]): TimeBand[] {
     .sort((a, b) => a.from - b.from);
 }
 
-export function eventBands(events: HistoryEvent[]): TimeBand[] {
+/** Event dates are calendar days of the store, so each band runs from local midnight to local midnight. */
+export function eventBands(events: HistoryEvent[], timeZone: string): TimeBand[] {
   return events.map((event) => ({
     name: event.name,
-    from: Date.parse(`${event.start}T00:00:00${MANAGUA_OFFSET}`),
-    to: Date.parse(`${event.end}T00:00:00${MANAGUA_OFFSET}`) + DAY_MS,
+    from: startOfLocalDay(event.start, timeZone),
+    to: startOfLocalDay(nextDay(event.end), timeZone),
   }));
+}
+
+function nextDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
 }
 
 export function clipBands(bands: TimeBand[], from: number, to: number): TimeBand[] {

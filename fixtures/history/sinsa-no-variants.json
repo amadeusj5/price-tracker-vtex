@@ -1,5 +1,5 @@
 {
-  "store": { "key": "sinsa_ni", "name": "SINSA", "currency": "NIO" },
+  "store": { "key": "sinsa_ni", "name": "SINSA", "currency": "NIO", "country": "NI", "locale": "es-NI", "timezone": "America/Managua" },
   "product": {
     "product_id": "100397771",
     "name": "CEMENTO GRIS CANAL 42.5KGS",

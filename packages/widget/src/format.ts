@@ -3,6 +3,44 @@ export const DEFAULT_TIME_ZONE = 'America/Managua';
 
 const DAY_MS = 86_400_000;
 
+const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Offset of timeZone from UTC at that instant, in ms (negative west of UTC). */
+function timeZoneOffsetMs(instant: number, timeZone: string): number {
+  let formatter = offsetFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    offsetFormatters.set(timeZone, formatter);
+  }
+  const parts = Object.fromEntries(formatter.formatToParts(instant).map((part) => [part.type, part.value]));
+  const wallClockAsUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return wallClockAsUtc - Math.floor(instant / 1000) * 1000;
+}
+
+/** UTC instant of 00:00 on a "YYYY-MM-DD" calendar day in timeZone, daylight saving included. */
+export function startOfLocalDay(day: string, timeZone: string): number {
+  const [year, month, date] = day.split('-').map(Number);
+  const midnightAsUtc = Date.UTC(year, month - 1, date);
+  const firstGuess = midnightAsUtc - timeZoneOffsetMs(midnightAsUtc, timeZone);
+  return midnightAsUtc - timeZoneOffsetMs(firstGuess, timeZone);
+}
+
 export interface Formatters {
   money(value: number): string;
   moneyShort(value: number): string;

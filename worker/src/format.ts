@@ -17,14 +17,14 @@ export function toIsoUtc(date: Date): string {
   return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
-const managuaDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Managua',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+const localDateFormatters = new Map<string, Intl.DateTimeFormat>();
 
-/** Commercial events are local calendar dates, so compare them in America/Managua. */
-export function toManaguaDate(date: Date): string {
-  return managuaDate.format(date);
+/** "YYYY-MM-DD" calendar day of that instant in timeZone. */
+export function toLocalDate(date: Date, timeZone: string): string {
+  let formatter = localDateFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+    localDateFormatters.set(timeZone, formatter);
+  }
+  return formatter.format(date);
 }

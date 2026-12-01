@@ -7,7 +7,7 @@ import type {
   HistoryVariant,
 } from './contract';
 import { EVENTS } from './events.generated';
-import { toIsoUtc, toManaguaDate, toMoney, toRatio } from './format';
+import { toIsoUtc, toLocalDate, toMoney, toRatio } from './format';
 import type { SelectedSkuRow, TimelineRow, VariantRow } from './queries';
 import type { StoreConfig } from './stores';
 
@@ -45,11 +45,15 @@ function buildVariants(rows: VariantRow[]): HistoryVariant[] {
   }));
 }
 
-/** Events that overlap [first day tracked, today], both as Managua calendar dates. */
-export function eventsInRange(trackingSince: Date, now: Date): HistoryEvent[] {
-  const firstDay = toManaguaDate(trackingSince);
-  const today = toManaguaDate(now);
-  return EVENTS.filter((event) => event.end >= firstDay && event.start <= today).map((event) => ({
+/**
+ * Events of the store's country (or of every country) that overlap [first day tracked, today], both as
+ * calendar days of the store.
+ */
+export function eventsInRange(trackingSince: Date, now: Date, store: StoreConfig): HistoryEvent[] {
+  const firstDay = toLocalDate(trackingSince, store.timezone);
+  const today = toLocalDate(now, store.timezone);
+  const ownEvents = EVENTS.filter((event) => event.countries.length === 0 || event.countries.includes(store.country));
+  return ownEvents.filter((event) => event.end >= firstDay && event.start <= today).map((event) => ({
     name: event.name,
     start: event.start,
     end: event.end,
@@ -100,7 +104,14 @@ export function buildHistory(input: HistoryInput): HistoryResponse | null {
   if (openGap) gaps.push(openGap);
 
   return {
-    store: { key: store.key, name: store.name, currency: store.currency },
+    store: {
+      key: store.key,
+      name: store.name,
+      currency: store.currency,
+      country: store.country,
+      locale: store.locale,
+      timezone: store.timezone,
+    },
     product: {
       product_id: selected.product_id,
       name: selected.product_name,
@@ -119,7 +130,7 @@ export function buildHistory(input: HistoryInput): HistoryResponse | null {
     series,
     gaps,
     stats: buildStats(selected),
-    events: eventsInRange(firstEventAt, now),
+    events: eventsInRange(firstEventAt, now, store),
     tracking_since: toIsoUtc(firstEventAt),
     last_price_change_at: toIsoUtc(lastEventAt),
   };

@@ -1,5 +1,5 @@
 {
-  "store": { "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO" },
+  "store": { "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO", "country": "NI", "locale": "es-NI", "timezone": "America/Managua" },
   "product": {
     "product_id": "105334637",
     "name": "Blusa camisera clásica de manga larga",

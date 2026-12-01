@@ -12,6 +12,15 @@ const CHART_HEIGHT_MOBILE = 200;
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 900;
 
+/** Explicit options win; otherwise the store's own settings from the API. */
+function localeOf(opts: WidgetOptions): string {
+  return opts.locale ?? opts.data?.store.locale ?? DEFAULT_LOCALE;
+}
+
+function timeZoneOf(opts: WidgetOptions): string {
+  return opts.timeZone ?? opts.data?.store.timezone ?? DEFAULT_TIME_ZONE;
+}
+
 export function mountWidget(initial: WidgetOptions): WidgetHandle {
   let opts: WidgetOptions = { ...initial };
   const host = opts.host;
@@ -41,11 +50,7 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
 
   function render(): void {
     destroyChart();
-    const fmt = createFormatters(
-      opts.data?.store.currency ?? 'NIO',
-      opts.locale ?? DEFAULT_LOCALE,
-      opts.timeZone ?? DEFAULT_TIME_ZONE,
-    );
+    const fmt = createFormatters(opts.data?.store.currency ?? 'NIO', localeOf(opts), timeZoneOf(opts));
 
     if (opts.state === 'loading') {
       root.setAttribute('aria-busy', 'true');
@@ -102,7 +107,7 @@ export function mountWidget(initial: WidgetOptions): WidgetHandle {
     chart = createChart(chartBox, {
       segments,
       window,
-      events: clipBands(eventBands(data.events), window.from, window.to),
+      events: clipBands(eventBands(data.events, timeZoneOf(opts)), window.from, window.to),
       gaps: gapBands,
       fmt,
       width,

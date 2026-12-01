@@ -93,13 +93,20 @@ describe('toChartData', () => {
 
 describe('event bands', () => {
   it('covers whole Managua calendar days (UTC-6)', () => {
-    const [band] = eventBands([{ name: 'Black Friday 2026', start: '2026-11-27', end: '2026-11-29' }]);
+    const [band] = eventBands([{ name: 'Black Friday 2026', start: '2026-11-27', end: '2026-11-29' }], 'America/Managua');
     expect(new Date(band.from).toISOString()).toBe('2026-11-27T06:00:00.000Z');
     expect(new Date(band.to).toISOString()).toBe('2026-11-30T06:00:00.000Z');
   });
 
+  it("follows the store's timezone, daylight saving included", () => {
+    // Madrid switches to summer time (UTC+2) on 2027-03-28, in the middle of this event.
+    const [band] = eventBands([{ name: 'Semana', start: '2027-03-27', end: '2027-03-28' }], 'Europe/Madrid');
+    expect(new Date(band.from).toISOString()).toBe('2027-03-26T23:00:00.000Z');
+    expect(new Date(band.to).toISOString()).toBe('2027-03-28T22:00:00.000Z');
+  });
+
   it('clips bands to the visible window', () => {
-    const bands = eventBands([{ name: 'Cyber Monday 2026', start: '2026-11-30', end: '2026-11-30' }]);
+    const bands = eventBands([{ name: 'Cyber Monday 2026', start: '2026-11-30', end: '2026-11-30' }], 'America/Managua');
     expect(clipBands(bands, 0, Date.parse('2026-11-30T12:00:00Z'))[0].to).toBe(Date.parse('2026-11-30T12:00:00Z'));
     expect(clipBands(bands, 0, Date.parse('2026-11-01T00:00:00Z'))).toEqual([]);
   });

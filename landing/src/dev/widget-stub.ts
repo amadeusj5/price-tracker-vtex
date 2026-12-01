@@ -32,7 +32,7 @@ export const mountWidget: MountWidget = (initial) => {
     }
 
     const data = opts.data;
-    const money = new Intl.NumberFormat('es-NI', { style: 'currency', currency: data.store.currency });
+    const money = new Intl.NumberFormat(data.store.locale, { style: 'currency', currency: data.store.currency });
     body.textContent = `${data.sku.name} · SKU ${data.sku.sku_id} · ${money.format(data.current.price)}`;
     box.append(body);
 

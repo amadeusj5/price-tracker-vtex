@@ -16,8 +16,10 @@ export interface WidgetOptions {
   onVariantChange?: (skuId: string) => void;
   /** The user pressed "Reintentar" in the error state. */
   onRetry?: () => void;
-  locale?: 'es-NI';
-  timeZone?: 'America/Managua';
+  /** Defaults to data.store.locale. */
+  locale?: string;
+  /** Defaults to data.store.timezone. */
+  timeZone?: string;
 }
 
 export interface WidgetHandle {

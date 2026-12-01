@@ -55,6 +55,19 @@ describe('mountWidget', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("formats money and dates with the store's currency, locale and timezone", () => {
+    const store = { ...sinsa.store, currency: 'USD', locale: 'en-US', timezone: 'Pacific/Kiritimati' };
+    mount({ state: 'ready', data: { ...sinsa, store } });
+
+    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(sinsa.current.price);
+    // 2026-08-01T12:00Z is already Aug 2 in Kiritimati (UTC+14) but still Aug 1 in Managua.
+    const since = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Pacific/Kiritimati' })
+      .format(Date.parse(sinsa.tracking_since))
+      .replace(/\./g, '');
+    expect(text()).toContain(money);
+    expect(text()).toContain(since);
+  });
+
   it('falls back to the error state when ready has no data', () => {
     mount({ state: 'ready', data: null });
     expect(text()).toContain('No pudimos cargar el historial');

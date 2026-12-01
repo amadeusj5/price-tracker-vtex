@@ -1,5 +1,5 @@
 {
-  "store": { "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO" },
+  "store": { "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO", "country": "NI", "locale": "es-NI", "timezone": "America/Managua" },
   "product": {
     "product_id": "2003942",
     "name": "Clinique Happy Perfume Spray",

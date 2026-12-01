@@ -9,7 +9,14 @@ export type IsoDate = string;
 export interface HistoryStore {
   key: string;
   name: string;
+  /** ISO 4217, e.g. "NIO". */
   currency: string;
+  /** ISO 3166-1 alpha-2, e.g. "NI". */
+  country: string;
+  /** BCP 47, e.g. "es-NI": money and date formatting. */
+  locale: string;
+  /** IANA, e.g. "America/Managua": calendar days of stats and events. */
+  timezone: string;
 }
 
 export interface HistoryProduct {
