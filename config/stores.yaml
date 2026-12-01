@@ -55,6 +55,10 @@ stores:
     seller: first
     sales_channel: null
     active: true
+    extension:
+      gallery: .vtex-store-components-3-x-productImagesContainer--carousel
+      # The gallery sits in a flex row with the product info; after the stack it goes below the photos.
+      anchor_closest: .vtex-stack-layout-0-x-stackContainer--product
 
   - key: launion_ni
     name: La Unión
@@ -72,3 +76,7 @@ stores:
     seller: first
     sales_channel: null
     active: true
+    extension:
+      gallery: .vtex-store-components-3-x-productImagesContainer--carousel
+      # The gallery sits in a flex row with the product info; after the stack it goes below the photos.
+      anchor_closest: .vtex-stack-layout-0-x-stackContainer--product
