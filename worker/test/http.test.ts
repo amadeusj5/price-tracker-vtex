@@ -50,7 +50,7 @@ describe('routing, methods and CORS', () => {
     };
     const response = await callApi('/v1/history?store=sinsa_ni&sku=424242', {
       env: brokenEnv,
-      origin: 'https://broken-db.price-tracker-ni.test',
+      origin: 'https://broken-db.price-tracker-vtex.test',
     });
     expect(response.status).toBe(500);
     expect(response.headers.get('Cache-Control')).toBe('no-store');

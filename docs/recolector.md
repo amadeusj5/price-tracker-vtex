@@ -33,7 +33,7 @@ Volumen de una corrida completa: SINSA ~435 hojas y ~44 mil productos; Simán ~1
 
 ### Cortesía y resiliencia
 
-- `User-Agent: PriceTrackerNI/0.1 (+<URL del repo>)`.
+- `User-Agent: PriceTrackerVTEX/0.1 (+<URL del repo>)`.
 - Como máximo 4 peticiones en paralelo por tienda, con una pausa aleatoria de 300–750 ms entre peticiones.
 - Ante 429, 5xx o timeout (20 s): hasta 3 reintentos, con esperas de 1, 4 y 10 s más una variación aleatoria.
 - Si fallan 10 hojas seguidas, se aborta la tienda.

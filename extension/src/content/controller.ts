@@ -1,4 +1,4 @@
-import { mountWidget, type WidgetHandle } from '@price-tracker-ni/widget';
+import { mountWidget, type WidgetHandle } from '@price-tracker-vtex/widget';
 import type { HistoryRequest, HistoryResult } from '../messages';
 import { adapterForHost } from './adapters/index';
 import type { Selection, StoreAdapter } from './adapters/types';

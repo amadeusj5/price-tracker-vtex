@@ -18,7 +18,7 @@ from .config import Store
 log = logging.getLogger(__name__)
 
 # The workflow sets COLLECTOR_REPO_URL to the public repo, so the stores can see who is calling.
-USER_AGENT = f"PriceTrackerNI/0.1 (+{os.environ.get('COLLECTOR_REPO_URL', 'https://github.com/price-tracker-ni')})"
+USER_AGENT = f"PriceTrackerVTEX/0.1 (+{os.environ.get('COLLECTOR_REPO_URL', 'https://github.com/amadeusj5/price-tracker-vtex')})"
 SEARCH_PATH = "/api/catalog_system/pub/products/search"
 TREE_PATH = "/api/catalog_system/pub/category/tree/4"
 

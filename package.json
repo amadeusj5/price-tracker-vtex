@@ -1,5 +1,5 @@
 {
-  "name": "price-tracker-ni",
+  "name": "price-tracker-vtex",
   "private": true,
   "type": "module",
   "workspaces": ["packages/*", "worker", "extension", "landing"],

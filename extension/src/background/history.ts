@@ -1,4 +1,4 @@
-import type { ApiErrorResponse, HistoryResponse } from '@price-tracker-ni/widget';
+import type { ApiErrorResponse, HistoryResponse } from '@price-tracker-vtex/widget';
 import type { HistoryRequest, HistoryResult } from '../messages';
 
 export const OK_TTL_MS = 60 * 60 * 1000;

@@ -1,5 +1,5 @@
-import { HISTORY_FIXTURES } from '@price-tracker-ni/widget/fixtures';
-import type { HistoryResponse } from '@price-tracker-ni/widget';
+import { HISTORY_FIXTURES } from '@price-tracker-vtex/widget/fixtures';
+import type { HistoryResponse } from '@price-tracker-vtex/widget';
 import type { HistoryRequest, HistoryResult } from '../messages';
 
 const fixtures = Object.values(HISTORY_FIXTURES) as HistoryResponse[];

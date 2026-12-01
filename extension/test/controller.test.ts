@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HISTORY_FIXTURES } from '@price-tracker-ni/widget/fixtures';
-import type { HistoryResponse } from '@price-tracker-ni/widget';
+import { HISTORY_FIXTURES } from '@price-tracker-vtex/widget/fixtures';
+import type { HistoryResponse } from '@price-tracker-vtex/widget';
 import { PageController } from '../src/content/controller';
 import type { HistoryRequest, HistoryResult } from '../src/messages';
 

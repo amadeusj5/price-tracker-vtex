@@ -1,5 +1,5 @@
 {
-  "name": "@price-tracker-ni/landing",
+  "name": "@price-tracker-vtex/landing",
   "private": true,
   "type": "module",
   "scripts": {

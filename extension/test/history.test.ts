@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HISTORY_FIXTURES } from '@price-tracker-ni/widget/fixtures';
+import { HISTORY_FIXTURES } from '@price-tracker-vtex/widget/fixtures';
 import {
   cacheKey,
   getHistory,

@@ -71,7 +71,7 @@ Si la galería no aparece en 5 s, el widget se muestra en un panel flotante cola
 ## Construir e instalar
 
 ```sh
-API_BASE_URL=https://api.price-tracker-ni.workers.dev npm run build -w @price-tracker-ni/extension
+API_BASE_URL=https://api.price-tracker-ni.workers.dev npm run build -w @price-tracker-vtex/extension
 ```
 
 Sin `API_BASE_URL` se usa `http://localhost:8787` (`wrangler dev`). El build genera `extension/dist/`.
@@ -82,13 +82,13 @@ Sin `API_BASE_URL` se usa `http://localhost:8787` (`wrangler dev`). El build gen
 
 Después de cada build, pulsa recargar en la tarjeta de la extensión y recarga la pestaña de la tienda.
 
-**Datos de ejemplo:** `npm run build:mock -w @price-tracker-ni/extension` responde con los fixtures del widget sin llamar al Worker. Solo los productos con fixture (el cemento `100397771`, el perfume Clinique Happy) muestran historial.
+**Datos de ejemplo:** `npm run build:mock -w @price-tracker-vtex/extension` responde con los fixtures del widget sin llamar al Worker. Solo los productos con fixture (el cemento `100397771`, el perfume Clinique Happy) muestran historial.
 
 ## Tests
 
 ```sh
-npm test -w @price-tracker-ni/extension         # adaptadores, caché, navegación y colocación
-npm run typecheck -w @price-tracker-ni/extension
+npm test -w @price-tracker-vtex/extension         # adaptadores, caché, navegación y colocación
+npm run typecheck -w @price-tracker-vtex/extension
 ```
 
 Los adaptadores se prueban contra páginas reales de 3 productos por tienda, recortadas a lo que leen (`extension/test/fixtures/`).
@@ -96,9 +96,9 @@ Los adaptadores se prueban contra páginas reales de 3 productos por tienda, rec
 E2E contra las tiendas en vivo (abre unas 26 páginas; bloquea imágenes y fuentes):
 
 ```sh
-npm run build:mock -w @price-tracker-ni/extension
+npm run build:mock -w @price-tracker-vtex/extension
 npx playwright install chromium     # una vez
-npm run e2e -w @price-tracker-ni/extension
+npm run e2e -w @price-tracker-vtex/extension
 ```
 
 Necesita un Chromium que acepte `--load-extension` (el de Playwright o Chrome for Testing). `PTNI_CHROMIUM=/ruta` usa otro ejecutable y `PTNI_HEADED=1` muestra la ventana. Las capturas quedan en `tmp/e2e/`.

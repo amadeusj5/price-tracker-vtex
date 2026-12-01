@@ -1,5 +1,5 @@
 {
-  "name": "@price-tracker-ni/worker",
+  "name": "@price-tracker-vtex/worker",
   "private": true,
   "type": "module",
   "scripts": {

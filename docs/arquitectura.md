@@ -1,6 +1,6 @@
 # Arquitectura
 
-Price Tracker NI guarda el historial de precios públicos de tiendas VTEX (hoy SINSA y Simán Nicaragua, configuradas en `config/stores.yaml`) y lo muestra en una gráfica: dentro de la página del producto (extensión de Chrome) o pegando el enlace en una página web (landing).
+Price Tracker VTEX guarda el historial de precios públicos de tiendas VTEX (hoy SINSA y Simán Nicaragua, configuradas en `config/stores.yaml`) y lo muestra en una gráfica: dentro de la página del producto (extensión de Chrome) o pegando el enlace en una página web (landing).
 
 ```
                  ┌──────────────────────────── ESCRITURA (GitHub Actions, cron) ────────────────────────────┐

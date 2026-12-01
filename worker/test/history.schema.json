@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://price-tracker-ni/schemas/history.schema.json",
+  "$id": "https://price-tracker-vtex/schemas/history.schema.json",
   "title": "GET /v1/history 200 response (docs/api.md)",
   "type": "object",
   "additionalProperties": false,

@@ -5,7 +5,7 @@ Gráfica de historial de precio en `packages/widget/`, compartida por la extensi
 ## Uso
 
 ```ts
-import { mountWidget } from '@price-tracker-ni/widget';
+import { mountWidget } from '@price-tracker-vtex/widget';
 
 const widget = mountWidget({ host, data: null, state: 'loading' });
 widget.update({ data: response, state: 'ready' });
@@ -25,8 +25,8 @@ interface WidgetOptions {
 }
 ```
 
-- Tipos: `@price-tracker-ni/widget/types` (widget y API) y `@price-tracker-ni/widget/api-types` (solo API, sin DOM).
-- Bundles: `npm run build -w @price-tracker-ni/widget` genera `dist/widget.js` (ESM) y `dist/widget.iife.js` (global `PriceTrackerWidget`).
+- Tipos: `@price-tracker-vtex/widget/types` (widget y API) y `@price-tracker-vtex/widget/api-types` (solo API, sin DOM).
+- Bundles: `npm run build -w @price-tracker-vtex/widget` genera `dist/widget.js` (ESM) y `dist/widget.iife.js` (global `PriceTrackerWidget`).
 
 ## Qué muestra
 
@@ -69,9 +69,9 @@ Si `livePrice` difiere de `current.price`, el último tramo usa `livePrice` y ap
 ## Desarrollo
 
 ```sh
-npm run dev -w @price-tracker-ni/widget        # vista /dev.html con todos los fixtures
-npm test -w @price-tracker-ni/widget
-npm run build -w @price-tracker-ni/widget      # bundles y control de tamaño
+npm run dev -w @price-tracker-vtex/widget        # vista /dev.html con todos los fixtures
+npm test -w @price-tracker-vtex/widget
+npm run build -w @price-tracker-vtex/widget      # bundles y control de tamaño
 ```
 
 `dev.html` permite elegir fixture, estado, precio en vivo, variantes, ancho y unos "estilos hostiles" para comprobar el aislamiento. `packages/widget/fixtures/index.ts` exporta `HISTORY_FIXTURES`: los de `fixtures/history/` más `list-price-jump.json` y `single-point.json`.

@@ -1,4 +1,4 @@
-import type { HistoryResponse } from '@price-tracker-ni/widget';
+import type { HistoryResponse } from '@price-tracker-vtex/widget';
 import type { StoreKey } from './stores.generated';
 
 export interface HistoryRequest {

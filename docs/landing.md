@@ -2,7 +2,7 @@
 
 Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de una de las tiendas configuradas y se muestra el mismo widget que inserta la extensión.
 
-- Producción: `https://amadeusj5.github.io/price-tracker-ni/`
+- Producción: `https://amadeusj5.github.io/price-tracker-vtex/`
 - Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas.
 
 | Archivo | Qué hace |
@@ -45,7 +45,7 @@ Los errores los muestra la landing; el widget solo se monta en `loading` y `read
 
 ## Enlaces y compartir
 
-- `…/price-tracker-ni/?url=<url codificada>` carga el historial directamente. Al buscar, la dirección se actualiza con `history.replaceState`, así que se puede copiar y compartir.
+- `…/price-tracker-vtex/?url=<url codificada>` carga el historial directamente. Al buscar, la dirección se actualiza con `history.replaceState`, así que se puede copiar y compartir.
 - **Compartir** usa `navigator.share()` y, si no existe, copia el enlace.
 - `product.url` de la API solo se usa como enlace si pasa la misma validación que la entrada del usuario.
 

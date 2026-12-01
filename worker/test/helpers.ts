@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import worker from '../src/index';
 import type { Env } from '../src/env';
 
-export const API_ORIGIN = 'https://api.price-tracker-ni.test';
+export const API_ORIGIN = 'https://api.price-tracker-vtex.test';
 
 /** Calls the Worker and waits for its waitUntil work (cache writes, closing the DB client). */
 export async function callApi(

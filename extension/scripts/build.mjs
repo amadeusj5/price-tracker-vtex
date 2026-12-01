@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the unpacked extension into extension/dist.
-//   API_BASE_URL=https://… npm run build -w @price-tracker-ni/extension
+//   API_BASE_URL=https://… npm run build -w @price-tracker-vtex/extension
 //   PTNI_MOCK=1 → answers from the widget fixtures, no network (development only).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';

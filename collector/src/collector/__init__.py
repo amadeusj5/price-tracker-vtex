@@ -1,1 +1,1 @@
-"""Price Tracker NI collector."""
+"""Price Tracker VTEX collector."""

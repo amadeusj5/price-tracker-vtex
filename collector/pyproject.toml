@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "collector"
 version = "0.1.0"
-description = "Price Tracker NI: VTEX catalog collector, change detector and price statistics"
+description = "Price Tracker VTEX: VTEX catalog collector, change detector and price statistics"
 requires-python = ">=3.12"
 dependencies = [
   "httpx==0.29.0",

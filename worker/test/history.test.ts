@@ -161,7 +161,7 @@ describe('GET /v1/history against the seeded database', () => {
 
 describe('edge cache', () => {
   it('a URL with ?utm_source=x uses the same cache entry as without it (acceptance #4)', async () => {
-    const origin = 'https://cache-test.price-tracker-ni.test';
+    const origin = 'https://cache-test.price-tracker-vtex.test';
     const plain = historyByUrl('https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926');
     const withUtm = historyByUrl('https://ni.siman.com/frag-happy-w-100ml-421786/p?skuId=2003926&utm_source=x');
 

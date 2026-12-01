@@ -1,5 +1,5 @@
 {
-  "name": "@price-tracker-ni/extension",
+  "name": "@price-tracker-vtex/extension",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "e2e": "node test/e2e/run.mjs"
   },
   "dependencies": {
-    "@price-tracker-ni/widget": "0.1.0"
+    "@price-tracker-vtex/widget": "0.1.0"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",
