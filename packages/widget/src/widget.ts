@@ -1,4 +1,5 @@
 import { buildChips } from './chips';
+import { buildDiscountRows } from './discount';
 import { buildEventChips } from './events';
 import { defaultLayers, panelHtml, selectedEventBand, type ChartLayers, type LineLayer } from './panel';
 import { createChart, type ChartHandle } from './chart';
@@ -234,11 +235,20 @@ function readyHtml(
 ): string {
   const showLive = hasLivePriceDifference(data, opts.livePrice);
   const currentPrice = showLive && opts.livePrice ? opts.livePrice.price : data.current.price;
+  const currentListPrice = showLive && opts.livePrice ? opts.livePrice.listPrice : data.current.list_price;
   const stats = data.stats;
   const money = (value: number | null | undefined) => (value === null || value === undefined ? '—' : fmt.money(value));
 
   const chips = [...buildEventChips(data, now, timeZoneOf(opts), fmt), ...buildChips(stats, fmt)]
     .map((text) => `<li class="chip">${escapeHtml(text)}</li>`)
+    .join('');
+
+  const discount = buildDiscountRows(data, currentPrice, currentListPrice, now, fmt)
+    .map(
+      (row) => `<div><dt>${escapeHtml(row.label)}</dt><dd><strong>${escapeHtml(row.value)}</strong>${
+        row.detail ? ` <span>${escapeHtml(row.detail)}</span>` : ''
+      }</dd></div>`,
+    )
     .join('');
 
   const variantSelect =
@@ -274,6 +284,7 @@ function readyHtml(
       ${variantSelect}
     </div>
     ${chips ? `<ul class="chips" aria-label="Datos clave">${chips}</ul>` : ''}
+    ${discount ? `<dl class="discount" aria-label="Descuento">${discount}</dl>` : ''}
     ${showLive ? '<p class="live-note">Precio actual leído de la página</p>' : ''}
     <div class="ranges" role="group" aria-label="Rango de la gráfica">${rangeButtons}</div>
     <div class="chart-area">

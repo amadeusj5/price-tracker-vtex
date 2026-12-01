@@ -38,6 +38,19 @@ select {
 .chip {
   background: #f3f4f6; border: 1px solid #d0d7de; border-radius: 999px; padding: 3px 10px; font-size: 13px;
 }
+.discount {
+  display: grid; gap: 4px; margin: 10px 0 4px; padding: 8px 12px; border: 1px solid #d0d7de; border-radius: 6px;
+  font-size: 13px;
+}
+.discount div { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.discount dt { color: #424a53; }
+.discount dd { margin: 0; font-variant-numeric: tabular-nums; }
+.discount strong { font-weight: 600; margin-right: 4px; }
+.discount span { color: #424a53; }
+@container ptni (max-width: 480px) {
+  .discount div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .discount div + div { margin-top: 4px; }
+}
 .live-note { font-size: 13px; color: #424a53; margin: 6px 0 0; }
 .ranges { display: flex; gap: 4px; margin: 10px 0 6px; flex-wrap: wrap; }
 .ranges button {

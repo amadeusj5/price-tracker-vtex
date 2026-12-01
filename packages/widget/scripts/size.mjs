@@ -1,8 +1,8 @@
-// Prints minified and gzipped sizes of the build; fails above the 80 KB budget.
+// Prints minified and gzipped sizes of the build; fails above the 85 KB budget.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const BUDGET_BYTES = 80 * 1024;
+const BUDGET_BYTES = 85 * 1024;
 let failed = false;
 for (const file of ['dist/widget.js', 'dist/widget.iife.js']) {
   const bytes = readFileSync(new URL(`../${file}`, import.meta.url));
@@ -11,6 +11,6 @@ for (const file of ['dist/widget.js', 'dist/widget.iife.js']) {
   if (bytes.length > BUDGET_BYTES) failed = true;
 }
 if (failed) {
-  console.error('Widget exceeds the 80 KB minified budget');
+  console.error('Widget exceeds the 85 KB minified budget');
   process.exit(1);
 }

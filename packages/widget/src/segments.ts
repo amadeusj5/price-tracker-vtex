@@ -17,7 +17,7 @@ export interface TimeBand {
   name?: string;
 }
 
-interface StepPoint {
+export interface StepPoint {
   t: number;
   price: number;
   listPrice: number;
@@ -26,7 +26,7 @@ interface StepPoint {
 
 const PRICE_EPSILON = 0.005;
 
-function stepPoints(data: HistoryResponse): StepPoint[] {
+export function stepPoints(data: HistoryResponse): StepPoint[] {
   const points: StepPoint[] = data.series.map((point) => ({
     t: Date.parse(point.t),
     price: point.price,

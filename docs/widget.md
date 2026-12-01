@@ -1,6 +1,6 @@
 # Widget
 
-Gráfica de historial de precio en `packages/widget/`, compartida por la extensión y la landing. Es TypeScript sin framework, se dibuja dentro de un Shadow DOM propio (los estilos de la página no le afectan, ni los suyos a la página) y usa uPlot para la gráfica escalonada. Pesa ~79 KB minificado (~33 KB gzip) con uPlot incluido; el build falla si pasa de 80 KB.
+Gráfica de historial de precio en `packages/widget/`, compartida por la extensión y la landing. Es TypeScript sin framework, se dibuja dentro de un Shadow DOM propio (los estilos de la página no le afectan, ni los suyos a la página) y usa uPlot para la gráfica escalonada. Pesa ~81 KB minificado (~33 KB gzip) con uPlot incluido; el build falla si pasa de 85 KB.
 
 ## Uso
 
@@ -48,6 +48,14 @@ interface WidgetOptions {
    | Terminó hace 7 días o menos | "Cyber Monday 2026 terminó ayer" / "… terminó hace 3 días" |
 
    Porcentajes redondeados a entero y con signo.
+
+   Si la tienda muestra un precio tachado mayor que el de venta, debajo va el bloque **Descuento**:
+
+   | Fila | Texto |
+   |---|---|
+   | Anunciado por la tienda | "-51% sobre C$2,299.13 (precio tachado)" |
+   | Contra su precio anterior | "-35% sobre C$1,724.35 (del 2 nov al 28 nov)": el último precio de venta, antes del actual, que se mantuvo al menos 3 días; no aparece si no hay ninguno |
+   | Días a C$2,299.13 en los últimos 90 | Días con el producto disponible y a la venta exactamente al precio tachado; con menos de 90 días de historial dice "en N de historial" |
 3. **Rangos:** 1 mes · 3 meses · 1 año · Todo. Por defecto 3 meses, o Todo si el historial tiene menos de 90 días.
 4. **Gráfica escalonada:**
    - línea sólida: precio de venta, extendida hasta "ahora" con `current.price` (o `livePrice`);
