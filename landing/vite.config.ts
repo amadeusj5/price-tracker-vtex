@@ -101,8 +101,11 @@ function storeCard(store: StoreEntry, countryNames: Intl.DisplayNames): string {
   const country = countryNames.of(store.country) ?? store.country;
   return [
     '<li class="store">',
+    `<span class="store-badge" aria-hidden="true">${escapeHtml(store.name.charAt(0).toUpperCase())}</span>`,
+    '<div>',
     `<h3 class="store-name">${escapeHtml(store.name)}</h3>`,
     `<p class="store-meta">${escapeHtml(host)} · ${escapeHtml(country)}</p>`,
+    '</div>',
     '</li>',
   ].join('');
 }

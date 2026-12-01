@@ -2,7 +2,7 @@
 
 Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de una de las tiendas configuradas y se muestra el mismo widget que inserta la extensión.
 
-- Producción: Netlify. Con cada push a `main` corre los tests, el typecheck y el build definidos en `netlify.toml`; si algo falla, no publica.
+- Producción: `https://price-tracker-vtex.netlify.app/` en Netlify. Con cada push a `main` corre los tests, el typecheck y el build definidos en `netlify.toml`; si algo falla, no publica.
 - Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas.
 
 | Archivo | Qué hace |
@@ -28,7 +28,8 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 
 | Sección | Contenido |
 |---|---|
-| Portada | Tiendas, título, subtítulo, buscador, botón **o mira un ejemplo** (`example_url` de `site.yaml`) y el resultado |
+| Portada | Tiendas, título, subtítulo, buscador y botón **o mira un ejemplo** (`example_url` de `site.yaml`) |
+| Resultado | Mensajes, el widget y el producto; aparece al buscar y la página se desplaza hasta él |
 | Cómo funciona | Tres pasos: copiar, pegar, ver el historial |
 | Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su host y su país |
 | Extensión | Cómo instalarla sin empaquetar y el enlace a [extension.md](extension.md) en el repo |
@@ -38,7 +39,7 @@ El título, el encabezado, el subtítulo, la descripción para compartir y el ej
 
 ## Diseño
 
-Sigue el tema Neutral y las reglas de diseño de [Astryx](https://github.com/meta/astryx), tomados como referencia (no es una dependencia): superficies en escala de grises y un solo acento casi negro; radios por función (0.375, 0.625, 0.75 y 1.75 rem); sombras suaves; base de lectura de 16 px; movimiento de 125 y 300 ms, y con movimiento reducido solo cambia la opacidad. Los tokens están al inicio de `src/styles.css`. Solo modo claro, porque el widget dibuja sobre fondo claro.
+Sigue las reglas de diseño y los tokens de [Astryx](https://github.com/meta/astryx), tomados como referencia (no es una dependencia): las superficies, radios por función (0.375, 0.625, 0.75 y 1.75 rem), sombras y movimiento (125 y 300 ms) del tema Neutral, con la escala azul de Astryx como color de marca. La portada ocupa todo el ancho con un degradado azul y una línea escalonada de fondo; el buscador va en una tarjeta blanca y, en escritorio, en una sola fila. Las secciones alternan blanco, azul suave y oscuro. Con movimiento reducido solo cambia la opacidad. Los tokens están al inicio de `src/styles.css`. Solo modo claro, porque el widget dibuja sobre fondo claro.
 
 ## Validación de la URL
 

@@ -3,7 +3,7 @@
 Historial de precios públicos de tiendas VTEX. Hoy rastrea SINSA y Simán Nicaragua; cualquier tienda VTEX se agrega con una entrada en `config/stores.yaml`. Un recolector recorre el catálogo completo de cada tienda cada 6 horas y guarda cada cambio de precio. El historial se ve en una gráfica:
 
 - **Extensión de Chrome:** aparece debajo de las fotos en la página de cada producto.
-- **Landing** (en Netlify): para pegar el enlace de un producto desde el celular.
+- **Landing:** [price-tracker-vtex.netlify.app](https://price-tracker-vtex.netlify.app/), para pegar el enlace de un producto desde el celular.
 
 La gráfica muestra el precio de venta y el precio "antes", con la mediana de 90 días, el mínimo y el máximo históricos y los tramos sin datos.
 

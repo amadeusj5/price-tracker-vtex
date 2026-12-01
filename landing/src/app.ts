@@ -105,10 +105,20 @@ export function createApp(deps: AppDeps): App {
     el.product.hidden = true;
   }
 
+  // A new search scrolls the result into view: on a phone it starts below the cover.
+  function revealResult(): void {
+    if (typeof el.result.scrollIntoView !== 'function') return;
+    const reduceMotion = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    el.result.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
   function showLoading(keepData: boolean): void {
     el.result.hidden = false;
     el.shareFeedback.textContent = '';
-    if (!keepData) el.product.hidden = true;
+    if (!keepData) {
+      el.product.hidden = true;
+      revealResult();
+    }
 
     if (widget === null) {
       widget = mountWidget({ host: el.widgetHost, data: null, state: 'loading', onVariantChange: changeVariant });

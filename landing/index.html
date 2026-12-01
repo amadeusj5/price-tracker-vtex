@@ -7,7 +7,7 @@
     <meta name="description" content="%SITE_SUBTITLE%." />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#f1f1f1" />
+    <meta name="theme-color" content="#003978" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_NI" />
@@ -59,10 +59,14 @@
               />
               <button id="paste-button" class="button button-secondary" type="button" hidden>Pegar</button>
             </div>
-            <button class="button button-primary" type="submit">Ver historial</button>
-            <button id="example-button" class="link-button" type="button" hidden>o mira un ejemplo</button>
+            <button class="button button-primary search-submit" type="submit">Ver historial</button>
           </form>
+          <button id="example-button" class="hero-example" type="button" hidden>o mira un ejemplo</button>
+        </div>
+      </section>
 
+      <section class="result-section" aria-label="Resultado">
+        <div class="container result-inner">
           <div class="feedback">
             <p id="message" class="message" role="status" aria-live="polite" hidden></p>
             <button id="retry-button" class="button button-secondary" type="button" hidden>Reintentar</button>
@@ -106,7 +110,7 @@
         </div>
       </section>
 
-      <section id="tiendas" class="section section-muted" aria-labelledby="tiendas-title">
+      <section id="tiendas" class="section section-brand" aria-labelledby="tiendas-title">
         <div class="container">
           <h2 id="tiendas-title" class="section-title">Tiendas que seguimos</h2>
           <p class="section-lead">Revisamos el catálogo completo de cada tienda cada 6 horas y guardamos cada cambio de precio.</p>
@@ -116,7 +120,7 @@
         </div>
       </section>
 
-      <section id="extension" class="section" aria-labelledby="extension-title">
+      <section id="extension" class="section section-dark" aria-labelledby="extension-title">
         <div class="container split">
           <div>
             <h2 id="extension-title" class="section-title">En la computadora, sin copiar enlaces</h2>
