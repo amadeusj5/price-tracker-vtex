@@ -1,4 +1,4 @@
-# Price Tracker NI · extensión de Chrome
+# Historial de precios · SINSA y Simán (extensión de Chrome)
 
 Muestra el historial de precio debajo de la galería de fotos en las páginas de producto de SINSA y Simán Nicaragua. Solo para Chrome de escritorio, instalada sin empaquetar. No se publica en la Chrome Web Store.
 

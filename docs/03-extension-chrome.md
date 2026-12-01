@@ -47,9 +47,9 @@ TypeScript + Vite (o `@crxjs/vite-plugin`). Se instala **sin empaquetar** en mod
 ```json
 {
   "manifest_version": 3,
-  "name": "Price Tracker NI",
+  "name": "Historial de precios · SINSA y Simán",
   "version": "0.1.0",
-  "description": "Historial de precios de SINSA y Simán Nicaragua",
+  "description": "Muestra el historial de precio de cada producto de SINSA y Simán Nicaragua, debajo de sus fotos.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://www.sinsa.com.ni/*",

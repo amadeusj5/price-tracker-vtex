@@ -59,9 +59,9 @@ await bundle('src/background/index.ts', 'background.js', 'es');
 const storeOrigins = stores.flatMap((store) => store.hosts.map((host) => `https://${host}/*`));
 const manifest = {
   manifest_version: 3,
-  name: 'Price Tracker NI',
+  name: 'Historial de precios · SINSA y Simán',
   version: '0.1.0',
-  description: 'Historial de precios de SINSA y Simán Nicaragua',
+  description: 'Muestra el historial de precio de cada producto de SINSA y Simán Nicaragua, debajo de sus fotos.',
   permissions: ['storage'],
   host_permissions: mock ? storeOrigins : [...storeOrigins, `${apiOrigin.origin}/*`],
   background: { service_worker: 'background.js', type: 'module' },
