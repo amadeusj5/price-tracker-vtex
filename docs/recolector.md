@@ -12,6 +12,7 @@ Paquete Python (`collector/`) que recorre el catálogo de cada tienda por la API
 | `analysis.py` | Cálculo de `price_stats` |
 | `archive.py` | NDJSON.gz con la respuesta cruda |
 | `devseed.py` | Exporta una muestra real a `db/fixtures/dev_seed.sql` |
+| `probe.py` | Revisa una tienda VTEX y arma el borrador de su entrada en `stores.yaml` |
 | `main.py` | Línea de comandos |
 
 ## Recorrido de VTEX
