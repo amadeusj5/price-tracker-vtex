@@ -74,7 +74,7 @@ describe('mountWidget', () => {
   });
 
   it('shows stats, chips and footer facts when ready', () => {
-    mount({ state: 'ready', data: sinsa });
+    mount({ state: 'ready', data: { ...sinsa, events: [] } });
     const stats = [...shadow().querySelectorAll('.stats dd')].map((node) => node.textContent);
     expect(stats).toEqual(['C$522.57', 'C$510.00', 'C$560.00', 'C$540.00']);
     expect([...shadow().querySelectorAll('.chip')].map((node) => node.textContent)).toEqual([
@@ -87,10 +87,21 @@ describe('mountWidget', () => {
   });
 
   it('uses a dash for the median and no chips when stats are null', () => {
-    mount({ state: 'ready', data: HISTORY_FIXTURES['stats-null'] as HistoryResponse });
+    mount({ state: 'ready', data: { ...(HISTORY_FIXTURES['stats-null'] as HistoryResponse), events: [] } });
     const stats = [...shadow().querySelectorAll('.stats dd')].map((node) => node.textContent);
     expect(stats).toEqual(['C$899.00', '—', '—', '—']);
     expect(shadow().querySelector('.chips')).toBeNull();
+  });
+
+  it('puts the running event and the price from the day before it first', () => {
+    // The test clock (Nov 30, 13:00 in Managua) falls on Cyber Monday, right after Black Friday; the cement cost
+    // C$540.00 on Nov 26, the day before that sale period.
+    mount({ state: 'ready', data: sinsa });
+    const chips = [...shadow().querySelectorAll('.chip')].map((node) => node.textContent);
+    expect(chips.slice(0, 2)).toEqual([
+      'Cyber Monday 2026 · en curso (30 nov)',
+      'Precio el día antes de Black Friday 2026 (26 nov): C$540.00',
+    ]);
   });
 
   it('summarises the chart for screen readers', () => {

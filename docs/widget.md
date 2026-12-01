@@ -40,6 +40,16 @@ interface WidgetOptions {
    | `list_price_change_30d` | "El precio 'antes' subió 30% en los últimos 30 días"; solo si el cambio es de al menos 5 % |
    | `history_days` < 30 | "Historial de 12 días: las comparaciones serán más útiles con más datos" |
 
+   Antes de esos chips van los del evento comercial, con "hoy" en la zona horaria de la tienda:
+
+   | Cuándo | Texto |
+   |---|---|
+   | Un evento está en curso | "Black Friday 2026 · en curso (del 27 nov al 29 nov)" |
+   | Terminó hace 7 días o menos | "Cyber Monday 2026 terminó ayer" / "… terminó hace 3 días" |
+   | Además, si hay dato | "Precio el día antes de Black Friday 2026 (26 nov): C$3,675.00" |
+
+   El precio "antes del evento" es el vigente al final del día anterior; si los eventos van seguidos (Black Friday y Cyber Monday), se toma el día antes del primero. No aparece si el producto aún no se rastreaba ese día o ese momento cae en un hueco.
+
    Porcentajes redondeados a entero y con signo.
 3. **Rangos:** 1 mes · 3 meses · 1 año · Todo. Por defecto 3 meses, o Todo si el historial tiene menos de 90 días.
 4. **Gráfica escalonada:**
@@ -47,7 +57,9 @@ interface WidgetOptions {
    - línea punteada: precio "antes", oculta donde es igual al precio;
    - bandas tenues: `events`;
    - zonas grises con la etiqueta "sin datos": `gaps`, donde la línea se corta;
-   - tooltip con la fecha y los dos precios.
+   - tooltip con la fecha y los dos precios;
+   - un punto donde termina la línea (el precio actual);
+   - en rangos de 3 días o menos el eje muestra horas, y la fecha en cada medianoche.
 5. **Estadísticas:** Actual · Mínimo · Máximo · Mediana 90 días ("—" si no hay dato).
 6. **Pie:** "Rastreando desde {fecha}" · "Actualizado hace {X}" (`current.checked_at`) · "Último cambio hace {X}".
 

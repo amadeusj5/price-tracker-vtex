@@ -63,10 +63,35 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     ctx.restore();
   };
 
+  // A dot where the price line ends (now), so a short history does not read as a line running off the chart.
+  const markCurrentPrice = (u: uPlot) => {
+    const prices = u.data[1];
+    let index = prices.length - 1;
+    while (index >= 0 && prices[index] == null) index--;
+    if (index < 0) return;
+    const radius = 4.5 * uPlot.pxRatio;
+    const ring = 2 * uPlot.pxRatio;
+    // Kept inside the plot: the canvas clips anything drawn past its right edge.
+    const rightEdge = u.bbox.left + u.bbox.width - radius - ring;
+    const x = Math.min(u.valToPos(u.data[0][index], 'x', true), rightEdge);
+    const y = u.valToPos(prices[index] as number, 'y', true);
+    const ctx = u.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius + ring, 0, 2 * Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = COLORS.price;
+    ctx.fill();
+    ctx.restore();
+  };
+
   const opts: uPlot.Options = {
     width: input.width,
     height: input.height,
-    padding: [12, 12, 0, 4],
+    padding: [12, 24, 0, 4], // room on the right for the end dot and the last time label
     legend: { show: false },
     cursor: { y: false, points: { show: false }, drag: { x: false, y: false } },
     select: { show: false, left: 0, top: 0, width: 0, height: 0 },
@@ -79,7 +104,7 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
         stroke: COLORS.axis,
         grid: { stroke: COLORS.grid, width: 1 },
         ticks: { show: false },
-        values: (_u, splits) => dedupeLabels(splits.map((s) => fmt.dateShort(s * 1000))),
+        values: (_u, splits) => xLabels(splits, window, fmt),
         space: 70,
         size: 36,
       },
@@ -111,7 +136,7 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
           fillBands(u, gaps, COLORS.gapBand);
         },
       ],
-      draw: [labelGaps],
+      draw: [labelGaps, markCurrentPrice],
       setCursor: [(u) => renderTooltip(u, segments, events, fmt, tooltip)],
     },
   };
@@ -126,6 +151,22 @@ export function createChart(container: HTMLElement, input: ChartInput): ChartHan
     setSize: (width, height) => chart.setSize({ width, height }),
     destroy: () => chart.destroy(),
   };
+}
+
+const SHORT_WINDOW_MS = 3 * 86_400_000;
+
+/**
+ * Up to 3 days: hours, with the date at each local midnight, so every grid line has a label.
+ * Longer: dates, labelling only the first tick of each day.
+ */
+function xLabels(splits: number[], window: { from: number; to: number }, fmt: Formatters): string[] {
+  if (window.to - window.from <= SHORT_WINDOW_MS) {
+    return splits.map((s) => {
+      const time = fmt.time(s * 1000);
+      return time === '00:00' ? fmt.dateShort(s * 1000) : time;
+    });
+  }
+  return dedupeLabels(splits.map((s) => fmt.dateShort(s * 1000)));
 }
 
 /** Short ranges produce several ticks on the same day; label only the first one. */

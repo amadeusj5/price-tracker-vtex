@@ -46,6 +46,8 @@ export interface Formatters {
   moneyShort(value: number): string;
   date(value: number | string): string;
   dateShort(value: number | string): string;
+  /** "18:00" in the store's timezone. */
+  time(value: number | string): string;
   relative(value: number | string, now: number): string;
 }
 
@@ -62,6 +64,7 @@ export function createFormatters(
   const moneyShort = new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 });
   const fullDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
   const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone });
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
 
   // Some ICU versions add a trailing dot to abbreviated months ("nov."); the spec wants "d MMM yyyy".
@@ -72,6 +75,7 @@ export function createFormatters(
     moneyShort: (value) => moneyShort.format(value),
     date: (value) => stripDots(fullDate.format(toMs(value))),
     dateShort: (value) => stripDots(shortDate.format(toMs(value))),
+    time: (value) => time.format(toMs(value)),
     relative: (value, now) => formatRelative(relative, now - toMs(value)),
   };
 }

@@ -1,4 +1,5 @@
 import { buildChips } from './chips';
+import { buildEventChips } from './events';
 import { createChart, type ChartHandle } from './chart';
 import { createFormatters, DEFAULT_LOCALE, DEFAULT_TIME_ZONE, escapeHtml, type Formatters } from './format';
 import { defaultRange, RANGES, rangeWindow, type RangeKey } from './range';
@@ -196,7 +197,7 @@ function readyHtml(data: HistoryResponse, opts: WidgetOptions, fmt: Formatters, 
   const stats = data.stats;
   const money = (value: number | null | undefined) => (value === null || value === undefined ? '—' : fmt.money(value));
 
-  const chips = buildChips(stats, fmt)
+  const chips = [...buildEventChips(data, now, timeZoneOf(opts), fmt), ...buildChips(stats, fmt)]
     .map((text) => `<li class="chip">${escapeHtml(text)}</li>`)
     .join('');
 
