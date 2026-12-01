@@ -32,7 +32,10 @@ Cómo resuelve una URL:
 
 ```json
 {
-  "store": { "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO" },
+  "store": {
+    "key": "siman_ni", "name": "Simán Nicaragua", "currency": "NIO",
+    "country": "NI", "locale": "es-NI", "timezone": "America/Managua"
+  },
   "product": {
     "product_id": "2003942",
     "name": "Clinique Happy Perfume Spray",
@@ -68,12 +71,13 @@ Cómo resuelve una URL:
 
 | Campo | Contenido |
 |---|---|
+| `store` | Datos de la tienda de `config/stores.yaml`: el widget toma de aquí la moneda, el formato (`locale`) y la zona horaria |
 | `variants` | Todos los SKUs activos del producto, por `position`. Vacío (`[]`) en tiendas sin variantes (SINSA) |
 | `current` | Valores actuales del SKU; `checked_at` es la última corrida que lo vio |
 | `series` | Todo el historial del SKU, ordenado por `t`. Es una función escalonada: cada punto vale hasta el siguiente. El cliente filtra por rango |
 | `gaps` | Tramos sin datos de la tienda (ver [base-de-datos.md](base-de-datos.md#huecos-de-datos)), incluido el que sigue abierto |
 | `stats` | `price_stats` del SKU, o `null` si aún no se calcularon. Las proporciones son fracciones: `-0.0323` es −3.23 % |
-| `events` | Eventos de `config/events.yaml` que se cruzan con el historial (fechas de `America/Managua`) |
+| `events` | Eventos de `config/events.yaml` del país de la tienda (o sin `countries`) que se cruzan con el historial, comparados en fechas de la zona de la tienda |
 | `tracking_since` | Primer evento del SKU |
 | `last_price_change_at` | Último evento del SKU |
 

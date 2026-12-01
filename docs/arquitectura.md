@@ -1,6 +1,6 @@
 # Arquitectura
 
-Price Tracker NI guarda el historial de precios públicos de SINSA y Simán Nicaragua y lo muestra en una gráfica: dentro de la página del producto (extensión de Chrome) o pegando el enlace en una página web (landing).
+Price Tracker NI guarda el historial de precios públicos de tiendas VTEX (hoy SINSA y Simán Nicaragua, configuradas en `config/stores.yaml`) y lo muestra en una gráfica: dentro de la página del producto (extensión de Chrome) o pegando el enlace en una página web (landing).
 
 ```
                  ┌──────────────────────────── ESCRITURA (GitHub Actions, cron) ────────────────────────────┐
@@ -56,22 +56,33 @@ Solo el recolector y el cálculo de estadísticas escriben en la base de datos. 
 
 ### Tiendas (`config/stores.yaml`)
 
-Agregar una tienda VTEX es agregar una entrada; el código no cambia.
+Agregar una tienda VTEX es agregar una entrada; el código no cambia. `python -m collector probe <url>` revisa la tienda y escribe un borrador de la entrada (ver [operacion.md](operacion.md#agregar-una-tienda)).
 
 | Campo | Significado |
 |---|---|
 | `key` | ID estable, usado en la base de datos y en la API (`sinsa_ni`, `siman_ni`) |
-| `name`, `country`, `currency` | Datos que se muestran y se guardan en `stores` |
+| `name` | Nombre que se muestra |
+| `country` | Código ISO de dos letras; decide qué eventos de `events.yaml` aplican |
+| `currency` | Código ISO de la moneda |
+| `timezone` | Zona IANA: días de las estadísticas, de los eventos y fechas del widget |
+| `locale` | Formato de moneda y fechas en el widget (`es-NI`) |
 | `base_url` | Origen de la API de VTEX y de las URLs de producto |
 | `hosts` | Hosts aceptados en las URLs de producto |
 | `platform` | Hoy solo `vtex` |
 | `variants` | `true` si un producto tiene varios SKUs (tallas, colores, tamaños) |
-| `sales_channel` | `null`: no se envía el parámetro `sc` (Simán responde 401 si se envía) |
-| `active` | Si se recolecta |
+| `seller` | `first` (la oferta de la tienda, `sellers[0]`) o `cheapest` (el precio más bajo con stock, para marketplaces) |
+| `sales_channel` | Si tiene valor, se envía como `sc=` en las búsquedas; `null` no lo envía |
+| `active` | Si se recolecta. Una tienda quitada del archivo pasa a inactiva; su historial no se borra |
+| `extension.gallery` | Opcional: selector de la galería de fotos. Sin él se usa el genérico de VTEX |
+| `extension.anchor_closest` | Opcional: ancestro de la galería después del cual va el widget (cuando la galería está en una fila flex) |
 
 ### Eventos comerciales (`config/events.yaml`)
 
-Lista de `name`, `start` y `end` (fechas `YYYY-MM-DD`). Se dibujan como bandas en la gráfica, y durante cada evento y los 7 días previos el recolector corre cada 2 h en vez de cada 6 h.
+Lista de `name`, `start` y `end` (fechas `YYYY-MM-DD`) y, opcional, `countries` (códigos ISO); sin `countries` el evento aplica a todas las tiendas. Se dibujan como bandas en la gráfica de las tiendas de esos países, y durante cada evento y sus 7 días previos esas tiendas se recolectan cada 2 h en vez de cada 6 h. Las fechas se leen en la zona horaria de cada tienda.
+
+### Textos públicos (`config/site.yaml`)
+
+Nombre y descripción de la extensión, y título, encabezado, subtítulo y descripción para compartir de la landing.
 
 ### Ventanas de las estadísticas (`config/analysis.yaml`)
 
@@ -79,12 +90,12 @@ Ver [base-de-datos.md](base-de-datos.md#estadísticas-price_stats).
 
 ### Archivos generados
 
-`npm run gen:config` lee `stores.yaml` y `events.yaml` y escribe `stores.generated.ts` y `events.generated.ts` en `worker/src/`, `extension/src/` y `landing/src/` (la landing solo usa las tiendas). No se versionan: los builds y los tests los generan antes de compilar.
+`npm run gen:config` valida `stores.yaml`, `events.yaml` y `site.yaml` y escribe `stores.generated.ts` (Worker, extensión y landing), `events.generated.ts` (Worker y extensión) y `site.generated.ts` (extensión y landing). No se versionan: los builds y los tests los generan antes de compilar.
 
 ## Convenciones
 
-- **Tiempos:** se guardan en UTC (`timestamptz`) y se muestran en `America/Managua`.
-- **Dinero:** `NUMERIC(12,2)` en la base de datos y número en el JSON. La moneda viene de la tienda (`NIO`).
+- **Tiempos:** se guardan en UTC (`timestamptz`) y se muestran en la zona horaria de cada tienda.
+- **Dinero:** `NUMERIC(12,2)` en la base de datos y número en el JSON. La moneda viene de la tienda.
 - **SKU canónico:** el `itemId` de VTEX como string, sin ceros a la izquierda (`"100397771"`). El JSON-LD de las tiendas lo trae con ceros (`000100397771`) y se normaliza al leerlo.
 - **Identidad:** un producto es `(store_key, product_id)` y un SKU es `(store_key, sku_id)`. Nunca se usa el SKU solo.
 - **Slug:** el `linkText` de VTEX, igual a la ruta de la URL sin `/` inicial ni `/p` final.

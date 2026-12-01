@@ -1,6 +1,6 @@
 # Extensión de Chrome
 
-Extensión Manifest V3 en `extension/`. En las páginas de producto de SINSA y Simán inserta el widget de historial debajo de la galería de fotos. Funciona en Chrome de escritorio y se instala sin empaquetar.
+Extensión Manifest V3 en `extension/`. En las páginas de producto de las tiendas de `config/stores.yaml` inserta el widget de historial debajo de la galería de fotos. Funciona en Chrome de escritorio y se instala sin empaquetar.
 
 No pide cuentas ni guarda datos personales. Solo llama al Worker y guarda las respuestas en `chrome.storage.session`, que se borra al cerrar el navegador.
 
@@ -18,14 +18,14 @@ No pide cuentas ni guarda datos personales. Solo llama al Worker y guarda las re
 
 `scripts/build.mjs` genera `dist/manifest.json`:
 
-- `name`: "Historial de precios · SINSA y Simán".
+- `name` y `description` salen de `config/site.yaml`.
 - `content_scripts.matches` y `host_permissions` salen de los `hosts` de `config/stores.yaml`.
 - `host_permissions` incluye además el origen de `API_BASE_URL`.
 - Único permiso: `storage`.
 
 ## Cómo identifica el producto
 
-Un adaptador por tienda (`sinsa.ts`, `siman.ts`) con la parte común en `vtex-common.ts`. Una página es de producto si su ruta termina en `/p`. El SKU se toma en este orden:
+Un adaptador VTEX genérico (`adapters/index.ts` y `vtex-common.ts`), configurado por tienda con su bloque `extension` de `stores.yaml`. Una página es de producto si su ruta termina en `/p`. El SKU se toma en este orden:
 
 1. **`?skuId=` de la URL.** Simán lo cambia al elegir otra variante.
 2. **`__STATE__`** (`<template data-varname="__STATE__">`): claves `Product:{slug}` y `Product:{slug}.items.{i}`, con la oferta en `$Product:{slug}.items.{i}.sellers.0.commertialOffer` (enlazada por un `{ id }`). Sin `skuId` se usa `items.0`. De aquí sale también el precio en vivo (`livePrice`).
@@ -45,13 +45,12 @@ Si la nueva URL es otra página de producto, vuelve a leer la selección y actua
 
 ## Dónde va el widget
 
-Se inserta un `<div id="ptni-root">` y se monta el widget ahí.
+Se inserta un `<div id="ptni-root">` y se monta el widget ahí: justo después de la galería (`extension.gallery`, o el genérico `.vtex-store-components-3-x-productImagesContainer`), o después del ancestro `extension.anchor_closest` si está configurado.
 
-| Tienda | Galería | Dónde va `#ptni-root` |
+| Tienda | `extension.gallery` | `extension.anchor_closest` |
 |---|---|---|
-| SINSA | `.vtex-store-components-3-x-productImagesContainer--image-pdp` | Después del `.vtex-flex-layout-0-x-flexColChild--pdp-gallery-column` que contiene la galería. Justo después de la galería quedaría al lado de la foto, porque está en una fila flex |
-| Simán | `.vtex-store-components-3-x-productImagesContainer--product-images-pdp` | Justo después de la galería |
-| Otra tienda VTEX | `.vtex-store-components-3-x-productImagesContainer` | Justo después de la galería |
+| SINSA | `.vtex-store-components-3-x-productImagesContainer--image-pdp` | `.vtex-flex-layout-0-x-flexColChild--pdp-gallery-column`: la galería está en una fila flex y, justo después de ella, el widget quedaría al lado de la foto |
+| Simán | `.vtex-store-components-3-x-productImagesContainer--product-images-pdp` | — |
 
 Si la galería no aparece en 5 s, el widget se muestra en un panel flotante colapsable en la esquina inferior derecha.
 

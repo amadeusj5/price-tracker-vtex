@@ -4,8 +4,8 @@
 
 | Workflow | Cuándo corre | Qué hace |
 |---|---|---|
-| `collect.yml` | Cada 6 h (00:00, 06:00, 12:00 y 18:00 UTC) y a mano | `collect` por tienda en paralelo, sube el NDJSON como artifact (90 días) y corre `analyze` |
-| `collect.yml` (extra) | Cada 2 h en las horas intermedias | Un job `gate` corre `window-check`: solo recolecta durante un evento de `events.yaml` o sus 7 días previos |
+| `collect.yml` | Cada 6 h (00:00, 06:00, 12:00 y 18:00 UTC) y a mano | El job `gate` arma la matriz con `list-stores` (las tiendas activas de `stores.yaml`); `collect` por tienda en paralelo, sube el NDJSON como artifact (90 días); `sync-stores` y `analyze` |
+| `collect.yml` (extra) | Cada 2 h en las horas intermedias | `gate` corre `list-stores --in-event-window`: solo las tiendas dentro de un evento de su país o sus 7 días previos |
 | `migrate.yml` | A mano | `python -m collector migrate` contra Neon |
 | `deploy-worker.yml` | Push a `main` que toca `worker/`, `config/`, `db/migrations/`, `packages/widget/src/api-types.ts`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests contra un Postgres de servicio y `wrangler deploy` |
 | `deploy-landing.yml` | Push a `main` que toca `landing/`, `packages/widget/`, `config/`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests, build y publicación en GitHub Pages |
@@ -46,6 +46,18 @@ En *Settings → Secrets and variables → Actions*:
 8. **Primera recolección.** *Actions → collect → Run workflow* sin `max_leaves`. Después el cron sigue solo.
 
 Comprobar: `GET https://api.<subdominio>.workers.dev/v1/health` y la landing en `https://<usuario>.github.io/<repo>/`.
+
+## Agregar una tienda
+
+1. `python -m collector probe https://www.tienda.com` (unas 3 peticiones). Comprueba que sea VTEX, cuenta subcategorías y productos, prueba `sc`, mira si hay varios vendedores y variantes, y lee moneda, idioma y país de una página de producto. Imprime un borrador de la entrada con `active: false`.
+2. Revisar `key` y `name`, y pegar la entrada en `config/stores.yaml`. Si el país tiene varias zonas horarias, `probe` lo avisa.
+3. Opcional: en el navegador, buscar el contenedor de la galería en una página de producto y ponerlo en `extension.gallery`. `probe` lista los candidatos que encuentra en el CSS del tema; sin ese campo, la extensión usa el selector genérico de VTEX.
+4. Probar en local: `collect --store <key> --max-leaves 3` contra un Postgres desechable y `/v1/history` con `wrangler dev`.
+5. Poner `active: true`, agregar sus eventos (`countries` en `events.yaml`) y, si hace falta, ajustar los textos de `config/site.yaml`.
+6. Push a `main`: el Worker y la landing se despliegan con la tienda nueva y el cron la recolecta desde la siguiente corrida.
+7. Recompilar la extensión y recargarla en `chrome://extensions`: Chrome fija los sitios permitidos al instalarla.
+
+Cada tienda suma filas en Neon (la primera corrida de SINSA y Simán escribió ~105 mil eventos). Revisar el espacio antes de agregar varias.
 
 ## Mantenimiento
 

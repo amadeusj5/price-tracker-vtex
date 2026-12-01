@@ -4,14 +4,17 @@ Postgres en Neon. El esquema vive en `db/migrations/` y `python -m collector mig
 
 | Migración | Contenido |
 |---|---|
-| `001_init.sql` | Tablas, índices y las filas de `stores` |
+| `001_init.sql` | Tablas, índices y las filas iniciales de `stores` |
 | `002_worker_ro.sql` | Rol `worker_ro` de solo lectura para el Worker |
+| `003_store_settings.sql` | `timezone` y `locale` en `stores` |
+
+La tabla `stores` sigue a `config/stores.yaml`: `migrate`, `sync-stores` (antes de cada `analyze`) y cada `collect` actualizan sus filas, y una tienda quitada del archivo pasa a `active = false`.
 
 ## Tablas
 
 | Tabla | Una fila por | Columnas clave |
 |---|---|---|
-| `stores` | Tienda | `key`, `name`, `country`, `currency`, `base_url`, `active` |
+| `stores` | Tienda | `key`, `name`, `country`, `currency`, `base_url`, `timezone`, `locale`, `active` |
 | `products` | Producto de una tienda | `(store_key, product_id)` único, `link_text` (slug, único por tienda), `name`, `brand`, `category_path`, `first_seen_at`, `last_seen_at`, `active` |
 | `skus` | Variante de un producto | `(store_key, sku_id)` único, `product_fk`, `position` (0 = variante por defecto), `current_price`, `current_list_price`, `current_available`, `last_checked_at`, `active` |
 | `price_events` | Cambio observado de un SKU | `(sku_fk, observed_at)` clave primaria, `price`, `list_price`, `available`, `run_id` |
@@ -35,7 +38,7 @@ La gráfica pinta los huecos en gris con la etiqueta "sin datos" y nunca dibuja 
 
 ## Estadísticas (`price_stats`)
 
-El job `analyze` las recalcula al final de cada corrida, para todos los SKUs activos, con un solo `INSERT … ON CONFLICT DO UPDATE`. Las ventanas vienen de `config/analysis.yaml`:
+El job `analyze` las recalcula al final de cada corrida, para todos los SKUs activos, con un `INSERT … ON CONFLICT DO UPDATE` por zona horaria: los días se cuentan en la zona (`stores.timezone`) de cada tienda. Las ventanas vienen de `config/analysis.yaml`:
 
 | Clave | Valor | Uso |
 |---|---|---|
@@ -43,7 +46,6 @@ El job `analyze` las recalcula al final de cada corrida, para todos los SKUs act
 | `median_exclude_last_days` | 7 | Días recientes que no entran en la mediana |
 | `list_price_recent_days` | 30 | Ventana reciente del precio "antes" |
 | `list_price_reference_days` | 90 | Ventana previa contra la que se compara |
-| `day_timezone` | `America/Managua` | Zona horaria de los días de la serie diaria |
 
 **Serie diaria:** para cada día, el precio vigente al final del día, arrastrando el último evento. Solo cuentan los días en que la tienda tuvo una corrida `success`; los días de hueco se excluyen.
 

@@ -1,6 +1,6 @@
 # Landing
 
-Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de SINSA o Simán y se muestra el mismo widget que inserta la extensión.
+Página estática en `landing/` para consultar el historial desde el celular, donde Chrome no admite extensiones. Se pega el enlace de un producto de una de las tiendas configuradas y se muestra el mismo widget que inserta la extensión.
 
 - Producción: `https://amadeusj5.github.io/price-tracker-ni/`
 - Vite + TypeScript, sin framework. Sin cookies, sin almacenamiento local, sin analítica y sin fuentes externas.
@@ -12,6 +12,7 @@ Página estática en `landing/` para consultar el historial desde el celular, do
 | `src/parse-url.ts` | Validación de la URL en el cliente |
 | `src/api.ts` | Llamadas al Worker |
 | `src/widget.ts` | Carga el widget de `packages/widget` |
+| `src/messages.ts` | Mensajes; los de tiendas se arman con los nombres y hosts de `config/stores.yaml` |
 | `src/dev/` | API simulada y widget de prueba para desarrollo |
 
 ## Flujo
@@ -22,6 +23,8 @@ Página estática en `landing/` para consultar el historial desde el celular, do
 4. Debajo del widget aparecen el nombre del producto, la tienda, **Abrir en la tienda** y **Compartir**.
 
 La landing no puede leer el HTML de la tienda (otro dominio), así que no hay precio en vivo: todo lo resuelve el Worker.
+
+El título, el encabezado, el subtítulo y la descripción para compartir salen de `config/site.yaml`: el build reemplaza los marcadores `%SITE_…%` de `index.html`. El ejemplo del campo usa la primera tienda de `stores.yaml`.
 
 ## Validación de la URL
 

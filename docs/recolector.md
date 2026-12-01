@@ -26,7 +26,7 @@ Paquete Python (`collector/`) que recorre el catálogo de cada tienda por la API
 2. Cada hoja se pagina de 50 en 50. La primera página ya trae el total en `resources`. VTEX responde 206 en las páginas parciales y se trata como éxito.
 3. VTEX no acepta `_from` mayor a 2500, así que una consulta alcanza como máximo 2,550 resultados. Una hoja con más de 2,400 productos se divide por rangos de precio (`fq=P:[a TO b]`, con los espacios como `%20`): bisección con cortes en `x.xx5`, empezando en el precio más alto. La suma de las partes debe dar el total de la hoja. Una porción indivisible de hasta 2,550 productos se descarga entera; si pasa de eso se anota `split_unresolvable` en los errores de la corrida.
 4. En Simán un producto puede estar en varias hojas: se quitan los duplicados por `product_id`.
-5. No se envía el parámetro `sc` (canal de venta): Simán responde 401 si se envía.
+5. El canal de venta (`sc`) solo se envía en las búsquedas si la tienda tiene `sales_channel`. Simán responde 401 si se envía, así que en SINSA y Simán es `null`.
 
 Volumen de una corrida completa: SINSA ~435 hojas y ~44 mil productos; Simán ~1,200 hojas, ~20 mil productos y ~61 mil SKUs. Son unas 2,600 peticiones y tarda ~7 min en Actions.
 
@@ -60,14 +60,14 @@ Solo las corridas `success` cuentan para la regla de inactividad y para cerrar h
 | `skus.name` | `items[i].name` | se quitan `&` y espacios iniciales |
 | `skus.ean` | `items[i].ean` | `NULL` si viene vacío |
 | `skus.position` | índice `i` | 0 = variante por defecto |
-| `price` | `items[i].sellers[0].commertialOffer.Price` | ver abajo |
+| `price` | `items[i].sellers[s].commertialOffer.Price` | `s` según `seller` (ver abajo) |
 | `list_price` | `…commertialOffer.ListPrice` | si es 0 o menor que `price`, se usa `price` |
 | `available` | `AvailableQuantity > 0` | `99999` es un valor de relleno de VTEX; solo significa "disponible" |
 
 - La búsqueda de VTEX devuelve también los productos sin stock, con su precio. Se guardan con `available = false`.
 - Un SKU sin stock que llega con `Price = 0` conserva su último precio conocido; si es nuevo y nunca tuvo precio, no se escribe evento.
 - Se descarta de la corrida, y se anota en los errores, un SKU disponible con precio ≤ 0, con precio mayor a C$10,000,000, sin nombre o sin vendedor.
-- Se usa `sellers[0]`. Las dos tiendas tienen un solo vendedor (`1`); si aparece otro, se anota como advertencia.
+- **Vendedor** (`seller` en `stores.yaml`): `first` usa `sellers[0]`, la oferta de la tienda, y anota la advertencia `several_sellers` si el SKU tiene más vendedores; `cheapest` usa el precio más bajo entre los vendedores con stock.
 
 ## Detección de cambios
 
@@ -92,12 +92,15 @@ cd collector
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"     # Python 3.12+
 
 export DATABASE_URL=postgresql://…
-python -m collector migrate                                  # aplica db/migrations/*.sql
+python -m collector migrate                                  # aplica db/migrations/*.sql y sincroniza stores
+python -m collector sync-stores                              # la tabla stores sigue a config/stores.yaml
 python -m collector collect --store sinsa_ni                 # corrida completa de una tienda
 python -m collector collect --store siman_ni --max-leaves 3  # muestra: queda como partial
 python -m collector collect --store sinsa_ni --leaf /11/88/406/   # una hoja (se puede repetir)
 python -m collector analyze                                  # recalcula price_stats
-python -m collector window-check                             # ¿hoy está dentro de un evento o sus 7 días previos?
+python -m collector list-stores                              # tiendas activas, en JSON (matriz del workflow)
+python -m collector list-stores --in-event-window            # solo las que están en un evento de su país o sus 7 días previos
+python -m collector probe https://www.tienda.com             # revisa una tienda VTEX e imprime un borrador de su entrada
 python -m collector dev-seed                                 # exporta una muestra a db/fixtures/dev_seed.sql
 ```
 

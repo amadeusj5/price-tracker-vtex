@@ -20,8 +20,8 @@ interface WidgetOptions {
   livePrice?: { price: number; listPrice: number };   // precio leído de la página (extensión)
   onVariantChange?: (skuId: string) => void;          // con esto aparece el selector de variante (landing)
   onRetry?: () => void;                               // botón "Reintentar" del estado error
-  locale?: 'es-NI';
-  timeZone?: 'America/Managua';
+  locale?: string;                                    // por defecto, data.store.locale
+  timeZone?: string;                                  // por defecto, data.store.timezone
 }
 ```
 
@@ -60,7 +60,7 @@ Si `livePrice` difiere de `current.price`, el último tramo usa `livePrice` y ap
 | `not_tracked_yet` | "Todavía no tenemos historial de este producto" |
 | `error` (o `ready` sin datos) | "No pudimos cargar el historial" y el botón "Reintentar" |
 
-**Formato:** moneda con `Intl.NumberFormat('es-NI', { style: 'currency', currency: 'NIO' })` ("C$3,360.00") y fechas en `America/Managua`.
+**Formato:** moneda con `Intl.NumberFormat(store.locale, { style: 'currency', currency: store.currency })` ("C$3,360.00" en SINSA) y fechas, bandas de eventos y rangos en `store.timezone`, horario de verano incluido. Los textos son en español.
 
 **Tamaño:** 100 % del contenedor, entre 320 y 900 px de ancho. La gráfica mide 260 px de alto en escritorio y 200 px en móvil.
 

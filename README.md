@@ -1,6 +1,6 @@
 # Price Tracker NI
 
-Historial de precios públicos de SINSA y Simán Nicaragua. Un recolector recorre el catálogo completo de las dos tiendas cada 6 horas y guarda cada cambio de precio. El historial se ve en una gráfica:
+Historial de precios públicos de tiendas VTEX. Hoy rastrea SINSA y Simán Nicaragua; cualquier tienda VTEX se agrega con una entrada en `config/stores.yaml`. Un recolector recorre el catálogo completo de cada tienda cada 6 horas y guarda cada cambio de precio. El historial se ve en una gráfica:
 
 - **Extensión de Chrome:** aparece debajo de las fotos en la página de cada producto.
 - **Landing:** [amadeusj5.github.io/price-tracker-ni](https://amadeusj5.github.io/price-tracker-ni/), para pegar el enlace de un producto desde el celular.
@@ -33,7 +33,7 @@ Solo se guardan los cambios: una fila por SKU cada vez que cambia su precio, su 
 | `packages/widget/` | Gráfica compartida por la extensión y la landing |
 | `extension/` | Extensión de Chrome |
 | `landing/` | Página web para el celular |
-| `config/` | Tiendas, eventos comerciales y ventanas de las estadísticas |
+| `config/` | Tiendas, eventos comerciales, textos públicos y ventanas de las estadísticas |
 | `fixtures/history/` | Respuestas de ejemplo de la API |
 | `scripts/` | Generación de configuración para TypeScript |
 | `.github/workflows/` | Recolección, migraciones y despliegues |
@@ -71,4 +71,4 @@ TEST_DATABASE_URL=postgresql://postgres:dev@127.0.0.1:54329/<base desechable> .v
 | [widget.md](docs/widget.md) | Uso del widget y qué muestra |
 | [extension.md](docs/extension.md) | Cómo detecta el producto, dónde inserta el widget e instalación |
 | [landing.md](docs/landing.md) | Flujo, validación de enlaces y build |
-| [operacion.md](docs/operacion.md) | Workflows, secrets, montaje desde cero y mantenimiento |
+| [operacion.md](docs/operacion.md) | Workflows, secrets, montaje desde cero, agregar una tienda y mantenimiento |
