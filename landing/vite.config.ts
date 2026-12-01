@@ -87,6 +87,10 @@ interface StoreEntry {
   base_url: string;
   /** Landing only; must be served from an image host the CSP allows (src/images.ts). */
   logo_url?: string;
+  /** Landing only: "left" keeps just the symbol at the start of a wide wordmark, for the round logo. */
+  logo_crop?: 'left';
+  /** Landing only: one line about what the store sells. */
+  description?: string;
   active: boolean;
 }
 
@@ -117,23 +121,28 @@ function storeLogo(store: StoreEntry): string {
     if (!store.logo_url.startsWith('https://') || !IMAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
       throw new Error(`config/stores.yaml: store "${store.key}" logo_url must be https:// on ${IMAGE_HOST_SUFFIXES.join(' or ')}`);
     }
-    return `<span class="store-logo"><img src="${escapeHtml(store.logo_url)}" alt="" height="40" loading="lazy" decoding="async" /></span>`;
+    if (store.logo_crop !== undefined && store.logo_crop !== 'left') {
+      throw new Error(`config/stores.yaml: store "${store.key}" logo_crop must be "left"`);
+    }
+    const crop = store.logo_crop === 'left' ? ' store-logo-crop-left' : '';
+    return `<img class="store-logo${crop}" src="${escapeHtml(store.logo_url)}" alt="" height="28" loading="lazy" decoding="async" />`;
   }
-  return `<span class="store-badge" aria-hidden="true">${escapeHtml(store.name.charAt(0).toUpperCase())}</span>`;
+  return `<span class="store-initial" aria-hidden="true">${escapeHtml(store.name.charAt(0).toUpperCase())}</span>`;
 }
 
 function storeCard(store: StoreEntry, countryNames: Intl.DisplayNames): string {
   const host = store.hosts[0].replace(/^www\./, '');
   const country = countryNames.of(store.country) ?? store.country;
+  const description = store.description ? `<span class="store-description">${escapeHtml(store.description)}</span>` : '';
   return [
     '<li>',
     `<a class="store" href="${escapeHtml(store.base_url)}" target="_blank" rel="noopener noreferrer">`,
-    storeLogo(store),
+    `<span class="store-mark">${storeLogo(store)}</span>`,
     '<span class="store-text">',
     `<span class="store-name">${escapeHtml(store.name)}</span>`,
+    description,
     `<span class="store-meta">${escapeHtml(host)} · ${escapeHtml(country)}</span>`,
     '</span>',
-    '<svg class="icon store-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
     '<span class="sr-only">(se abre en otra pestaña)</span>',
     '</a>',
     '</li>',
