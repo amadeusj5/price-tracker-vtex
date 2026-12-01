@@ -118,6 +118,38 @@ Siempre con este formato:
 - Cada request lee primero ese `rev`, una consulta mínima. Cuando termina una corrida, la clave cambia y la siguiente petición arma la respuesta de nuevo: nunca se sirve un dato anterior a la última corrida.
 - En el caché de Cloudflare, 200 y 404 se guardan 6 h (`public, max-age=21600`). Al navegador se le envía `public, max-age=60`; los demás errores → `no-store`.
 
+## Conteo de búsquedas
+
+Cada `GET /v1/history` válido escribe un punto en el dataset `price_tracker_searches` de Workers Analytics Engine (`src/usage.ts`), antes de la caché, así que también cuentan las respuestas cacheadas:
+
+| Campo | Valor |
+|---|---|
+| `blob1` | `landing` (el `Origin` es `LANDING_ORIGIN`), `extension` (`chrome-extension://…`) u `other` |
+| `blob2` | Tienda (`index1` también) |
+| `blob3` | `found` (200), `not_tracked` (404) o `error` |
+| `blob4` | `url` o `sku`, según cómo se pidió |
+| `blob5` | El producto: el `skuId`, o el slug de la URL si no trae `skuId` (hasta 120 caracteres). Nunca la URL completa, cuyos parámetros pueden llevar datos de la persona |
+
+No se guarda la IP ni nada de quien buscó: son totales por producto, sin sesión. Para verlo, en el panel de Cloudflare → Workers & Pages → Analytics Engine, o con la API de SQL:
+
+```sql
+SELECT blob1 AS origen, blob3 AS resultado, SUM(_sample_interval) AS busquedas
+FROM price_tracker_searches
+WHERE timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY origen, resultado
+```
+
+Lo más buscado que todavía no seguimos:
+
+```sql
+SELECT blob2 AS tienda, blob5 AS producto, SUM(_sample_interval) AS busquedas
+FROM price_tracker_searches
+WHERE blob3 = 'not_tracked' AND timestamp > NOW() - INTERVAL '30' DAY
+GROUP BY tienda, producto
+ORDER BY busquedas DESC
+LIMIT 20
+```
+
 ## CORS y seguridad
 
 - `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, OPTIONS`, `Access-Control-Max-Age: 86400`. `OPTIONS` responde 204.

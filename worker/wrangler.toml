@@ -8,5 +8,13 @@ compatibility_flags = ["nodejs_compat"]
 binding = "HYPERDRIVE"
 id = "HYPERDRIVE_ID_PLACEHOLDER"
 
+# One data point per history request: landing or extension, store, found or not (src/usage.ts).
+[[analytics_engine_datasets]]
+binding = "SEARCHES"
+dataset = "price_tracker_searches"
+
+[vars]
+LANDING_ORIGIN = "https://price-tracker-vtex.netlify.app"
+
 [observability]
 enabled = true

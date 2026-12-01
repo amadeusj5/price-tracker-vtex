@@ -8,6 +8,7 @@ import { cacheControlFor, EDGE_CACHE_CONTROL, errorResponse, jsonResponse } from
 import { findHealth, findLastFinishedRun, findSkuById, findSkuByProductUrl, findTimeline, findVariants } from './queries';
 import { historyCacheKey, parseHistoryQuery, type HistoryQuery } from './resolve';
 import { allStores } from './stores';
+import { countSearch } from './usage';
 
 /** The cache key for the data as of the latest finished run. */
 export function withRevision(cacheKey: string, lastRun: Date | null): string {
@@ -88,7 +89,9 @@ export async function handleHistory(request: Request, env: Env, ctx: ExecutionCo
   const requestUrl = new URL(request.url);
   const query = parseHistoryQuery(requestUrl.searchParams);
   const cacheKey = historyCacheKey(requestUrl.origin, query);
-  return cached(env, ctx, cacheKey, query.store.key, () => loadHistory(env, query));
+  const response = await cached(env, ctx, cacheKey, query.store.key, () => loadHistory(env, query));
+  countSearch(env, request, query, response.status);
+  return response;
 }
 
 export async function handleHealth(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
