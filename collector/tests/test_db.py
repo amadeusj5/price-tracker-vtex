@@ -11,11 +11,12 @@ def product(product_id="p1", link_text=None, name="Producto"):
     return ProductRow("sinsa_ni", product_id, link_text or f"slug-{product_id}", name, None, "/A/")
 
 
-def sku(sku_id="s1", product_id="p1", price="100.00", list_price=None, available=True, valid_offer=True, position=0):
+def sku(sku_id="s1", product_id="p1", price="100.00", list_price=None, available=True, valid_offer=True, position=0,
+        images=()):
     price_value = Decimal(price) if price is not None else None
     list_value = Decimal(list_price) if list_price else price_value
     return SkuRow("sinsa_ni", product_id, sku_id, f"SKU {sku_id}", None, position, price_value, list_value,
-                  available, valid_offer)
+                  available, valid_offer, tuple(images))
 
 
 class Runner:
@@ -198,3 +199,13 @@ def test_cap_errors_keeps_a_summary():
 
     assert len(capped) == db.MAX_STORED_ERRORS + 1
     assert capped[-1] == {"kind": "summary", "total": 500, "by_kind": {"price_not_positive": 500}}
+
+
+def test_sku_photos_follow_the_latest_run_without_writing_price_events(conn):
+    runner = Runner(conn)
+    runner.run([product()], [sku(images=["https://x.vteximg.com.br/a.jpg", "https://x.vteximg.com.br/b.jpg"])])
+    runner.run([product()], [sku(images=["https://x.vteximg.com.br/c.jpg"])])
+
+    urls = conn.execute("SELECT image_urls FROM skus WHERE sku_id = 's1'").fetchone()[0]
+    assert urls == ["https://x.vteximg.com.br/c.jpg"]
+    assert len(events(conn)) == 1

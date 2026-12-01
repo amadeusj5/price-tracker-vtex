@@ -26,11 +26,17 @@ class Seller(BaseModel):
     commertialOffer: CommertialOffer
 
 
+class Image(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    imageUrl: str | None = None
+
+
 class Item(BaseModel):
     model_config = ConfigDict(extra="ignore")
     itemId: str
     name: str | None = None
     ean: str | None = None
+    images: list[Image] = Field(default_factory=list)
     sellers: list[Seller] = Field(default_factory=list)
 
 
@@ -68,6 +74,16 @@ class SkuRow:
     available: bool
     # False: the SKU was seen (last_checked_at moves) but its offer is unusable, so no event is written.
     valid_offer: bool
+    image_urls: tuple[str, ...] = ()
+
+
+MAX_IMAGES = 3
+
+
+def image_urls(item: Item) -> tuple[str, ...]:
+    """The first photos of a SKU, https only: the landing shows them as thumbnails."""
+    urls = [image.imageUrl.strip() for image in item.images if image.imageUrl]
+    return tuple(url for url in urls if url.startswith("https://"))[:MAX_IMAGES]
 
 
 def clean_name(value: str | None) -> str:
@@ -132,6 +148,7 @@ def normalize_sku(
         name=name,
         ean=_blank_to_none(item.ean),
         position=position,
+        image_urls=image_urls(item),
     )
     unusable = SkuRow(**base, price=None, list_price=None, available=False, valid_offer=False)
 

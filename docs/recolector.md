@@ -61,6 +61,7 @@ Solo las corridas `success` cuentan para la regla de inactividad y para cerrar h
 | `skus.name` | `items[i].name` | se quitan `&` y espacios iniciales |
 | `skus.ean` | `items[i].ean` | `NULL` si viene vacío |
 | `skus.position` | índice `i` | 0 = variante por defecto |
+| `skus.image_urls` | `items[i].images[].imageUrl` | las 3 primeras `https://`; se reemplazan en cada corrida y no generan eventos |
 | `price` | `items[i].sellers[s].commertialOffer.Price` | `s` según `seller` (ver abajo) |
 | `list_price` | `…commertialOffer.ListPrice` | si es 0 o menor que `price`, se usa `price` |
 | `available` | `AvailableQuantity > 0` | `99999` es un valor de relleno de VTEX; solo significa "disponible" |

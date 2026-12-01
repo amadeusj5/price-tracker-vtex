@@ -141,3 +141,28 @@ def test_helpers():
     assert canonical_sku("000") == "0"
     assert deepest_category(["/A/", "/A/B/C/", "/A/B/"]) == "/A/B/C/"
     assert deepest_category([]) is None
+
+
+def test_keeps_the_first_three_https_photos_of_each_sku(sinsa_products):
+    raw = sinsa_products[0]
+    raw["items"][0]["images"] = [
+        {"imageUrl": "http://insecure.test/0.jpg"},
+        {"imageUrl": "https://b2csinsa.vteximg.com.br/arquivos/ids/1/a.jpg"},
+        {"imageUrl": None},
+        {"imageUrl": "https://b2csinsa.vteximg.com.br/arquivos/ids/2/b.jpg"},
+        {"imageUrl": "https://b2csinsa.vteximg.com.br/arquivos/ids/3/c.jpg"},
+        {"imageUrl": "https://b2csinsa.vteximg.com.br/arquivos/ids/4/d.jpg"},
+    ]
+
+    _, skus, _ = normalize_product("sinsa_ni", raw)
+
+    assert skus[0].image_urls == (
+        "https://b2csinsa.vteximg.com.br/arquivos/ids/1/a.jpg",
+        "https://b2csinsa.vteximg.com.br/arquivos/ids/2/b.jpg",
+        "https://b2csinsa.vteximg.com.br/arquivos/ids/3/c.jpg",
+    )
+
+
+def test_a_sku_without_photos_has_none(sinsa_products):
+    _, skus, _ = normalize_product("sinsa_ni", sinsa_products[0])
+    assert skus[0].image_urls == ()

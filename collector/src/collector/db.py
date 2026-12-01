@@ -188,7 +188,8 @@ CREATE TEMP TABLE tmp_skus (
   price        NUMERIC(12,2),
   list_price   NUMERIC(12,2),
   available    BOOLEAN NOT NULL,
-  valid_offer  BOOLEAN NOT NULL
+  valid_offer  BOOLEAN NOT NULL,
+  image_urls   TEXT[] NOT NULL
 ) ON COMMIT DROP;
 """
 
@@ -219,8 +220,8 @@ ON CONFLICT (store_key, product_id) DO UPDATE
 
 UPSERT_SKUS_SQL = """
 INSERT INTO skus (product_fk, store_key, sku_id, name, ean, position,
-                  first_seen_at, last_seen_at, last_checked_at, active)
-SELECT p.id, t.store_key, t.sku_id, t.name, t.ean, t.position, %(ts)s, %(ts)s, %(ts)s, TRUE
+                  first_seen_at, last_seen_at, last_checked_at, active, image_urls)
+SELECT p.id, t.store_key, t.sku_id, t.name, t.ean, t.position, %(ts)s, %(ts)s, %(ts)s, TRUE, t.image_urls
   FROM tmp_skus t
   JOIN products p ON p.store_key = t.store_key AND p.product_id = t.product_id
 ON CONFLICT (store_key, sku_id) DO UPDATE
@@ -230,7 +231,8 @@ ON CONFLICT (store_key, sku_id) DO UPDATE
        position = EXCLUDED.position,
        last_seen_at = EXCLUDED.last_seen_at,
        last_checked_at = EXCLUDED.last_checked_at,
-       active = TRUE
+       active = TRUE,
+       image_urls = EXCLUDED.image_urls
 """
 
 # t.price is NULL only for out-of-stock SKUs that VTEX sent without a price: the last known
@@ -305,7 +307,7 @@ def write_snapshot(
                     copy.write_row((p.store_key, p.product_id, p.link_text, p.name, p.brand, p.category_path))
             with cur.copy(
                 "COPY tmp_skus (store_key, product_id, sku_id, name, ean, position, price, list_price,"
-                " available, valid_offer) FROM STDIN"
+                " available, valid_offer, image_urls) FROM STDIN"
             ) as copy:
                 for s in skus:
                     copy.write_row(
@@ -320,6 +322,7 @@ def write_snapshot(
                             s.list_price,
                             s.available,
                             s.valid_offer,
+                            list(s.image_urls),
                         )
                     )
             cur.execute("ANALYZE tmp_products")

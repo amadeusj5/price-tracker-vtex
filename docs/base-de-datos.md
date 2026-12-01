@@ -7,6 +7,7 @@ Postgres en Neon. El esquema vive en `db/migrations/` y `python -m collector mig
 | `001_init.sql` | Tablas, índices y las filas iniciales de `stores` |
 | `002_worker_ro.sql` | Rol `worker_ro` de solo lectura para el Worker |
 | `003_store_settings.sql` | `timezone` y `locale` en `stores` |
+| `004_sku_images.sql` | `image_urls` en `skus` |
 
 La tabla `stores` sigue a `config/stores.yaml`: `migrate`, `sync-stores` (antes de cada `analyze`) y cada `collect` actualizan sus filas, y una tienda quitada del archivo pasa a `active = false`.
 
@@ -16,7 +17,7 @@ La tabla `stores` sigue a `config/stores.yaml`: `migrate`, `sync-stores` (antes 
 |---|---|---|
 | `stores` | Tienda | `key`, `name`, `country`, `currency`, `base_url`, `timezone`, `locale`, `active` |
 | `products` | Producto de una tienda | `(store_key, product_id)` único, `link_text` (slug, único por tienda), `name`, `brand`, `category_path`, `first_seen_at`, `last_seen_at`, `active` |
-| `skus` | Variante de un producto | `(store_key, sku_id)` único, `product_fk`, `position` (0 = variante por defecto), `current_price`, `current_list_price`, `current_available`, `last_checked_at`, `active` |
+| `skus` | Variante de un producto | `(store_key, sku_id)` único, `product_fk`, `position` (0 = variante por defecto), `current_price`, `current_list_price`, `current_available`, `last_checked_at`, `image_urls` (hasta 3 fotos), `active` |
 | `price_events` | Cambio observado de un SKU | `(sku_fk, observed_at)` clave primaria, `price`, `list_price`, `available`, `run_id` |
 | `collector_runs` | Corrida del recolector por tienda | `status` (`running`, `success`, `partial`, `failed`), contadores, `errors` (JSONB) |
 | `price_stats` | SKU | Estadísticas calculadas (ver abajo) |
