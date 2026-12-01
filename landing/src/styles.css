@@ -798,14 +798,44 @@ code {
   gap: var(--space-4);
 }
 
-.footer-donate {
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
+/* On a phone the footer splits in two rows: the notice, then the donate button and GitHub. */
+@media (max-width: 600px) {
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
-.footer-donate:hover {
-  text-decoration: underline;
+.kofi-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: 7px;
+  background: #003978;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: var(--text-small);
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 1px 1px 0 rgb(0 0 0 / 20%);
+  transition: opacity 125ms ease;
+}
+
+.kofi-button:hover {
+  opacity: 0.85;
+}
+
+.kofi-button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.kofi-cup {
+  width: 22px;
+  height: 18px;
+  flex: none;
 }
 
 .footer-repo {
@@ -873,8 +903,7 @@ code {
 }
 
 .prose a,
-.footer p a,
-.footer-donate {
+.footer p a {
   color: var(--color-brand);
 }
 

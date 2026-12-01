@@ -102,11 +102,18 @@ function readSite() {
   return readSiteConfig().landing;
 }
 
-/** The "Invítame un café" link in the footer, or nothing while site.yaml has no donate_url. */
+/** A copy of Ko-fi's button, as plain HTML: their widget script would need a looser CSP and load a third party on every visit. */
+const CUP_ICON =
+  '<svg class="kofi-cup" viewBox="0 0 24 20" aria-hidden="true" focusable="false">' +
+  '<path d="M2 3h15v8a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6z" fill="#fff"/>' +
+  '<path d="M17 5h1.5a3.5 3.5 0 0 1 0 7H17" fill="none" stroke="#fff" stroke-width="2.2"/>' +
+  '<path d="M9.5 13.2 6.6 10.4a1.9 1.9 0 0 1 2.9-2.4 1.9 1.9 0 0 1 2.9 2.4z" fill="#ff5e5b"/></svg>';
+
+/** The "Invítame a un café" button in the footer, or nothing while site.yaml has no donate_url. */
 function donateLink(url: string | undefined): string {
   if (!url) return '';
   if (!/^https:\/\//.test(url)) throw new Error(`config/site.yaml: landing.donate_url must be https://, got "${url}"`);
-  return `<a class="footer-donate" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">☕ Invítame un café</a>`;
+  return `<a class="kofi-button" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${CUP_ICON}<span>Invítame a un café</span></a>`;
 }
 
 /** The Chrome Web Store button, or a "coming soon" note while the extension has no store page. */
