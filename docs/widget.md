@@ -62,6 +62,8 @@ Si `livePrice` difiere de `current.price`, el último tramo usa `livePrice` y ap
 
 **Formato:** moneda con `Intl.NumberFormat(store.locale, { style: 'currency', currency: store.currency })` ("C$3,360.00" en SINSA) y fechas, bandas de eventos y rangos en `store.timezone`, horario de verano incluido. Los textos son en español.
 
+**Estilo de la tarjeta:** quien monta el widget puede ajustar su tarjeta con propiedades CSS en el `host`, que atraviesan el Shadow DOM: `--ptni-card-border`, `--ptni-card-radius`, `--ptni-card-padding`, `--ptni-card-margin` y `--ptni-card-shadow`. Sin ellas se ve como en la extensión (borde de 1 px, radio de 8 px). La landing las usa para que la gráfica tenga el mismo radio y sombra que sus tarjetas.
+
 **Tamaño:** 100 % del contenedor, entre 320 y 900 px de ancho. La gráfica mide 260 px de alto en escritorio y 200 px en móvil.
 
 **Accesibilidad:** contraste AA, controles navegables con teclado y un `aria-label` en la gráfica con el resumen de precios.

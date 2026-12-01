@@ -1,6 +1,6 @@
 import type { HistoryResponse, MountWidget, WidgetHandle } from '../../packages/widget/src/types';
 import { fetchHistory, type FetchFailure, type HistoryQuery } from './api';
-import { MESSAGES, PASTE_FAILED, SHARE_COPIED, SHARE_FAILED } from './messages';
+import { MESSAGES, SHARE_COPIED, SHARE_FAILED } from './messages';
 import { parseProductUrl, variantUrl, type ParseError } from './parse-url';
 
 export interface AppDeps {
@@ -16,7 +16,6 @@ export interface AppDeps {
 interface Elements {
   form: HTMLFormElement;
   input: HTMLInputElement;
-  pasteButton: HTMLButtonElement;
   message: HTMLElement;
   retryButton: HTMLButtonElement;
   result: HTMLElement;
@@ -39,7 +38,6 @@ function findElements(doc: Document): Elements {
   return {
     form: requireElement(doc, 'search-form'),
     input: requireElement(doc, 'url-input'),
-    pasteButton: requireElement(doc, 'paste-button'),
     message: requireElement(doc, 'message'),
     retryButton: requireElement(doc, 'retry-button'),
     result: requireElement(doc, 'result'),
@@ -224,19 +222,6 @@ export function createApp(deps: AppDeps): App {
     }
   }
 
-  async function paste(): Promise<void> {
-    try {
-      const text = await win.navigator.clipboard.readText();
-      el.input.value = text;
-      await search(text);
-    } catch {
-      el.message.textContent = PASTE_FAILED;
-      el.message.hidden = false;
-      el.retryButton.hidden = true;
-      el.input.focus();
-    }
-  }
-
   el.form.addEventListener('submit', (event) => {
     event.preventDefault();
     void search(el.input.value);
@@ -246,10 +231,6 @@ export function createApp(deps: AppDeps): App {
   });
   el.shareButton.addEventListener('click', () => void share());
 
-  if (typeof win.navigator.clipboard?.readText === 'function') {
-    el.pasteButton.hidden = false;
-    el.pasteButton.addEventListener('click', () => void paste());
-  }
 
   const exampleButton = doc.getElementById('example-button');
   if (exampleButton !== null && deps.exampleUrl) {

@@ -17,12 +17,14 @@ const widgetCss = `
 }
 *, *::before, *::after { box-sizing: border-box; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The page that mounts the widget can restyle its card through these custom properties (they cross the shadow root). */
 .card {
   background: #ffffff;
-  border: 1px solid #d0d7de;
-  border-radius: 8px;
-  padding: 14px 16px;
-  margin: 12px 0;
+  border: var(--ptni-card-border, 1px solid #d0d7de);
+  border-radius: var(--ptni-card-radius, 8px);
+  padding: var(--ptni-card-padding, 14px 16px);
+  margin: var(--ptni-card-margin, 12px 0);
+  box-shadow: var(--ptni-card-shadow, none);
 }
 .header label { max-width: 100%; }
 .header select { width: 100%; }

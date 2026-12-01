@@ -57,7 +57,6 @@
                 placeholder="%SITE_EXAMPLE_URL%"
                 aria-describedby="message"
               />
-              <button id="paste-button" class="button button-secondary" type="button" hidden>Pegar</button>
             </div>
             <button class="button button-primary search-submit" type="submit">Ver historial</button>
           </form>
@@ -126,12 +125,10 @@
             <h2 id="extension-title" class="section-title">En la computadora, sin copiar enlaces</h2>
             <p class="section-lead">La extensión de Chrome muestra la misma gráfica debajo de las fotos de cada producto, mientras navegas la tienda.</p>
           </div>
-          <ol class="install">
-            <li>Descarga el código del repositorio y compila la extensión.</li>
-            <li>Abre <code>chrome://extensions</code> y activa el modo de desarrollador.</li>
-            <li>Elige <strong>Cargar descomprimida</strong> y selecciona la carpeta <code>extension/dist</code>.</li>
-            <li><a id="extension-guide-link" href="#" hidden>Ver la guía completa</a></li>
-          </ol>
+          <div class="extension-cta">
+            %SITE_EXTENSION_CTA%
+            <p class="cta-note">Para Chrome en computadora. En el celular, usa esta página.</p>
+          </div>
         </div>
       </section>
 

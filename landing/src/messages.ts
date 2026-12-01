@@ -29,4 +29,3 @@ export const MESSAGES: Record<ParseError | FetchFailure, string> = {
 
 export const SHARE_COPIED = 'Enlace copiado';
 export const SHARE_FAILED = 'No pudimos copiar el enlace';
-export const PASTE_FAILED = 'No pudimos leer el portapapeles. Pega el enlace a mano';

@@ -1,5 +1,6 @@
 # Public texts of the extension and the landing.
 extension:
+  store_url: ""   # Chrome Web Store page; empty shows "Próximamente"
   name: Historial de precios · SINSA y Simán
   description: Muestra el historial de precio de cada producto de SINSA y Simán Nicaragua, debajo de sus fotos.
 landing:

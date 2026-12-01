@@ -254,22 +254,3 @@ describe('share', () => {
     expect(writeText).toHaveBeenCalledWith(window.location.href);
   });
 });
-
-describe('paste button', () => {
-  it('is hidden without clipboard.readText', () => {
-    Object.defineProperty(window.navigator, 'clipboard', { value: {}, configurable: true });
-    start();
-    expect($('paste-button').hidden).toBe(true);
-  });
-
-  it('pastes and searches when clipboard.readText exists', async () => {
-    const readText = vi.fn().mockResolvedValue(`Mira ${SINSA}`);
-    Object.defineProperty(window.navigator, 'clipboard', { value: { readText }, configurable: true });
-    start();
-    expect($('paste-button').hidden).toBe(false);
-
-    $('paste-button').click();
-    await vi.waitFor(() => expect(liveWidget()?.opts.state).toBe('ready'));
-    expect($<HTMLInputElement>('url-input').value).toBe(SINSA);
-  });
-});

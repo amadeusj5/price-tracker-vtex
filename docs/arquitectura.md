@@ -82,7 +82,7 @@ Lista de `name`, `start` y `end` (fechas `YYYY-MM-DD`) y, opcional, `countries` 
 
 ### Textos públicos (`config/site.yaml`)
 
-Nombre y descripción de la extensión, y título, encabezado, subtítulo y descripción para compartir de la landing.
+Nombre, descripción y enlace a la Chrome Web Store (`store_url`) de la extensión, y título, encabezado, subtítulo, descripción para compartir y producto de ejemplo (`example_url`) de la landing.
 
 ### Ventanas de las estadísticas (`config/analysis.yaml`)
 

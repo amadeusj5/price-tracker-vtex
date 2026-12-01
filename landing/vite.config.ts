@@ -87,8 +87,19 @@ interface StoreEntry {
   active: boolean;
 }
 
+function readSiteConfig() {
+  return parse(readFileSync(`${CONFIG_DIR}site.yaml`, 'utf8'));
+}
+
 function readSite() {
-  return parse(readFileSync(`${CONFIG_DIR}site.yaml`, 'utf8')).landing;
+  return readSiteConfig().landing;
+}
+
+/** The Chrome Web Store button, or a "coming soon" note while the extension has no store page. */
+function extensionCta(storeUrl: string | undefined): string {
+  if (!storeUrl) return '<p class="soon">Próximamente en Chrome Web Store</p>';
+  if (!/^https:\/\//.test(storeUrl)) throw new Error(`config/site.yaml: extension.store_url must be https://, got "${storeUrl}"`);
+  return `<a class="button button-light" href="${escapeHtml(storeUrl)}" target="_blank" rel="noopener noreferrer">Agregar a Chrome</a>`;
 }
 
 function activeStores(): StoreEntry[] {
@@ -113,6 +124,7 @@ function storeCard(store: StoreEntry, countryNames: Intl.DisplayNames): string {
 // index.html carries %SITE_…% placeholders: texts from config/site.yaml, stores from config/stores.yaml.
 function siteTexts(): Plugin {
   const site = readSite();
+  const storeUrl: string | undefined = readSiteConfig().extension?.store_url;
   const stores = activeStores();
   const countryNames = new Intl.DisplayNames(['es'], { type: 'region' });
   const text: Record<string, string> = {
@@ -125,6 +137,7 @@ function siteTexts(): Plugin {
   };
   const html: Record<string, string> = {
     SITE_STORE_CARDS: stores.map((store) => storeCard(store, countryNames)).join('\n'),
+    SITE_EXTENSION_CTA: extensionCta(storeUrl),
   };
   return {
     name: 'ptni-site-texts',

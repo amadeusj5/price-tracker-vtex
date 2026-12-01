@@ -16,10 +16,7 @@ async function start(): Promise<void> {
     fetchImpl = mockFetch;
   }
 
-  if (__REPO_URL__ !== '') {
-    showLink('repo-link', __REPO_URL__);
-    showLink('extension-guide-link', `${__REPO_URL__}/blob/main/docs/extension.md`);
-  }
+  if (__REPO_URL__ !== '') showLink('repo-link', __REPO_URL__);
 
   createApp({
     doc: document,

@@ -17,7 +17,7 @@ Página estática en `landing/` para consultar el historial desde el celular, do
 
 ## Flujo
 
-1. El usuario pega el enlace (botón **Pegar** si el navegador permite leer el portapapeles) y toca **Ver historial**. También puede llegar con `?url=` en el enlace de la landing.
+1. El usuario pega el enlace y toca **Ver historial**. También puede llegar con `?url=` en el enlace de la landing.
 2. La landing valida la URL y llama a `GET {API_BASE_URL}/v1/history?url=…`. El Worker resuelve el SKU por el slug y el `?skuId=`.
 3. Se monta el widget. Si el producto tiene varias variantes aparece el selector; al cambiar de variante se pide `?store=&sku=` y se actualiza el mismo widget.
 4. Debajo del widget aparecen el nombre del producto, la tienda, **Abrir en la tienda** y **Compartir**.
@@ -32,7 +32,7 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 | Resultado | Mensajes, el widget y el producto; aparece al buscar y la página se desplaza hasta él |
 | Cómo funciona | Tres pasos: copiar, pegar, ver el historial |
 | Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su host y su país |
-| Extensión | Cómo instalarla sin empaquetar y el enlace a [extension.md](extension.md) en el repo |
+| Extensión | Botón **Agregar a Chrome** hacia la Chrome Web Store (`extension.store_url` de `site.yaml`); mientras esté vacío muestra "Próximamente en Chrome Web Store" |
 | Preguntas frecuentes | Precio "antes", cada cuánto se actualiza, "sin datos", productos sin historial, privacidad |
 
 El título, el encabezado, el subtítulo, la descripción para compartir y el ejemplo salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
