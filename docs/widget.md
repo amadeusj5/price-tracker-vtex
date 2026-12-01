@@ -38,7 +38,7 @@ interface WidgetOptions {
    | `pct_vs_median_90d` | "+18% vs. su mediana de 90 días (C$3,400.00)" |
    | `pct_vs_min_all` | "8% sobre su mínimo histórico (C$3,100.00)", o "En su mínimo histórico" si es 0 |
    | `list_price_change_30d` | "El precio sin descuento subió 30% en los últimos 30 días"; solo si el cambio es de al menos 5 % |
-   | `history_days` < 30 | "Historial de 12 días: las comparaciones serán más útiles con más datos" |
+   | `history_days` < 30 | "Historial de 12 días: las comparaciones serán más útiles con más datos" ("de 1 día", o "de menos de 1 día" el primer día) |
 
    Antes de esos chips van los del evento comercial, con "hoy" en la zona horaria de la tienda:
 

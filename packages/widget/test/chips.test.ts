@@ -59,6 +59,12 @@ describe('buildChips', () => {
     expect(buildChips(stats({ history_days: 12 }), fmt)).toEqual([
       'Historial de 12 días: las comparaciones serán más útiles con más datos',
     ]);
+    expect(buildChips(stats({ history_days: 1 }), fmt)).toEqual([
+      'Historial de 1 día: las comparaciones serán más útiles con más datos',
+    ]);
+    expect(buildChips(stats({ history_days: 0 }), fmt)).toEqual([
+      'Historial de menos de 1 día: las comparaciones serán más útiles con más datos',
+    ]);
     expect(buildChips(stats({ history_days: 30 }), fmt)).toEqual([]);
   });
 });

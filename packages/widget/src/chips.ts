@@ -4,6 +4,12 @@ import { formatAbsPct, formatSignedPct, type Formatters } from './format';
 const LIST_PRICE_CHANGE_THRESHOLD = 0.05;
 const SHORT_HISTORY_DAYS = 30;
 
+function historyLength(days: number): string {
+  if (days < 1) return 'Historial de menos de 1 día';
+  if (days === 1) return 'Historial de 1 día';
+  return `Historial de ${days} días`;
+}
+
 /** Neutral facts (docs/widget.md). Each chip only appears when its value is present. */
 export function buildChips(stats: HistoryStats | null, fmt: Formatters): string[] {
   if (!stats) return [];
@@ -30,7 +36,7 @@ export function buildChips(stats: HistoryStats | null, fmt: Formatters): string[
   }
 
   if (stats.history_days < SHORT_HISTORY_DAYS) {
-    chips.push(`Historial de ${stats.history_days} días: las comparaciones serán más útiles con más datos`);
+    chips.push(`${historyLength(stats.history_days)}: las comparaciones serán más útiles con más datos`);
   }
 
   return chips;
