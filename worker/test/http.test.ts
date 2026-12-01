@@ -62,15 +62,23 @@ describe('routing, methods and CORS', () => {
   });
 });
 
+// The seed keeps both stores succeeding every 6 h (UTC) from 2026-11-30 18:00 up to the moment the tests run.
+function lastSeededRun(now: Date): string {
+  const sixHours = 6 * 60 * 60 * 1000;
+  const lastRun = Math.max(Date.parse('2026-11-30T18:00:00Z'), Math.floor(now.getTime() / sixHours) * sixHours);
+  return new Date(lastRun).toISOString().replace('.000Z', 'Z');
+}
+
 describe('GET /v1/health', () => {
   it('reports the last successful run and active SKUs per configured store', async () => {
+    const lastRun = lastSeededRun(new Date());
     const response = await callApi('/v1/health');
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('application/json; charset=utf-8');
     expect((await response.json()) as HealthResponse).toEqual({
       stores: [
-        { key: 'sinsa_ni', last_success_at: '2026-11-30T18:00:00Z', skus_active: 4 },
-        { key: 'siman_ni', last_success_at: '2026-11-30T18:00:00Z', skus_active: 2 },
+        { key: 'sinsa_ni', last_success_at: lastRun, skus_active: 4 },
+        { key: 'siman_ni', last_success_at: lastRun, skus_active: 2 },
       ],
     });
   });
