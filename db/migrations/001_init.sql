@@ -1,4 +1,4 @@
--- Schema from docs/00-contexto-y-contratos.md §8 (frozen contract). Do not edit: add a new migration instead.
+-- Initial schema (docs/base-de-datos.md). Do not edit: add a new migration instead.
 
 CREATE TABLE stores (
   key         TEXT PRIMARY KEY,               -- 'sinsa_ni', 'siman_ni'
@@ -69,12 +69,12 @@ CREATE TABLE collector_runs (
 );
 CREATE INDEX collector_runs_store_idx ON collector_runs (store_key, started_at DESC);
 
--- Solo hechos calculados; sin veredictos ni etiquetas de juicio (decisión: opción B)
+-- Solo hechos calculados; sin veredictos ni etiquetas de juicio
 CREATE TABLE price_stats (
   sku_fk                 BIGINT PRIMARY KEY REFERENCES skus(id),
   computed_at            TIMESTAMPTZ NOT NULL,
   history_days           INT NOT NULL,
-  median_price_90d       NUMERIC(12,2),        -- precio habitual (ver doc 01 §6); NULL si no hay datos
+  median_price_90d       NUMERIC(12,2),        -- precio habitual; NULL si no hay datos
   pct_vs_median_90d      NUMERIC(8,4),         -- (actual - mediana) / mediana; 0.18 = +18 %
   min_price_all          NUMERIC(12,2),
   max_price_all          NUMERIC(12,2),
