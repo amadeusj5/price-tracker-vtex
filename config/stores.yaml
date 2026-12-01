@@ -37,3 +37,38 @@ stores:
     active: true
     extension:
       gallery: .vtex-store-components-3-x-productImagesContainer--product-images-pdp
+
+  # Walmart and La Unión are two sites of one VTEX account (Walmart Centroamérica): same product ids and
+  # categories, prices of their own. Stock is per branch and not public, so every SKU reads as available.
+  - key: walmart_ni
+    name: Walmart Nicaragua
+    country: NI
+    currency: NIO
+    timezone: America/Managua
+    locale: es-NI
+    base_url: https://www.walmart.com.ni
+    logo_url: https://walmartni.vtexassets.com/arquivos/favicon-196x196.png   # landing: the spark, transparent
+    description: Supermercado con abarrotes, frescos, electrónica y artículos para el hogar.   # landing
+    hosts: [www.walmart.com.ni, walmart.com.ni]
+    platform: vtex
+    variants: false
+    seller: first
+    sales_channel: null
+    active: true
+
+  - key: launion_ni
+    name: La Unión
+    country: NI
+    currency: NIO
+    timezone: America/Managua
+    locale: es-NI
+    base_url: https://www.launion.com.ni
+    logo_url: https://launionni.vtexassets.com/assets/vtex/assets-builder/launionni.store-theme/1.9.68/logo_launion___64553b176acc93177bc0a4cbac9426c7.svg   # landing; drawn for a dark background
+    logo_crop: right           # landing: show only the flower at the right of the wordmark
+    description: Supermercado con abarrotes, frescos, farmacia y artículos para el hogar.   # landing
+    hosts: [www.launion.com.ni, launion.com.ni]
+    platform: vtex
+    variants: false
+    seller: first
+    sales_channel: null
+    active: true

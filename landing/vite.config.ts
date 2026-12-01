@@ -87,8 +87,8 @@ interface StoreEntry {
   base_url: string;
   /** Landing only; must be served from an image host the CSP allows (src/images.ts). */
   logo_url?: string;
-  /** Landing only: "left" keeps just the symbol at the start of a wide wordmark, for the round logo. */
-  logo_crop?: 'left';
+  /** Landing only: keeps just the symbol at the start ("left") or end ("right") of a wide wordmark, for the round logo. */
+  logo_crop?: 'left' | 'right';
   /** Landing only: one line about what the store sells. */
   description?: string;
   active: boolean;
@@ -121,10 +121,10 @@ function storeLogo(store: StoreEntry): string {
     if (!store.logo_url.startsWith('https://') || !IMAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
       throw new Error(`config/stores.yaml: store "${store.key}" logo_url must be https:// on ${IMAGE_HOST_SUFFIXES.join(' or ')}`);
     }
-    if (store.logo_crop !== undefined && store.logo_crop !== 'left') {
-      throw new Error(`config/stores.yaml: store "${store.key}" logo_crop must be "left"`);
+    if (store.logo_crop !== undefined && store.logo_crop !== 'left' && store.logo_crop !== 'right') {
+      throw new Error(`config/stores.yaml: store "${store.key}" logo_crop must be "left" or "right"`);
     }
-    const crop = store.logo_crop === 'left' ? ' store-logo-crop-left' : '';
+    const crop = store.logo_crop ? ` store-logo-crop store-logo-crop-${store.logo_crop}` : '';
     return `<img class="store-logo${crop}" src="${escapeHtml(store.logo_url)}" alt="" height="28" loading="lazy" decoding="async" />`;
   }
   return `<span class="store-initial" aria-hidden="true">${escapeHtml(store.name.charAt(0).toUpperCase())}</span>`;

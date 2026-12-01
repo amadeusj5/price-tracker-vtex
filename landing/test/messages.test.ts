@@ -9,7 +9,7 @@ describe('messages built from config/stores.yaml', () => {
   });
 
   it('names every configured store and its main host', () => {
-    expect(MESSAGES.empty).toBe('Pega el enlace de un producto de SINSA o Simán Nicaragua');
-    expect(MESSAGES.unsupported_store).toBe('Por ahora solo funciona con sinsa.com.ni y ni.siman.com');
+    expect(MESSAGES.empty).toBe('Pega el enlace de un producto de SINSA, Simán Nicaragua, Walmart Nicaragua o La Unión');
+    expect(MESSAGES.unsupported_store).toBe('Por ahora solo funciona con sinsa.com.ni, ni.siman.com, walmart.com.ni y launion.com.ni');
   });
 });

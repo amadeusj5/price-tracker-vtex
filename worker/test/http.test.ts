@@ -79,6 +79,9 @@ describe('GET /v1/health', () => {
       stores: [
         { key: 'sinsa_ni', last_success_at: lastRun, skus_active: 4 },
         { key: 'siman_ni', last_success_at: lastRun, skus_active: 2 },
+        // Configured but not in the seed: no run yet.
+        { key: 'walmart_ni', last_success_at: null, skus_active: 0 },
+        { key: 'launion_ni', last_success_at: null, skus_active: 0 },
       ],
     });
   });

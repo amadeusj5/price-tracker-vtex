@@ -597,12 +597,19 @@ code {
   height: auto;
 }
 
-.store-logo-crop-left {
+.store-logo-crop {
   width: 30px;
   height: 28px;
   max-width: none;
   object-fit: cover;
+}
+
+.store-logo-crop-left {
   object-position: left center;
+}
+
+.store-logo-crop-right {
+  object-position: right center;
 }
 
 .store-initial {

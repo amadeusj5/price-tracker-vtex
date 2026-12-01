@@ -1,11 +1,11 @@
 # Public texts of the extension and the landing.
 extension:
   store_url: ""   # Chrome Web Store page; empty shows "Próximamente"
-  name: Historial de precios · SINSA y Simán
-  description: Muestra el historial de precio de cada producto de SINSA y Simán Nicaragua, debajo de sus fotos.
+  name: Historial de precios · Tiendas de Nicaragua
+  description: Muestra el historial de precio de cada producto de SINSA, Simán, Walmart y La Unión en Nicaragua, debajo de sus fotos.
 landing:
   brand: Historial de Precios - Nicaragua   # top bar
-  title: Historial de precios · SINSA y Simán Nicaragua
+  title: Historial de precios · Tiendas de Nicaragua
   heading: ¿Cuánto costaba antes?
   subtitle: Pega el enlace de un producto y mira su historial de precio
   share_description: Pega el enlace de un producto y mira cuánto ha costado antes.

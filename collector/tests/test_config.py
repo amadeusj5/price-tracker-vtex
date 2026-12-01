@@ -70,5 +70,5 @@ events:
 
 
 def test_the_repository_config_loads():
-    assert {store.key for store in load_stores()} == {"sinsa_ni", "siman_ni"}
+    assert {store.key for store in load_stores()} == {"sinsa_ni", "siman_ni", "walmart_ni", "launion_ni"}
     assert all(store.timezone == "America/Managua" for store in load_stores())

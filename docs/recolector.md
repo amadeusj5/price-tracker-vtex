@@ -27,7 +27,7 @@ Paquete Python (`collector/`) que recorre el catálogo de cada tienda por la API
 2. Cada hoja se pagina de 50 en 50. La primera página ya trae el total en `resources`. VTEX responde 206 en las páginas parciales y se trata como éxito.
 3. VTEX no acepta `_from` mayor a 2500, así que una consulta alcanza como máximo 2,550 resultados. Una hoja con más de 2,400 productos se divide por rangos de precio (`fq=P:[a TO b]`, con los espacios como `%20`): bisección con cortes en `x.xx5`, empezando en el precio más alto. La suma de las partes debe dar el total de la hoja. Una porción indivisible de hasta 2,550 productos se descarga entera; si pasa de eso se anota `split_unresolvable` en los errores de la corrida.
 4. En Simán un producto puede estar en varias hojas: se quitan los duplicados por `product_id`.
-5. El canal de venta (`sc`) solo se envía en las búsquedas si la tienda tiene `sales_channel`. Simán responde 401 si se envía, así que en SINSA y Simán es `null`.
+5. El canal de venta (`sc`) solo se envía en las búsquedas si la tienda tiene `sales_channel`. Simán responde 401 si se envía, así que en las cuatro tiendas es `null`.
 
 Volumen de una corrida completa: SINSA ~435 hojas y ~44 mil productos; Simán ~1,200 hojas, ~20 mil productos y ~61 mil SKUs. Son unas 2,600 peticiones y tarda ~7 min en Actions.
 

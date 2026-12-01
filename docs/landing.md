@@ -51,7 +51,7 @@ Sigue las reglas de diseño y los tokens de [Astryx](https://github.com/meta/ast
 
 | Caso | Mensaje |
 |---|---|
-| Vacío | "Pega el enlace de un producto de SINSA o Simán" |
+| Vacío | "Pega el enlace de un producto de SINSA, Simán Nicaragua, Walmart Nicaragua o La Unión" (los nombres salen de `stores.yaml`) |
 | No es una URL | "Eso no parece un enlace" |
 | Tienda no soportada | "Por ahora solo funciona con sinsa.com.ni y ni.siman.com" |
 | No es página de producto | "Abre la página del producto y copia ese enlace" |

@@ -73,7 +73,7 @@ describe('parseHistoryQuery', () => {
   });
 
   it('rejects an unknown store key', () => {
-    expect(errorOf(() => parse('store=walmart_ni&sku=1')).code).toBe('unsupported_store');
+    expect(errorOf(() => parse('store=amazon_us&sku=1')).code).toBe('unsupported_store');
   });
 });
 
