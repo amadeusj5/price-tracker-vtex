@@ -1,4 +1,4 @@
-"""CLI: python -m collector collect --store <key> | analyze | migrate | sync-stores | list-stores | dev-seed."""
+"""CLI: python -m collector collect --store <key> | analyze | migrate | sync-stores | list-stores | probe | dev-seed."""
 
 from __future__ import annotations
 
@@ -114,6 +114,19 @@ def cmd_dev_seed(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_probe(args: argparse.Namespace) -> int:
+    import httpx
+
+    from .probe import probe_store, render
+    from .vtex import USER_AGENT
+
+    headers = {"User-Agent": USER_AGENT}
+    with httpx.Client(headers=headers, timeout=20, follow_redirects=True) as http:
+        report = probe_store(args.url, http)
+    print(render(report), end="")
+    return 0 if report.is_vtex else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="collector")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -142,6 +155,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_list.add_argument("--at", help="ISO timestamp to evaluate instead of now (testing)")
     p_list.set_defaults(func=cmd_list_stores)
+
+    p_probe = sub.add_parser("probe", help="inspect a VTEX store and print a draft stores.yaml entry")
+    p_probe.add_argument("url", help="the store's base URL, e.g. https://www.sinsa.com.ni")
+    p_probe.set_defaults(func=cmd_probe)
 
     p_seed = sub.add_parser("dev-seed", help="export a small real sample as db/fixtures/dev_seed.sql")
     p_seed.add_argument("--out", default="db/fixtures/dev_seed.sql")
