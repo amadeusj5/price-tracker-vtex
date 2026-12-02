@@ -11,9 +11,12 @@ const STALE_AFTER = '24 hours';
 // SKU, and events where only list_price or availability changed, are not changes.
 function changesSince(sql: Sql, days: number) {
   return sql`
-    SELECT k.store_key, k.name AS sku_name, e.observed_at, e.price::float8 AS price, prev.price::float8 AS previous_price
+    SELECT k.store_key, k.name AS sku_name, k.sku_id, pr.link_text, st.base_url,
+           e.observed_at, e.price::float8 AS price, prev.price::float8 AS previous_price
     FROM price_events e
     JOIN skus k ON k.id = e.sku_fk
+    JOIN products pr ON pr.id = k.product_fk
+    JOIN stores st ON st.key = k.store_key
     JOIN LATERAL (
       SELECT p.price FROM price_events p
       WHERE p.sku_fk = e.sku_fk AND p.observed_at < e.observed_at
@@ -93,10 +96,15 @@ export async function dailyChanges(sql: Sql, days: number): Promise<DailyChanges
   return rows.map((row) => ({ day: row.day, drops: row.drops, rises: row.rises }));
 }
 
+/** The SKU's page at its store, as the API builds it (worker/src/history.ts), with ?skuId= so a variant opens as itself. */
+export function productUrl(baseUrl: string, linkText: string, skuId: string): string {
+  return `${baseUrl.replace(/\/+$/, '')}/${encodeURIComponent(linkText)}/p?skuId=${encodeURIComponent(skuId)}`;
+}
+
 export async function biggestMovers(sql: Sql, days: number, limit: number): Promise<PriceMover[]> {
   const rows = await sql`
     WITH changes AS (${changesSince(sql, days)})
-    SELECT store_key, sku_name, previous_price, price, observed_at,
+    SELECT store_key, sku_name, sku_id, link_text, base_url, previous_price, price, observed_at,
            (price - previous_price) / previous_price AS change
     FROM changes
     WHERE previous_price > 0
@@ -106,6 +114,7 @@ export async function biggestMovers(sql: Sql, days: number, limit: number): Prom
   return rows.map((row) => ({
     storeKey: row.store_key,
     skuName: row.sku_name,
+    url: productUrl(row.base_url, row.link_text, row.sku_id),
     previousPrice: row.previous_price,
     price: row.price,
     change: row.change,

@@ -1,6 +1,6 @@
 import type postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { biggestMovers, countRuns, dailyChanges, productNames, recentRuns, runsSummary, storeSummaries } from '../src/queries';
+import { biggestMovers, countRuns, dailyChanges, productNames, productUrl, recentRuns, runsSummary, storeSummaries } from '../src/queries';
 import { prepareReadOnlyDatabase } from './db';
 
 let sql: postgres.Sql;
@@ -66,6 +66,15 @@ describe('biggestMovers', () => {
     ]);
     expect(movers[0].change).toBeCloseTo(0.5);
     expect(movers[1].change).toBeCloseTo(-0.2);
+  });
+
+  it('links each change to the SKU page at its store', async () => {
+    const [perfume] = await biggestMovers(sql, 30, 1);
+    expect(perfume.url).toBe('https://ni.siman.com/perfume-4/p?skuId=41');
+  });
+
+  it('builds store links from the base URL, slug and SKU', () => {
+    expect(productUrl('https://www.sinsa.com.ni/', 'cemento-gris', '100397771')).toBe('https://www.sinsa.com.ni/cemento-gris/p?skuId=100397771');
   });
 
   it('respects the range and the limit', async () => {

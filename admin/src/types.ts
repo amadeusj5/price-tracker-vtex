@@ -23,6 +23,8 @@ export interface DailyChanges {
 export interface PriceMover {
   storeKey: string;
   skuName: string;
+  /** The SKU's page at its store. */
+  url: string;
   previousPrice: number;
   price: number;
   /** (price − previous) / previous, as a fraction. */

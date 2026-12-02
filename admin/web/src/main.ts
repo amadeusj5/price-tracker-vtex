@@ -40,6 +40,17 @@ function chip(kind: string, iconText: string, label: string): HTMLElement {
   return el('span', `chip chip-${kind}`, icon, label);
 }
 
+/** A link to a store page, opened in a new tab; only https links are shown as links. */
+function storeLink(url: string, text: string): HTMLElement {
+  if (!url.startsWith('https://')) return el('span', 'mover-name', text);
+  const link = el('a', 'mover-name', text) as HTMLAnchorElement;
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.title = `${text} (abre la tienda en otra pestaña)`;
+  return link;
+}
+
 function statusChip(status: RunStatus): HTMLElement {
   return chip(status, STATUS_ICON[status], STATUS_LABEL[status]);
 }
@@ -271,7 +282,7 @@ function renderChanges({ daily, movers }: ChangesData): void {
         el(
           'div',
           'mover-text',
-          el('span', 'mover-name', mover.skuName),
+          storeLink(mover.url, mover.skuName),
           el('span', 'mover-detail', storeName(mover.storeKey)),
           el('span', 'mover-prices', `${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
         ),
