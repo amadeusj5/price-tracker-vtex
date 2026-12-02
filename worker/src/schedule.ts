@@ -4,8 +4,6 @@ import type { Env } from './env';
 // Keep these in step with [triggers] crons in wrangler.toml.
 export const REGULAR_CRON = '7 */6 * * *';
 export const EVENT_CRON = '7 2,4,8,10,14,16,20,22 * * *';
-// TEMPORARY end-to-end check of the triggers: runs like an event slot (gate only outside events). Remove after the test.
-export const TEST_CRON = '*/5 * * * *';
 
 export interface DispatchRequest {
   url: string;
@@ -14,7 +12,7 @@ export interface DispatchRequest {
 
 /** The GitHub API call that runs collect.yml; event slots only collect stores inside an event window. */
 export function collectDispatch(env: Env, cron: string): DispatchRequest {
-  const inputs = cron === EVENT_CRON || cron === TEST_CRON ? { event_only: 'true' } : {};
+  const inputs = cron === EVENT_CRON ? { event_only: 'true' } : {};
   return {
     url: `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${env.COLLECT_WORKFLOW}/dispatches`,
     init: {
@@ -32,7 +30,7 @@ export function collectDispatch(env: Env, cron: string): DispatchRequest {
 }
 
 export async function runScheduledCollect(env: Env, cron: string, fetcher: typeof fetch = fetch): Promise<void> {
-  if (cron !== REGULAR_CRON && cron !== EVENT_CRON && cron !== TEST_CRON) throw new Error(`unknown cron "${cron}"`);
+  if (cron !== REGULAR_CRON && cron !== EVENT_CRON) throw new Error(`unknown cron "${cron}"`);
   if (!env.GITHUB_DISPATCH_TOKEN || !env.GITHUB_REPO || !env.COLLECT_WORKFLOW) {
     throw new Error('GITHUB_DISPATCH_TOKEN, GITHUB_REPO and COLLECT_WORKFLOW must be set');
   }

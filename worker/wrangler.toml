@@ -21,7 +21,7 @@ COLLECT_WORKFLOW = "collect.yml"
 # They start the collector through GitHub's API (src/schedule.ts); GitHub's own schedule fires hours late or not at all on the free plan.
 # The second one only collects stores inside an event window. Needs the GITHUB_DISPATCH_TOKEN secret.
 [triggers]
-crons = ["7 */6 * * *", "7 2,4,8,10,14,16,20,22 * * *", "*/5 * * * *"]   # TEMPORARY: */5 is an end-to-end test, remove after
+crons = ["7 */6 * * *", "7 2,4,8,10,14,16,20,22 * * *"]
 
 [observability]
 enabled = true
