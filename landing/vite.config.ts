@@ -135,10 +135,22 @@ function donateLink(url: string | undefined): string {
 }
 
 /** The Chrome Web Store button, or a "coming soon" note while the extension has no store page. */
+// Our own button: Google's rules allow its Chrome Web Store logo only inside its official, unmodified badge.
+const PUZZLE_ICON =
+  '<svg class="cws-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<path d="M10 3a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z" fill="currentColor"/></svg>';
+
+/** The "Agregar a Chrome" button, or a "coming soon" note while the extension has no store page. */
 function extensionCta(storeUrl: string | undefined): string {
   if (!storeUrl) return '<p class="soon">Próximamente en Chrome Web Store</p>';
   if (!/^https:\/\//.test(storeUrl)) throw new Error(`config/site.yaml: extension.store_url must be https://, got "${storeUrl}"`);
-  return `<a class="button button-light" href="${escapeHtml(storeUrl)}" target="_blank" rel="noopener noreferrer">Agregar a Chrome</a>`;
+  return [
+    `<a class="cws-button" href="${escapeHtml(storeUrl)}" target="_blank" rel="noopener noreferrer">`,
+    PUZZLE_ICON,
+    '<span class="cws-button-text"><span class="cws-button-big">Agregar a Chrome</span><span class="cws-button-small">Gratis · Chrome Web Store</span></span>',
+    '<span class="sr-only">(se abre en otra pestaña)</span>',
+    '</a>',
+  ].join('');
 }
 
 function activeStores(): StoreEntry[] {

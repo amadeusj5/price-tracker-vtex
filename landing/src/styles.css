@@ -670,17 +670,12 @@ code {
   color: var(--color-brand);
 }
 
-.split {
-  display: grid;
-  gap: var(--space-6);
-  align-items: center;
-}
-
 .extension-cta {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
+  margin-top: var(--space-6);
 }
 
 .button-small {
@@ -702,13 +697,57 @@ code {
   stroke-linejoin: round;
 }
 
-.button-light {
-  color: var(--color-text-primary);
-  background: var(--color-background-surface);
+.cws-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-6) var(--space-3) var(--space-5);
+  border-radius: var(--radius-element);
+  background: linear-gradient(160deg, var(--color-brand-bright) 0%, var(--color-brand) 100%);
+  color: var(--color-on-brand);
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgb(0 103 206 / 35%);
+  transition: transform 125ms ease, box-shadow 125ms ease;
 }
 
-.button-light:hover {
-  background: var(--color-brand-soft);
+.cws-button:hover {
+  box-shadow: 0 12px 32px rgb(0 103 206 / 50%);
+  transform: translateY(-1px);
+}
+
+.cws-button:focus-visible {
+  outline: 2px solid var(--color-on-brand);
+  outline-offset: 3px;
+}
+
+.cws-button-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.cws-button-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.cws-button-big {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.cws-button-small {
+  font-size: 0.8125rem;
+  color: var(--color-brand-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cws-button,
+  .cws-button:hover {
+    transform: none;
+  }
 }
 
 .soon {
@@ -717,12 +756,6 @@ code {
   border-radius: var(--radius-full);
   background: rgb(255 255 255 / 12%);
   font-weight: 600;
-}
-
-.cta-note {
-  margin: 0;
-  font-size: var(--text-small);
-  color: var(--color-on-dark-secondary);
 }
 
 .faq {
@@ -763,10 +796,6 @@ code {
 
   .stores {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .split {
-    grid-template-columns: 1fr 1fr;
   }
 }
 
