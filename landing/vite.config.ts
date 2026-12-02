@@ -79,6 +79,7 @@ function securityHeaders(apiBaseUrl: string, mode: string, analyticsToken: strin
         source: [
           '/*',
           `  Content-Security-Policy: ${csp}`,
+          '  Cross-Origin-Opener-Policy: same-origin',
           '  Referrer-Policy: no-referrer',
           '  X-Content-Type-Options: nosniff',
           '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
@@ -177,7 +178,7 @@ function storeLogo(store: StoreEntry): string {
       throw new Error(`config/stores.yaml: store "${store.key}" logo_crop must be "left" or "right"`);
     }
     const crop = store.logo_crop ? ` store-logo-crop store-logo-crop-${store.logo_crop}` : '';
-    return `<img class="store-logo${crop}" src="${escapeHtml(store.logo_url)}" alt="" height="28" loading="lazy" decoding="async" />`;
+    return `<img class="store-logo${crop}" src="${escapeHtml(store.logo_url)}" alt="" width="28" height="28" loading="lazy" decoding="async" />`;
   }
   return `<span class="store-initial" aria-hidden="true">${escapeHtml(store.name.charAt(0).toUpperCase())}</span>`;
 }
@@ -199,6 +200,14 @@ function storeCard(store: StoreEntry, countryNames: Intl.DisplayNames): string {
     '</a>',
     '</li>',
   ].join('');
+}
+
+/** rel=canonical for a built page, or nothing while site.yaml has no site_url. */
+function canonicalTag(siteUrl: string | undefined, pagePath: string): string {
+  if (!siteUrl) return '';
+  if (!/^https:\/\/.+\/$/.test(siteUrl)) throw new Error(`config/site.yaml: landing.site_url must be https:// and end in /, got "${siteUrl}"`);
+  const route = pagePath.replace(/^\//, '').replace(/index\.html$/, '');
+  return `<link rel="canonical" href="${escapeHtml(siteUrl + route)}" />`;
 }
 
 // index.html carries %SITE_…% placeholders: texts from config/site.yaml, stores from config/stores.yaml.
@@ -228,8 +237,9 @@ function siteTexts(analyticsToken: string): Plugin {
   };
   return {
     name: 'ptni-site-texts',
-    transformIndexHtml(page) {
+    transformIndexHtml(page, ctx) {
       return page.replace(/%(SITE_[A-Z_]+)%/g, (placeholder, key: string) => {
+        if (key === 'SITE_CANONICAL') return canonicalTag(site.site_url, ctx.path);
         if (key in html) return html[key];
         if (key in text) return escapeHtml(text[key]);
         throw new Error(`index.html: unknown placeholder ${placeholder}`);

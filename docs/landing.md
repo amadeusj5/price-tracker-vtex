@@ -11,7 +11,7 @@ Página estática en `landing/` para consultar el historial desde el celular, do
 | `src/main.ts`, `src/app.ts` | Flujo de búsqueda, variantes, compartir |
 | `src/parse-url.ts` | Validación de la URL en el cliente |
 | `src/api.ts` | Llamadas al Worker |
-| `src/widget.ts` | Carga el widget de `packages/widget` |
+| `src/widget.ts` | Carga el widget de `packages/widget` en un chunk aparte, en la primera búsqueda (o al enfocar el campo), para que la portada no lo descargue |
 | `src/images.ts` | Miniaturas de VTEX (`/arquivos/ids/<id>-240-240/`) y los hosts de imágenes permitidos |
 | `src/messages.ts` | Mensajes; los de tiendas se arman con los nombres y hosts de `config/stores.yaml` |
 | `src/dev/` | API simulada y widget de prueba para desarrollo |
@@ -39,7 +39,7 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 | Privacidad | Página aparte, `/privacidad/` (`privacidad/index.html`): qué se envía al servidor, qué hace la extensión y qué registro técnico guarda el alojamiento, sin nombrar proveedores ni servicios internos. Es la política que pide la Chrome Web Store |
 | Pie | Una sola fila: el aviso de datos públicos con el enlace a **Privacidad** y, a la derecha, el botón **¿Un cafecito?** de Ko-fi (`landing.donate_url` de `site.yaml`; oculto si está vacío), copiado en HTML y CSS en lugar del widget de Ko-fi para no cargar scripts de terceros y el ícono de GitHub hacia el código (`REPO_URL`; oculto si está vacío) |
 
-El nombre de la barra superior, el título, el encabezado, el subtítulo, la descripción para compartir y los ejemplos salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
+El nombre de la barra superior, el título, el encabezado, el subtítulo, la descripción para compartir los ejemplos y el `rel=canonical` (`landing.site_url`) salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
 
 ## Diseño
 
@@ -70,7 +70,7 @@ Los errores los muestra la landing; el widget solo se monta en `loading` y `read
 
 ## Seguridad
 
-El build genera `dist/_headers`, que Netlify aplica a todo el sitio: una política de seguridad (CSP) que solo permite el propio sitio, el origen de `API_BASE_URL` y, para las fotos, los servidores de imágenes de VTEX (`*.vteximg.com.br` y `*.vtexassets.com`), `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` y `Permissions-Policy`. Los archivos de `assets/` se guardan en caché un año (llevan hash en el nombre).
+El build genera `dist/_headers`, que Netlify aplica a todo el sitio: una política de seguridad (CSP) que solo permite el propio sitio, el origen de `API_BASE_URL` y, para las fotos, los servidores de imágenes de VTEX (`*.vteximg.com.br` y `*.vtexassets.com`), `frame-ancestors 'none'`, `Cross-Origin-Opener-Policy: same-origin`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` y `Permissions-Policy`. Los archivos de `assets/` se guardan en caché un año (llevan hash en el nombre).
 
 ## Desarrollo
 

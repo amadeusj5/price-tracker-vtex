@@ -4,6 +4,7 @@ extension:
   name: Historial de precios · Tiendas de Nicaragua
   description: Muestra el historial de precio de cada producto de SINSA, Simán, Walmart y La Unión en Nicaragua, debajo de sus fotos.
 landing:
+  site_url: https://price-tracker-vtex.netlify.app/   # public address, for rel=canonical; empty leaves it out
   brand: Historial de Precios - Nicaragua   # top bar
   title: Historial de precios · Tiendas de Nicaragua
   heading: ¿Cuánto costaba antes?
