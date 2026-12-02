@@ -65,7 +65,8 @@ tr:last-child td { border-bottom: 0; }
 .bar-rise { background: var(--rise); border-radius: 2px 2px 0 0; }
 .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); }
 
-.movers { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.movers { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; max-height: 300px; overflow: auto; }
+.movers:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
 .movers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .movers li.mover { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 12px; row-gap: 2px; }
 .mover .mover-detail { grid-column: 1 / -1; }
