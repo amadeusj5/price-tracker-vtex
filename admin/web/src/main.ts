@@ -272,7 +272,8 @@ function renderChanges({ daily, movers }: ChangesData): void {
           'div',
           'mover-text',
           el('span', 'mover-name', mover.skuName),
-          el('span', 'mover-detail', `${storeName(mover.storeKey)} · ${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
+          el('span', 'mover-detail', storeName(mover.storeKey)),
+          el('span', 'mover-prices', `${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
         ),
         el(
           'span',

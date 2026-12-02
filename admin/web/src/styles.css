@@ -72,6 +72,7 @@ tr:last-child td { border-bottom: 0; }
 .mover-name, .mover-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mover-name { font-size: 14px; font-weight: 600; }
 .mover-detail { font-size: 13px; color: var(--text-2); }
+.mover-prices { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mover-pct { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 9999px; white-space: nowrap; }
 .mover-pct.drop { background: var(--brand-soft); }
 .mover-pct.rise { background: var(--rise-soft); }

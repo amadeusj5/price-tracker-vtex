@@ -35,7 +35,8 @@ export function formatDay(day: string): string {
 export function formatChange(fraction: number): string {
   const percent = Math.round(fraction * 100);
   if (percent === 0) return '0 %';
-  return percent > 0 ? `+${percent} %` : `−${Math.abs(percent)} %`;
+  const size = integer.format(Math.abs(percent));
+  return percent > 0 ? `+${size} %` : `−${size} %`;
 }
 
 /** Run length from start to finish: "45 s", "11 min", "1 h 05 min"; null while it is still running. */

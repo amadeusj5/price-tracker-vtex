@@ -6,6 +6,8 @@ describe('formatChange', () => {
     expect(formatChange(-0.35)).toBe('−35 %');
     expect(formatChange(0.221)).toBe('+22 %');
     expect(formatChange(0.001)).toBe('0 %');
+    expect(formatChange(321.59)).toBe('+32,159 %');
+    expect(formatChange(-0.999)).toBe('−100 %');
   });
 });
 
