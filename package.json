@@ -2,7 +2,7 @@
   "name": "price-tracker-vtex",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "worker", "extension", "landing"],
+  "workspaces": ["packages/*", "worker", "admin", "extension", "landing"],
   "scripts": {
     "gen:config": "node scripts/gen-config.mjs",
     "check:fixtures": "tsc -p fixtures/tsconfig.json"

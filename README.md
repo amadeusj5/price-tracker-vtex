@@ -28,6 +28,7 @@ Solo se guardan los cambios: una fila por SKU cada vez que cambia su precio, su 
 | `collector/` | Recolector, detector de cambios y estadísticas (Python) |
 | `db/migrations/` | Esquema de la base de datos |
 | `worker/` | API de solo lectura (Cloudflare Workers) |
+| `admin/` | Panel privado detrás de Cloudflare Access ([docs/admin.md](docs/admin.md)) |
 | `packages/widget/` | Gráfica compartida por la extensión y la landing |
 | `extension/` | Extensión de Chrome |
 | `landing/` | Página web para el celular |

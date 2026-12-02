@@ -1,0 +1,5 @@
+body { margin: 0; background: #f1f1f1; color: #000; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 14px 32px; background: #003978; color: #fff; }
+.badge { font-size: 13px; padding: 3px 10px; border-radius: 9999px; background: rgb(255 255 255 / 14%); }
+.who { margin-left: auto; font-size: 13px; }
+.page { max-width: 1360px; margin: 0 auto; padding: 28px 32px; }

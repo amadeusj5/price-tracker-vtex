@@ -1,0 +1,13 @@
+# Private dashboard, behind Cloudflare Access (docs/admin.md). Its own Worker so Access can cover the whole hostname without touching the public API.
+name = "admin"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# The page itself; every request still goes through the Worker first so nothing is served without a valid Access token.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[observability]
+enabled = true
