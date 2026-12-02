@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAgo, formatChange, formatDuration, formatSeconds } from '../web/src/format';
+import { formatAgo, formatChange, formatDuration, formatMoney, formatSeconds } from '../web/src/format';
 
 describe('formatChange', () => {
   it('signs the rounded percentage', () => {
@@ -29,5 +29,14 @@ describe('formatAgo', () => {
     expect(formatAgo('2026-12-02T11:57:00Z', now)).toBe('hace 3 min');
     expect(formatAgo('2026-12-02T11:00:00Z', now)).toBe('hace 1 hora');
     expect(formatAgo('2026-12-02T09:00:00Z', now)).toBe('hace 3 horas');
+  });
+});
+
+describe('formatMoney', () => {
+  it('always shows córdobas with two decimals and thousands separators', () => {
+    expect(formatMoney(865)).toBe('C$865.00');
+    expect(formatMoney(33.5)).toBe('C$33.50');
+    expect(formatMoney(1798.875)).toBe('C$1,798.88');
+    expect(formatMoney(10000000)).toBe('C$10,000,000.00');
   });
 });

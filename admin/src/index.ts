@@ -32,9 +32,9 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 const CHANGE_DAYS = [7, 30, 90];
-const MOVERS_LIMIT = 10;
-const RUNS_PAGE_SIZE = 20;
-const GITHUB_PAGE_SIZE = 10;
+const MOVERS_LIMIT = 6;
+const RUNS_PAGE_SIZE = 10;
+const GITHUB_PAGE_SIZE = 6;
 // GitHub's API serves at most 1000 results per listing.
 const MAX_PAGE = 50;
 

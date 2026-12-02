@@ -3,7 +3,14 @@ const LOCALE = 'es-NI';
 const TIME_ZONE = 'America/Managua';
 
 const integer = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
-const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'NIO', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 2 });
+// Every store sells in córdobas: prices always show as C$ with exactly two decimals.
+const money = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: 'NIO',
+  currencyDisplay: 'narrowSymbol',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 const dateTime = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 const shortDay = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', day: 'numeric', month: 'short' });
 

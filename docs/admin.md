@@ -29,9 +29,9 @@ Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior
 | `GET /api/me` | `{ "email": "…" }` de quien inició sesión |
 | `GET /api/stores` | Por tienda activa: productos y SKUs activos, productos nuevos en 7 días, bajadas y subidas en 7 días, SKUs sin revisar, último run |
 | `GET /api/changes?days=7\|30\|90` | Bajadas y subidas por día y las 10 mayores variaciones (por cambio relativo) del rango |
-| `GET /api/runs?page=N` | Collects de 20 en 20, el más nuevo primero, con el total y, de los terminados en 7 días, cuántos, cuántos con éxito y la duración media |
+| `GET /api/runs?page=N` | Collects de 10 en 10, el más nuevo primero, con el total y, de los terminados en 7 días, cuántos, cuántos con éxito y la duración media |
 | `GET /api/schedule` | Próximo collect que recolecta algo (hora, slot regular o de evento, tiendas), evento activo y siguiente evento |
-| `GET /api/github-runs?page=N` | Ejecuciones de `collect.yml` en GitHub, de 10 en 10: estado, origen (cron del Worker o a mano) y enlace. Sin `GITHUB_TOKEN` responde `configured: false` |
+| `GET /api/github-runs?page=N` | Ejecuciones de `collect.yml` en GitHub, de 6 en 6: estado, origen (cron del Worker o a mano) y enlace. Sin `GITHUB_TOKEN` responde `configured: false` |
 
 Las de datos responden `{ "data": …, "generatedAt": "<ISO>" }`; `generatedAt` es cuándo se consultó Neon.
 

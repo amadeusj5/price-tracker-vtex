@@ -1,5 +1,6 @@
 import './styles.css';
 import { api, ApiFailure, type ChangesData, type CollectSchedule, type GithubRun, type GithubRunsPage, type RunRow, type RunsPage, type StoreSummary } from './api';
+import { STORES } from '../../src/stores.generated';
 import { formatAgo, formatChange, formatDateTime, formatDay, formatDayRange, formatDuration, formatInteger, formatMoney, formatSeconds, formatUntil } from './format';
 
 type RunStatus = RunRow['status'];
@@ -14,6 +15,10 @@ const GITHUB_ICON: Record<GithubRun['state'], string> = { queued: '…', in_prog
 const TRIGGER_LABEL: Record<GithubRun['trigger'], string> = { dispatch: 'Cron del Worker', manual: 'A mano', other: 'Otro' };
 // A relative change this large is more likely a wrong price at the store than a real offer.
 const SUSPICIOUS_CHANGE = 2;
+const STORE_NAMES = new Map<string, string>(STORES.map((store) => [store.key, store.name]));
+const storeName = (key: string) => STORE_NAMES.get(key) ?? key;
+const RUNS_PAGE_ROWS = 10;
+const GITHUB_PAGE_ROWS = 6;
 
 // Builds DOM nodes with text only: nothing from the API is ever parsed as HTML.
 function el(tag: string, className?: string, ...children: (Node | string)[]): HTMLElement {
@@ -39,25 +44,59 @@ function statusChip(status: RunStatus): HTMLElement {
   return chip(status, STATUS_ICON[status], STATUS_LABEL[status]);
 }
 
-/** "Anterior / Página 2 de 7 / Siguiente"; nothing when everything fits in one page. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** A stroke chevron pointing left or right, decorative (the button carries the label). */
+function chevron(direction: 'left' | 'right'): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', direction === 'left' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6');
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.append(path);
+  return svg;
+}
+
+/** "‹ 2 de 7 ›"; nothing when everything fits in one page. */
 function renderPager(container: HTMLElement, page: number, pageSize: number, total: number, onPage: (page: number) => void): void {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages === 1) {
     container.replaceChildren();
     return;
   }
-  const button = (label: string, target: number, disabled: boolean) => {
-    const node = el('button', undefined, label) as HTMLButtonElement;
+  const button = (label: string, direction: 'left' | 'right', target: number, disabled: boolean) => {
+    const node = el('button', 'icon-button', chevron(direction)) as HTMLButtonElement;
     node.type = 'button';
     node.disabled = disabled;
+    node.setAttribute('aria-label', label);
+    node.title = label;
     node.addEventListener('click', () => onPage(target));
     return node;
   };
   container.replaceChildren(
-    button('Anterior', page - 1, page <= 1),
-    el('span', undefined, `Página ${formatInteger(page)} de ${formatInteger(pages)}`),
-    button('Siguiente', page + 1, page >= pages),
+    button('Página anterior', 'left', page - 1, page <= 1),
+    el('span', undefined, `${formatInteger(page)} de ${formatInteger(pages)}`),
+    button('Página siguiente', 'right', page + 1, page >= pages),
   );
+}
+
+/** Grey placeholder rows while a table loads. */
+function skeletonRows(tbody: HTMLElement, rows: number, columns: number): void {
+  tbody.replaceChildren(
+    ...Array.from({ length: rows }, () => el('tr', 'skeleton-row', ...Array.from({ length: columns }, () => el('td', undefined, el('span', 'skeleton'))))),
+  );
+}
+
+function skeletonBlocks(container: HTMLElement, count: number, tag: string, className: string): void {
+  container.replaceChildren(...Array.from({ length: count }, () => el(tag, className, el('span', 'skeleton skeleton-block'))));
 }
 
 function cell(content: Node | string, className?: string): HTMLElement {
@@ -101,7 +140,7 @@ function renderStores(stores: StoreSummary[]): void {
   );
 }
 
-function renderRuns({ summary, runs, page, pageSize, total }: RunsPage, storeNames: Map<string, string>): void {
+function renderRuns({ summary, runs, page, pageSize, total }: RunsPage): void {
   const rate = summary.finished7d > 0 ? Math.round((summary.successful7d / summary.finished7d) * 100) : null;
   const parts = [
     rate === null ? 'Sin collects terminados en 7 días' : `Tasa de éxito 7 días: ${rate} %`,
@@ -115,7 +154,7 @@ function renderRuns({ summary, runs, page, pageSize, total }: RunsPage, storeNam
         'tr',
         undefined,
         cell(formatDateTime(run.startedAt)),
-        cell(storeNames.get(run.storeKey) ?? run.storeKey),
+        cell(storeName(run.storeKey)),
         cell(statusChip(run.status)),
         cell(formatDuration(run.startedAt, run.finishedAt) ?? '—', 'right'),
         cell(`${formatInteger(run.categoriesOk)}/${formatInteger(run.categoriesOk + run.categoriesFail)}`, 'right'),
@@ -126,7 +165,8 @@ function renderRuns({ summary, runs, page, pageSize, total }: RunsPage, storeNam
     ),
   );
   renderPager(byId('runs-pager'), page, pageSize, total, (target) => {
-    api.runs(target).then(({ data }) => renderRuns(data, storeNames), showError);
+    skeletonRows(byId('runs'), RUNS_PAGE_ROWS, 8);
+    api.runs(target).then(({ data }) => renderRuns(data), showError);
   });
 }
 
@@ -153,22 +193,33 @@ function renderGithub(data: GithubRunsPage): void {
     }),
   );
   renderPager(byId('github-pager'), data.page, data.pageSize, data.total, (target) => {
+    skeletonRows(byId('github-runs'), GITHUB_PAGE_ROWS, 5);
     api.githubRuns(target).then(({ data: next }) => renderGithub(next), showError);
   });
 }
 
-function renderSchedule(schedule: CollectSchedule, storeNames: Map<string, string>): void {
+function renderSchedule(schedule: CollectSchedule): void {
+  const nextAt = Date.parse(schedule.next.at);
+  const slotMs = (schedule.next.kind === 'regular' ? 6 : 2) * 3600_000;
   const paint = () => {
     byId('next-in').textContent = formatUntil(schedule.next.at);
+    // How much of the wait since the previous slot of the same kind has gone by.
+    const elapsed = Math.min(1, Math.max(0, 1 - (nextAt - Date.now()) / slotMs));
+    byId('next-fill').style.width = `${Math.round(elapsed * 100)}%`;
+    byId('next-progress-label').textContent = `${Math.round(elapsed * 100)} % del intervalo`;
   };
+  byId('next-progress').hidden = false;
   paint();
   window.setInterval(paint, 30_000);
 
   const kind = schedule.next.kind === 'regular' ? 'slot regular (cada 6 h)' : 'slot de evento (cada 2 h)';
   byId('next-at').textContent = `${formatDateTime(schedule.next.at)} hora de Nicaragua · ${kind}`;
 
+  const timeOnly = new Intl.DateTimeFormat('es-NI', { timeZone: 'America/Managua', hour: '2-digit', minute: '2-digit', hour12: false });
+  const slotTimes = Array.from({ length: 24 * 3600_000 / slotMs }, (_, i) => timeOnly.format(new Date(nextAt + i * slotMs))).sort();
   const facts: [string, string][] = [
-    ['Tiendas', schedule.next.stores.map((key) => storeNames.get(key) ?? key).join(', ') || '—'],
+    ['Horarios', slotTimes.join(' · ')],
+    ['Tiendas', schedule.next.stores.length === STORES.length ? `las ${STORES.length} tiendas` : schedule.next.stores.map(storeName).join(', ') || '—'],
     ['Evento activo', schedule.activeEvent ? `${schedule.activeEvent.name} (${formatDayRange(schedule.activeEvent.start, schedule.activeEvent.end)})` : 'ninguno'],
     [
       'Siguiente evento',
@@ -180,7 +231,7 @@ function renderSchedule(schedule: CollectSchedule, storeNames: Map<string, strin
   byId('next-facts').replaceChildren(...facts.flatMap(([term, value]) => [el('dt', undefined, term), el('dd', undefined, value)]));
 }
 
-function renderChanges({ daily, movers }: ChangesData, storeNames: Map<string, string>): void {
+function renderChanges({ daily, movers }: ChangesData): void {
   const chart = byId('changes-chart');
   const highest = Math.max(1, ...daily.map((day) => day.drops + day.rises));
   chart.replaceChildren(
@@ -214,22 +265,24 @@ function renderChanges({ daily, movers }: ChangesData, storeNames: Map<string, s
   list.replaceChildren(
     ...movers.map((mover) => {
       const direction = mover.change < 0 ? 'drop' : 'rise';
-      return el(
+      const item = el(
         'li',
         undefined,
         el(
           'div',
           'mover-text',
           el('span', 'mover-name', mover.skuName),
-          el('span', 'muted', `${storeNames.get(mover.storeKey) ?? mover.storeKey} · ${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
+          el('span', 'mover-detail', `${storeName(mover.storeKey)} · ${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
         ),
         el(
-          'div',
-          'mover-text right',
-          el('span', `mover-pct ${direction}`, formatChange(mover.change)),
-          ...(Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? [el('span', 'flag', '¿error de precio?')] : []),
+          'span',
+          `mover-pct ${direction}${Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? ' suspicious' : ''}`,
+          formatChange(mover.change),
+          ...(Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? [el('span', 'visually-hidden', ', posible error de precio')] : []),
         ),
       );
+      if (Math.abs(mover.change) >= SUSPICIOUS_CHANGE) item.title = 'Cambio de 200 % o más: posible error de precio en la tienda';
+      return item;
     }),
   );
 }
@@ -256,45 +309,56 @@ function renderRanges(selected: number, onPick: (days: number) => void): void {
   );
 }
 
+function showSkeletons(): void {
+  skeletonBlocks(byId('kpis'), 5, 'div', 'kpi');
+  skeletonRows(byId('github-runs'), GITHUB_PAGE_ROWS, 5);
+  skeletonRows(byId('runs'), RUNS_PAGE_ROWS, 8);
+  skeletonRows(byId('stores'), STORES.length, 8);
+  skeletonBlocks(byId('movers'), 6, 'li', 'mover-skeleton');
+  byId('changes-chart').classList.add('loading');
+  byId('next-in').replaceChildren(el('span', 'skeleton skeleton-on-dark skeleton-title'));
+}
+
+function sumWeek(days: { drops: number; rises: number }[]) {
+  return days.reduce((sum, day) => ({ drops: sum.drops + day.drops, rises: sum.rises + day.rises }), { drops: 0, rises: 0 });
+}
+
 async function start(): Promise<void> {
+  showSkeletons();
   api.me().then(({ email }) => { byId('who').textContent = email; }, () => {});
 
-  try {
-    const [stores, runs, week, month, schedule] = await Promise.all([
-      api.stores(),
-      api.runs(1),
-      api.changes(7),
-      api.changes(30),
-      api.schedule(),
-    ]);
-    const storeNames = new Map(stores.data.map((store) => [store.key, store.name]));
-    const weekTotals = week.data.daily.reduce((sum, day) => ({ drops: sum.drops + day.drops, rises: sum.rises + day.rises }), { drops: 0, rises: 0 });
+  // Each card shows up as soon as its own data arrives; one failure does not hide the others.
+  api.schedule().then(({ data }) => renderSchedule(data), showError);
+  api.runs(1).then(({ data }) => renderRuns(data), showError);
+  api.githubRuns(1).then(({ data }) => renderGithub(data), () => {
+    const note = byId('github-note');
+    note.hidden = false;
+    note.textContent = 'No se pudo consultar GitHub.';
+    byId('github-runs').replaceChildren();
+  });
 
-    renderKpis(stores.data, weekTotals);
+  Promise.all([api.stores(), api.changes(7)]).then(([stores, week]) => {
+    renderKpis(stores.data, sumWeek(week.data.daily));
     renderStores(stores.data);
-    renderSchedule(schedule.data, storeNames);
-    renderRuns(runs.data, storeNames);
-    // GitHub can fail on its own without hiding the rest of the page.
-    api.githubRuns(1).then(({ data }) => renderGithub(data), () => {
-      const note = byId('github-note');
-      note.hidden = false;
-      note.textContent = 'No se pudo consultar GitHub.';
-    });
-    renderChanges(month.data, storeNames);
     byId('updated').textContent = `Datos ${formatAgo(stores.generatedAt)}`;
+  }, showError);
 
-    const pickRange = async (days: number) => {
-      renderRanges(days, pickRange);
-      try {
-        renderChanges((await api.changes(days)).data, storeNames);
-      } catch (error) {
-        showError(error);
-      }
-    };
-    renderRanges(30, pickRange);
-  } catch (error) {
-    showError(error);
-  }
+  const pickRange = async (days: number) => {
+    renderRanges(days, pickRange);
+    byId('changes-chart').classList.add('loading');
+    try {
+      renderChanges((await api.changes(days)).data);
+    } catch (error) {
+      showError(error);
+    } finally {
+      byId('changes-chart').classList.remove('loading');
+    }
+  };
+  renderRanges(30, pickRange);
+  api.changes(30).then(({ data }) => {
+    renderChanges(data);
+    byId('changes-chart').classList.remove('loading');
+  }, showError);
 }
 
 void start();
