@@ -77,12 +77,9 @@ El build genera `dist/_headers`, que Netlify aplica a todo el sitio: una políti
 ```sh
 npm test -w landing
 npm run typecheck -w landing
-npm run dev:mock -w landing      # API simulada con fixtures/history (sin Worker)
 npm run dev -w landing           # contra un Worker local en http://127.0.0.1:8787
 API_BASE_URL=https://api.price-tracker-ni.workers.dev npm run build -w landing
 ```
 
 - `API_BASE_URL` es obligatoria en `build` y debe ser `https://`.
 - `BASE_PATH` permite servir el sitio en una subruta (`/` por defecto).
-- En modo de datos de ejemplo, los slugs `mock-500` y `mock-red` (por ejemplo `https://www.sinsa.com.ni/mock-500/p`) simulan un 5xx y un error de red; cualquier otro slug desconocido responde 404.
-- `build:mock` genera un sitio con la API simulada.

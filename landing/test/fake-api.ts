@@ -1,13 +1,13 @@
-// Mock mode only (`vite --mode mock`): answers GET /v1/history from fixtures/history/*.json
+// Test helper: answers GET /v1/history from fixtures/history/*.json, as the Worker would.
 // with the Worker's resolution rules (docs/api.md), so the landing runs without a Worker.
-import notTrackedYet from '../../../fixtures/history/error-not-tracked-yet.json';
-import shortHistory from '../../../fixtures/history/short-history.json';
-import simanTwoVariants from '../../../fixtures/history/siman-2-variants.json';
-import sinsaNoVariants from '../../../fixtures/history/sinsa-no-variants.json';
-import statsNull from '../../../fixtures/history/stats-null.json';
-import withGaps from '../../../fixtures/history/with-gaps.json';
-import type { HistoryResponse } from '../../../packages/widget/src/types';
-import { parseProductUrl } from '../parse-url';
+import notTrackedYet from '../../fixtures/history/error-not-tracked-yet.json';
+import shortHistory from '../../fixtures/history/short-history.json';
+import simanTwoVariants from '../../fixtures/history/siman-2-variants.json';
+import sinsaNoVariants from '../../fixtures/history/sinsa-no-variants.json';
+import statsNull from '../../fixtures/history/stats-null.json';
+import withGaps from '../../fixtures/history/with-gaps.json';
+import type { HistoryResponse } from '../../packages/widget/src/types';
+import { parseProductUrl } from '../src/parse-url';
 
 const HISTORIES = [sinsaNoVariants, simanTwoVariants, shortHistory, statsNull, withGaps] as HistoryResponse[];
 

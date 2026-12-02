@@ -91,9 +91,8 @@ Si `livePrice` difiere de `current.price`, el último tramo usa `livePrice` y ap
 ## Desarrollo
 
 ```sh
-npm run dev -w @price-tracker-vtex/widget        # vista /dev.html con todos los fixtures
 npm test -w @price-tracker-vtex/widget
 npm run build -w @price-tracker-vtex/widget      # bundles y control de tamaño
 ```
 
-`dev.html` permite elegir fixture, estado, precio en vivo, variantes, ancho y unos "estilos hostiles" para comprobar el aislamiento. `packages/widget/fixtures/index.ts` exporta `HISTORY_FIXTURES`: los de `fixtures/history/` más `list-price-jump.json` y `single-point.json`.
+Para verlo con datos, usar la landing o la extensión contra la API local ([README](../README.md#desarrollo-local)). Los tests usan `packages/widget/fixtures/index.ts`, que exporta `HISTORY_FIXTURES`: los de `fixtures/history/` más `list-price-jump.json` y `single-point.json`.

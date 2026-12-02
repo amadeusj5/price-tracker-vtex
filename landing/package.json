@@ -5,9 +5,7 @@
   "scripts": {
     "gen:config": "npm run gen:config --prefix ..",
     "dev": "npm run gen:config && vite",
-    "dev:mock": "npm run gen:config && vite --mode mock",
     "build": "npm run gen:config && tsc --noEmit && vite build",
-    "build:mock": "npm run gen:config && tsc --noEmit && vite build --mode mock",
     "preview": "vite preview",
     "test": "npm run gen:config && vitest run",
     "typecheck": "npm run gen:config && tsc --noEmit && tsc --noEmit -p tsconfig.test.json"

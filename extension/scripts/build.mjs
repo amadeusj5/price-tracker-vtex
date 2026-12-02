@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Builds the unpacked extension into extension/dist.
 //   API_BASE_URL=https://… npm run build -w @price-tracker-vtex/extension
-//   PTNI_MOCK=1 → answers from the widget fixtures, no network (development only).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,7 +16,6 @@ const distDir = join(extensionDir, 'dist');
 // Local `wrangler dev` default. There is no production Worker URL yet: pass API_BASE_URL when there is.
 const DEV_API_BASE_URL = 'http://localhost:8787';
 const apiBaseUrl = (process.env.API_BASE_URL || DEV_API_BASE_URL).replace(/\/+$/, '');
-const mock = process.env.PTNI_MOCK === '1';
 
 const apiOrigin = new URL(apiBaseUrl);
 if (!['http:', 'https:'].includes(apiOrigin.protocol)) {
@@ -33,7 +31,6 @@ mkdirSync(join(distDir, 'icons'), { recursive: true });
 
 const define = {
   __API_BASE_URL__: JSON.stringify(apiBaseUrl),
-  __MOCK_API__: String(mock),
 };
 
 async function bundle(entry, fileName, format) {
@@ -64,7 +61,7 @@ const manifest = {
   version: '0.1.0',
   description: site.extension.description,
   permissions: ['storage'],
-  host_permissions: mock ? storeOrigins : [...storeOrigins, `${apiOrigin.origin}/*`],
+  host_permissions: [...storeOrigins, `${apiOrigin.origin}/*`],
   background: { service_worker: 'background.js', type: 'module' },
   content_scripts: [{ matches: storeOrigins, js: ['content.js'], run_at: 'document_idle' }],
   icons: { 128: 'icons/128.png' },
@@ -72,7 +69,7 @@ const manifest = {
 writeFileSync(join(distDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 writeFileSync(join(distDir, 'icons/128.png'), createIconPng(128));
 
-console.log(`extension/dist ready · API_BASE_URL=${mock ? '(mock fixtures)' : apiBaseUrl}`);
+console.log(`extension/dist ready · API_BASE_URL=${apiBaseUrl}`);
 
 async function loadGenerated(file) {
   const result = await esbuild({

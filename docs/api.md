@@ -180,4 +180,4 @@ npm run dev -w worker        # http://localhost:8787/v1/health
 
 ### Fixtures
 
-`fixtures/history/*.json` son respuestas de ejemplo de `/v1/history` (SINSA sin variantes, Simán con 2 variantes, `stats: null`, historial corto, con huecos y el error `not_tracked_yet`). Las usan el widget, la extensión y la landing en modo de datos de ejemplo. `npm run check:fixtures` las valida contra los tipos.
+`fixtures/history/*.json` son respuestas de ejemplo de `/v1/history` (SINSA sin variantes, Simán con 2 variantes, `stats: null`, historial corto, con huecos y el error `not_tracked_yet`). Las usan los tests del Worker, el widget, la extensión y la landing. `npm run check:fixtures` las valida contra los tipos.

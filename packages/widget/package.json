@@ -13,7 +13,6 @@
     "./dist/*": "./dist/*"
   },
   "scripts": {
-    "dev": "vite --open /dev.html",
     "build": "vite build && node scripts/size.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

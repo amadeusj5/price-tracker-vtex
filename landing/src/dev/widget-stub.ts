@@ -1,4 +1,4 @@
-// Stand-in for packages/widget in dev, mock and tests when the real widget is missing. Never used in a
+// Stand-in for packages/widget in dev and tests when the real widget is missing. Never used in a
 // production build (vite.config.ts refuses to build without the real widget). Only honours the
 // contract surface the landing relies on: states, data and the variant selector.
 import type { MountWidget, WidgetOptions } from '../../../packages/widget/src/types';

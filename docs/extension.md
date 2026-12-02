@@ -11,7 +11,7 @@ No pide cuentas ni guarda datos personales. Solo llama al Worker y guarda las re
 | `src/content/navigation.ts` | Detecta cambios de URL sin recarga |
 | `src/content/anchor.ts` | Coloca `#ptni-root` debajo de la galería o en un panel flotante |
 | `src/content/adapters/` | Lectura del producto y la variante, y selectores por tienda |
-| `src/background/` | Llamada al Worker, caché de sesión y modo de datos de ejemplo |
+| `src/background/` | Llamada al Worker y caché de sesión |
 | `scripts/build.mjs` | Build y `manifest.json` |
 
 ## Manifest
@@ -82,8 +82,6 @@ Sin `API_BASE_URL` se usa `http://localhost:8787` (`wrangler dev`). El build gen
 
 Después de cada build, pulsa recargar en la tarjeta de la extensión y recarga la pestaña de la tienda.
 
-**Datos de ejemplo:** `npm run build:mock -w @price-tracker-vtex/extension` responde con los fixtures del widget sin llamar al Worker. Solo los productos con fixture (el cemento `100397771`, el perfume Clinique Happy) muestran historial.
-
 ## Tests
 
 ```sh
@@ -96,7 +94,7 @@ Los adaptadores se prueban contra páginas reales de 3 productos por tienda, rec
 E2E contra las tiendas en vivo (abre unas 26 páginas; bloquea imágenes y fuentes):
 
 ```sh
-npm run build:mock -w @price-tracker-vtex/extension
+npm run build -w @price-tracker-vtex/extension      # contra la API local u otra con API_BASE_URL
 npx playwright install chromium     # una vez
 npm run e2e -w @price-tracker-vtex/extension
 ```

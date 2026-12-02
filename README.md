@@ -45,35 +45,31 @@ npm install
 npm run gen:config
 ```
 
-### UI
+### Datos, API, landing y extensión en local
 
 ```sh
-npm run dev -w @price-tracker-vtex/widget                 # widget con fixtures
-npm run dev:mock -w landing                               # landing, API simulada
-npm run build:mock -w @price-tracker-vtex/extension       # extensión con fixtures → extension/dist
-```
-
-Con `API_BASE_URL=https://api.price-tracker-ni.workers.dev`, `dev -w landing` y `build -w @price-tracker-vtex/extension` usan la API pública (solo lectura).
-
-### Stack completo
-
-```sh
+# Postgres
 docker run -d --name ptni-worker-dev-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=ptni_dev \
   -p 127.0.0.1:54329:5432 postgres:17-alpine
 docker exec ptni-worker-dev-pg psql -U postgres -c "CREATE DATABASE ptni_local"
 export DATABASE_URL=postgresql://postgres:dev@127.0.0.1:54329/ptni_local
 
+# Datos: esquema, catálogos de las tiendas (3–7 min c/u; --max-leaves N para una muestra) y estadísticas
 cd collector && python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/python -m collector migrate
-docker exec -i ptni-worker-dev-pg psql -U postgres -d ptni_local < ../db/fixtures/dev_seed.sql   # muestra
-for s in sinsa_ni siman_ni walmart_ni launion_ni; do .venv/bin/python -m collector collect --store $s --out-dir out; done   # catálogo completo, 3–7 min/tienda
+for s in sinsa_ni siman_ni walmart_ni launion_ni; do .venv/bin/python -m collector collect --store $s --out-dir out; done
 .venv/bin/python -m collector analyze
 cd ..
 
-CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$DATABASE_URL npm run dev -w worker   # :8787, local, sin cuenta
+# API en :8787 sobre esa base (local, sin cuenta de Cloudflare)
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$DATABASE_URL npm run dev -w worker
+
+# Landing y extensión contra la API local (localhost:8787 por defecto)
+npm run dev -w landing
+npm run build -w @price-tracker-vtex/extension            # cargar extension/dist en chrome://extensions
 ```
 
-`--max-leaves N` limita `collect` a N subcategorías. Sin `API_BASE_URL`, landing y extensión apuntan a `localhost:8787`. Simán bloquea algunas IPs.
+Volver a correr `collect` agrega los cambios de precio al historial. `db/fixtures/dev_seed.sql` carga una muestra en lugar de recolectar. Simán bloquea algunas IPs.
 
 ### Tests
 

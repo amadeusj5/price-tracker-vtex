@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WidgetHandle, WidgetOptions } from '../../packages/widget/src/types';
 import { createApp } from '../src/app';
-import { createMockFetch } from '../src/dev/mock-fetch';
+import { createMockFetch } from './fake-api';
 import { MESSAGES } from '../src/messages';
 
 const INDEX_HTML = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');

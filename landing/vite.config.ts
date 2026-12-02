@@ -12,7 +12,6 @@ const WIDGET_STUB = fileURLToPath(new URL('./src/dev/widget-stub.ts', import.met
 const DEV_API_BASE_URL = 'http://127.0.0.1:8787';
 
 function resolveApiBaseUrl(mode: string, command: 'build' | 'serve', value: string | undefined): string {
-  if (mode === 'mock') return 'https://mock.invalid';
   if (value !== undefined && value !== '') {
     const parsed = new URL(value);
     if (command === 'build' && parsed.protocol !== 'https:') {
@@ -21,14 +20,14 @@ function resolveApiBaseUrl(mode: string, command: 'build' | 'serve', value: stri
     return value.replace(/\/+$/, '');
   }
   if (command === 'build') {
-    throw new Error('API_BASE_URL is required to build the landing (or use `npm run build:mock`).');
+    throw new Error('API_BASE_URL is required to build the landing.');
   }
   return DEV_API_BASE_URL;
 }
 
 function resolveWidgetEntry(mode: string, command: 'build' | 'serve'): string {
   if (existsSync(WIDGET_ENTRY)) return WIDGET_ENTRY;
-  const allowStub = command === 'serve' || mode === 'mock' || mode === 'test';
+  const allowStub = command === 'serve' || mode === 'test';
   if (!allowStub) {
     throw new Error('packages/widget/src/index.ts not found: a production build needs the real widget.');
   }
@@ -55,7 +54,7 @@ function webAnalyticsTag(token: string): string {
 
 function securityHeaders(apiBaseUrl: string, mode: string, analyticsToken: string): Plugin {
   const analytics = analyticsToken !== '';
-  const apiOrigin = mode === 'mock' ? '' : ` ${new URL(apiBaseUrl).origin}`;
+  const apiOrigin = ` ${new URL(apiBaseUrl).origin}`;
   const connectSrc = `'self'${apiOrigin}${analytics ? ` ${WEB_ANALYTICS_REPORT}` : ''}`;
   const csp = [
     "default-src 'self'",
