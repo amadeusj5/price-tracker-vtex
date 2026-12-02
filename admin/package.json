@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit -p web/tsconfig.json",
-    "test": "vitest run",
+    "gen:config": "npm run gen:config --prefix ..",
+    "typecheck": "npm run gen:config && tsc --noEmit && tsc --noEmit -p web/tsconfig.json",
+    "test": "npm run gen:config && vitest run",
     "build": "vite build",
-    "dev": "vite build && wrangler dev",
-    "deploy": "vite build && wrangler deploy"
+    "dev": "npm run gen:config && vite build && wrangler dev",
+    "deploy": "npm run gen:config && vite build && wrangler deploy"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

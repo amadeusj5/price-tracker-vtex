@@ -49,3 +49,49 @@ export interface RunsSummary {
   successful7d: number;
   averageDurationSeconds7d: number | null;
 }
+
+export interface RunsPage {
+  summary: RunsSummary;
+  runs: RunRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface ScheduledEvent {
+  name: string;
+  /** First calendar day the event slots collect for it (its start minus the lead days). */
+  windowStart: string;
+  start: string;
+  end: string;
+}
+
+export interface CollectSchedule {
+  /** The next run that collects something, and which stores it collects. */
+  next: { at: string; kind: 'regular' | 'event'; stores: string[] };
+  regularCron: string;
+  eventCron: string;
+  activeEvent: ScheduledEvent | null;
+  upcomingEvent: ScheduledEvent | null;
+}
+
+export type GithubRunState = 'queued' | 'in_progress' | 'success' | 'failure' | 'cancelled' | 'other';
+
+export interface GithubRun {
+  id: number;
+  number: number;
+  state: GithubRunState;
+  /** How it started: the Worker's cron dispatch, or by hand from GitHub. */
+  trigger: 'dispatch' | 'manual' | 'other';
+  createdAt: string;
+  updatedAt: string;
+  url: string;
+}
+
+export interface GithubRunsPage {
+  configured: boolean;
+  runs: GithubRun[];
+  page: number;
+  pageSize: number;
+  total: number;
+}

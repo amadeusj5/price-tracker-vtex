@@ -7,8 +7,8 @@ import { parse } from 'yaml';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-const STORE_TARGETS = ['worker/src', 'extension/src', 'landing/src'];
-const EVENT_TARGETS = ['worker/src', 'extension/src'];
+const STORE_TARGETS = ['worker/src', 'admin/src', 'extension/src', 'landing/src'];
+const EVENT_TARGETS = ['worker/src', 'admin/src', 'extension/src'];
 const SITE_TARGETS = ['extension/src', 'landing/src'];
 
 const REQUIRED_STORE_FIELDS = ['key', 'name', 'country', 'currency', 'timezone', 'locale', 'base_url', 'hosts', 'platform', 'variants', 'active'];

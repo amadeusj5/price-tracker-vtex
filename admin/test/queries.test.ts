@@ -1,6 +1,6 @@
 import type postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { biggestMovers, dailyChanges, recentRuns, runsSummary, storeSummaries } from '../src/queries';
+import { biggestMovers, countRuns, dailyChanges, recentRuns, runsSummary, storeSummaries } from '../src/queries';
 import { prepareReadOnlyDatabase } from './db';
 
 let sql: postgres.Sql;
@@ -82,8 +82,11 @@ describe('runs', () => {
     expect(runs[0].finishedAt).toBeNull();
   });
 
-  it('respects the limit', async () => {
-    expect(await recentRuns(sql, 2)).toHaveLength(2);
+  it('pages with limit and offset, and counts every run', async () => {
+    expect((await recentRuns(sql, 2)).map((run) => run.id)).toEqual([4, 3]);
+    expect((await recentRuns(sql, 2, 2)).map((run) => run.id)).toEqual([2, 1]);
+    expect(await recentRuns(sql, 2, 4)).toEqual([]);
+    expect(await countRuns(sql)).toBe(4);
   });
 
   it('summarises the finished runs of the last 7 days', async () => {

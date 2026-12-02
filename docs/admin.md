@@ -16,6 +16,10 @@ Panel privado en `admin/`: un Worker aparte (`admin`) que sirve la página y su 
 | `src/types.ts` | Forma de las respuestas, compartida con la página |
 | `web/` | La página (Vite + TypeScript, sin framework); `npm run build -w admin` la deja en `dist/` |
 
+El próximo collect sale de las expresiones de `worker/src/schedule.ts` (en UTC, como las Cron Triggers) y de `config/events.yaml`, con la misma regla que el collector: un slot de evento recolecta las tiendas que están, en su día local, entre 7 días antes del evento y su último día. `src/cron.ts` solo entiende minutos y horas con `*`, listas, rangos y pasos; día, mes y día de la semana deben ser `*`.
+
+Un run de GitHub creado al minuto :07 UTC se muestra como "Cron del Worker"; otro `workflow_dispatch`, como "A mano". Las variaciones de 200 % o más se marcan como posible error de precio en la tienda.
+
 Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior del mismo SKU: el primer evento de un SKU y los que solo cambian `list_price` o `available` no cuentan. Los días son del calendario de Managua. Un SKU activo está "sin revisar" si su `last_checked_at` tiene más de 24 h.
 
 ## API
@@ -25,7 +29,9 @@ Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior
 | `GET /api/me` | `{ "email": "…" }` de quien inició sesión |
 | `GET /api/stores` | Por tienda activa: productos y SKUs activos, productos nuevos en 7 días, bajadas y subidas en 7 días, SKUs sin revisar, último run |
 | `GET /api/changes?days=7\|30\|90` | Bajadas y subidas por día y las 10 mayores variaciones (por cambio relativo) del rango |
-| `GET /api/runs` | Los últimos 50 collects y, de los terminados en 7 días, cuántos, cuántos con éxito y la duración media |
+| `GET /api/runs?page=N` | Collects de 20 en 20, el más nuevo primero, con el total y, de los terminados en 7 días, cuántos, cuántos con éxito y la duración media |
+| `GET /api/schedule` | Próximo collect que recolecta algo (hora, slot regular o de evento, tiendas), evento activo y siguiente evento |
+| `GET /api/github-runs?page=N` | Ejecuciones de `collect.yml` en GitHub, de 10 en 10: estado, origen (cron del Worker o a mano) y enlace. Sin `GITHUB_TOKEN` responde `configured: false` |
 
 Las de datos responden `{ "data": …, "generatedAt": "<ISO>" }`; `generatedAt` es cuándo se consultó Neon.
 
@@ -41,6 +47,7 @@ Las de datos responden `{ "data": …, "generatedAt": "<ISO>" }`; `generatedAt` 
 cd admin
 npx wrangler secret put ACCESS_TEAM_DOMAIN   # <equipo>.cloudflareaccess.com
 npx wrangler secret put ACCESS_AUD
+npx wrangler secret put GITHUB_TOKEN         # fine-grained, solo este repo, Actions: Read-only
 ```
 
 ## Desarrollo

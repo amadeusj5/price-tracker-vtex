@@ -1,12 +1,19 @@
 import './styles.css';
-import { api, ApiFailure, type ChangesData, type RunRow, type RunsData, type StoreSummary } from './api';
-import { formatAgo, formatChange, formatDateTime, formatDay, formatDuration, formatInteger, formatMoney, formatSeconds } from './format';
+import { api, ApiFailure, type ChangesData, type CollectSchedule, type GithubRun, type GithubRunsPage, type RunRow, type RunsPage, type StoreSummary } from './api';
+import { formatAgo, formatChange, formatDateTime, formatDay, formatDayRange, formatDuration, formatInteger, formatMoney, formatSeconds, formatUntil } from './format';
 
 type RunStatus = RunRow['status'];
 
 const STATUS_LABEL: Record<RunStatus, string> = { success: 'Éxito', partial: 'Parcial', failed: 'Falló', running: 'En curso' };
 const STATUS_ICON: Record<RunStatus, string> = { success: '✓', partial: '!', failed: '×', running: '…' };
 const CHANGE_RANGES = [7, 30, 90];
+const GITHUB_LABEL: Record<GithubRun['state'], string> = {
+  queued: 'En cola', in_progress: 'En curso', success: 'Éxito', failure: 'Falló', cancelled: 'Cancelado', other: 'Otro',
+};
+const GITHUB_ICON: Record<GithubRun['state'], string> = { queued: '…', in_progress: '…', success: '✓', failure: '×', cancelled: '–', other: '?' };
+const TRIGGER_LABEL: Record<GithubRun['trigger'], string> = { dispatch: 'Cron del Worker', manual: 'A mano', other: 'Otro' };
+// A relative change this large is more likely a wrong price at the store than a real offer.
+const SUSPICIOUS_CHANGE = 2;
 
 // Builds DOM nodes with text only: nothing from the API is ever parsed as HTML.
 function el(tag: string, className?: string, ...children: (Node | string)[]): HTMLElement {
@@ -22,10 +29,35 @@ function byId(id: string): HTMLElement {
   return node;
 }
 
-function statusChip(status: RunStatus): HTMLElement {
-  const icon = el('span', undefined, STATUS_ICON[status]);
+function chip(kind: string, iconText: string, label: string): HTMLElement {
+  const icon = el('span', undefined, iconText);
   icon.setAttribute('aria-hidden', 'true');
-  return el('span', `chip chip-${status}`, icon, STATUS_LABEL[status]);
+  return el('span', `chip chip-${kind}`, icon, label);
+}
+
+function statusChip(status: RunStatus): HTMLElement {
+  return chip(status, STATUS_ICON[status], STATUS_LABEL[status]);
+}
+
+/** "Anterior / Página 2 de 7 / Siguiente"; nothing when everything fits in one page. */
+function renderPager(container: HTMLElement, page: number, pageSize: number, total: number, onPage: (page: number) => void): void {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (pages === 1) {
+    container.replaceChildren();
+    return;
+  }
+  const button = (label: string, target: number, disabled: boolean) => {
+    const node = el('button', undefined, label) as HTMLButtonElement;
+    node.type = 'button';
+    node.disabled = disabled;
+    node.addEventListener('click', () => onPage(target));
+    return node;
+  };
+  container.replaceChildren(
+    button('Anterior', page - 1, page <= 1),
+    el('span', undefined, `Página ${formatInteger(page)} de ${formatInteger(pages)}`),
+    button('Siguiente', page + 1, page >= pages),
+  );
 }
 
 function cell(content: Node | string, className?: string): HTMLElement {
@@ -69,7 +101,7 @@ function renderStores(stores: StoreSummary[]): void {
   );
 }
 
-function renderRuns({ summary, runs }: RunsData, storeNames: Map<string, string>): void {
+function renderRuns({ summary, runs, page, pageSize, total }: RunsPage, storeNames: Map<string, string>): void {
   const rate = summary.finished7d > 0 ? Math.round((summary.successful7d / summary.finished7d) * 100) : null;
   const parts = [
     rate === null ? 'Sin collects terminados en 7 días' : `Tasa de éxito 7 días: ${rate} %`,
@@ -93,6 +125,59 @@ function renderRuns({ summary, runs }: RunsData, storeNames: Map<string, string>
       ),
     ),
   );
+  renderPager(byId('runs-pager'), page, pageSize, total, (target) => {
+    api.runs(target).then(({ data }) => renderRuns(data, storeNames), showError);
+  });
+}
+
+function renderGithub(data: GithubRunsPage): void {
+  const note = byId('github-note');
+  note.hidden = data.configured;
+  note.textContent = data.configured ? '' : 'Falta el secret GITHUB_TOKEN del Worker admin (docs/admin.md).';
+  byId('github-runs').replaceChildren(
+    ...data.runs.map((run) => {
+      const link = el('a', undefined, `#${run.number}`) as HTMLAnchorElement;
+      link.href = run.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const finished = run.state !== 'queued' && run.state !== 'in_progress';
+      return el(
+        'tr',
+        undefined,
+        cell(link),
+        cell(formatDateTime(run.createdAt)),
+        cell(TRIGGER_LABEL[run.trigger]),
+        cell(chip(run.state, GITHUB_ICON[run.state], GITHUB_LABEL[run.state])),
+        cell((finished ? formatDuration(run.createdAt, run.updatedAt) : null) ?? '—', 'right'),
+      );
+    }),
+  );
+  renderPager(byId('github-pager'), data.page, data.pageSize, data.total, (target) => {
+    api.githubRuns(target).then(({ data: next }) => renderGithub(next), showError);
+  });
+}
+
+function renderSchedule(schedule: CollectSchedule, storeNames: Map<string, string>): void {
+  const paint = () => {
+    byId('next-in').textContent = formatUntil(schedule.next.at);
+  };
+  paint();
+  window.setInterval(paint, 30_000);
+
+  const kind = schedule.next.kind === 'regular' ? 'slot regular (cada 6 h)' : 'slot de evento (cada 2 h)';
+  byId('next-at').textContent = `${formatDateTime(schedule.next.at)} hora de Nicaragua · ${kind}`;
+
+  const facts: [string, string][] = [
+    ['Tiendas', schedule.next.stores.map((key) => storeNames.get(key) ?? key).join(', ') || '—'],
+    ['Evento activo', schedule.activeEvent ? `${schedule.activeEvent.name} (${formatDayRange(schedule.activeEvent.start, schedule.activeEvent.end)})` : 'ninguno'],
+    [
+      'Siguiente evento',
+      schedule.upcomingEvent
+        ? `${schedule.upcomingEvent.name}: cada 2 h desde ${formatDay(schedule.upcomingEvent.windowStart)}`
+        : 'ninguno en config/events.yaml',
+    ],
+  ];
+  byId('next-facts').replaceChildren(...facts.flatMap(([term, value]) => [el('dt', undefined, term), el('dd', undefined, value)]));
 }
 
 function renderChanges({ daily, movers }: ChangesData, storeNames: Map<string, string>): void {
@@ -138,7 +223,12 @@ function renderChanges({ daily, movers }: ChangesData, storeNames: Map<string, s
           el('span', 'mover-name', mover.skuName),
           el('span', 'muted', `${storeNames.get(mover.storeKey) ?? mover.storeKey} · ${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
         ),
-        el('span', `mover-pct ${direction}`, formatChange(mover.change)),
+        el(
+          'div',
+          'mover-text right',
+          el('span', `mover-pct ${direction}`, formatChange(mover.change)),
+          ...(Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? [el('span', 'flag', '¿error de precio?')] : []),
+        ),
       );
     }),
   );
@@ -170,13 +260,26 @@ async function start(): Promise<void> {
   api.me().then(({ email }) => { byId('who').textContent = email; }, () => {});
 
   try {
-    const [stores, runs, week, month] = await Promise.all([api.stores(), api.runs(), api.changes(7), api.changes(30)]);
+    const [stores, runs, week, month, schedule] = await Promise.all([
+      api.stores(),
+      api.runs(1),
+      api.changes(7),
+      api.changes(30),
+      api.schedule(),
+    ]);
     const storeNames = new Map(stores.data.map((store) => [store.key, store.name]));
     const weekTotals = week.data.daily.reduce((sum, day) => ({ drops: sum.drops + day.drops, rises: sum.rises + day.rises }), { drops: 0, rises: 0 });
 
     renderKpis(stores.data, weekTotals);
     renderStores(stores.data);
+    renderSchedule(schedule.data, storeNames);
     renderRuns(runs.data, storeNames);
+    // GitHub can fail on its own without hiding the rest of the page.
+    api.githubRuns(1).then(({ data }) => renderGithub(data), () => {
+      const note = byId('github-note');
+      note.hidden = false;
+      note.textContent = 'No se pudo consultar GitHub.';
+    });
     renderChanges(month.data, storeNames);
     byId('updated').textContent = `Datos ${formatAgo(stores.generatedAt)}`;
 

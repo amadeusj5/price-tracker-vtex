@@ -185,6 +185,18 @@ describe('handleRequest', () => {
     }
   });
 
+  it('answers 400 to a page number out of range', async () => {
+    const token = await sign(key, validPayload());
+    for (const path of ['/api/runs?page=0', '/api/runs?page=1.5', '/api/github-runs?page=51']) {
+      expect((await handleRequest(await request(path, token), env, certsFetcher([key]), NOW)).status).toBe(400);
+    }
+  });
+
+  it('says GitHub is not configured while GITHUB_TOKEN is missing', async () => {
+    const response = await handleRequest(await request('/api/github-runs', await sign(key, validPayload())), env, certsFetcher([key]), NOW);
+    expect(((await response.json()) as { data: { configured: boolean } }).data.configured).toBe(false);
+  });
+
   it('answers 404 to an unknown API path and 405 to writes', async () => {
     const token = await sign(key, validPayload());
     expect((await handleRequest(await request('/api/nope', token), env, certsFetcher([key]), NOW)).status).toBe(404);

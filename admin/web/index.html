@@ -26,6 +26,34 @@
 
       <section class="kpis" id="kpis" aria-label="Indicadores"></section>
 
+      <div class="row">
+        <section class="card next-card" aria-labelledby="h-next">
+          <h2 id="h-next">Próximo collect</h2>
+          <div class="next-main">
+            <span class="next-when" id="next-in"></span>
+            <span class="next-at" id="next-at"></span>
+          </div>
+          <dl class="next-facts" id="next-facts"></dl>
+        </section>
+
+        <section class="card grow" aria-labelledby="h-github">
+          <div class="card-head">
+            <h2 id="h-github">Ejecuciones en GitHub</h2>
+            <span class="muted">collect.yml</span>
+          </div>
+          <p class="muted" id="github-note" hidden></p>
+          <div class="table-box">
+            <table>
+              <thead>
+                <tr><th>Run</th><th>Creado</th><th>Origen</th><th>Estado</th><th class="right">Duración</th></tr>
+              </thead>
+              <tbody id="github-runs"></tbody>
+            </table>
+          </div>
+          <nav class="pager" id="github-pager" aria-label="Páginas de ejecuciones en GitHub"></nav>
+        </section>
+      </div>
+
       <section class="card" aria-labelledby="h-runs">
         <div class="card-head">
           <h2 id="h-runs">Últimos collects</h2>
@@ -42,6 +70,7 @@
             <tbody id="runs"></tbody>
           </table>
         </div>
+        <nav class="pager" id="runs-pager" aria-label="Páginas de collects"></nav>
       </section>
 
       <section class="card" aria-labelledby="h-stores">

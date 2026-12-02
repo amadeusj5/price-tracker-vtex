@@ -6,6 +6,9 @@ on:
     paths:
       - 'admin/**'
       - 'db/migrations/**'
+      - 'config/**'
+      - 'scripts/gen-config.mjs'
+      - 'worker/src/schedule.ts'
       - 'package-lock.json'
       - '.github/workflows/deploy-admin.yml'
   workflow_dispatch:
@@ -45,6 +48,9 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      - name: Generate stores.generated.ts and events.generated.ts
+        run: npm run gen:config
 
       - name: Type-check
         run: npm run typecheck -w admin

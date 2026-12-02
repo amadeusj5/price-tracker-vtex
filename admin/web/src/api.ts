@@ -1,6 +1,6 @@
-import type { DailyChanges, PriceMover, RunRow, RunsSummary, StoreSummary } from '../../src/types';
+import type { CollectSchedule, DailyChanges, GithubRun, GithubRunsPage, PriceMover, RunRow, RunsPage, RunsSummary, StoreSummary } from '../../src/types';
 
-export type { DailyChanges, PriceMover, RunRow, RunsSummary, StoreSummary };
+export type { CollectSchedule, DailyChanges, GithubRun, GithubRunsPage, PriceMover, RunRow, RunsPage, RunsSummary, StoreSummary };
 
 export interface Envelope<T> {
   data: T;
@@ -10,11 +10,6 @@ export interface Envelope<T> {
 export interface ChangesData {
   daily: DailyChanges[];
   movers: PriceMover[];
-}
-
-export interface RunsData {
-  summary: RunsSummary;
-  runs: RunRow[];
 }
 
 export class ApiFailure extends Error {
@@ -34,5 +29,7 @@ export const api = {
   me: () => getJson<{ email: string }>('/api/me'),
   stores: () => getJson<Envelope<StoreSummary[]>>('/api/stores'),
   changes: (days: number) => getJson<Envelope<ChangesData>>(`/api/changes?days=${days}`),
-  runs: () => getJson<Envelope<RunsData>>('/api/runs'),
+  runs: (page: number) => getJson<Envelope<RunsPage>>(`/api/runs?page=${page}`),
+  githubRuns: (page: number) => getJson<Envelope<GithubRunsPage>>(`/api/github-runs?page=${page}`),
+  schedule: () => getJson<Envelope<CollectSchedule>>('/api/schedule'),
 };

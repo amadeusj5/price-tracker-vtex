@@ -113,13 +113,18 @@ export async function biggestMovers(sql: Sql, days: number, limit: number): Prom
   }));
 }
 
-export async function recentRuns(sql: Sql, limit: number): Promise<RunRow[]> {
+export async function countRuns(sql: Sql): Promise<number> {
+  const [row] = await sql`SELECT count(*)::int AS total FROM collector_runs`;
+  return row.total;
+}
+
+export async function recentRuns(sql: Sql, limit: number, offset = 0): Promise<RunRow[]> {
   const rows = await sql`
     SELECT id::int, store_key, status, started_at, finished_at, categories_ok, categories_fail,
            products_seen, skus_seen, events_written, jsonb_array_length(errors) AS error_count
     FROM collector_runs
     ORDER BY started_at DESC, id DESC
-    LIMIT ${limit}
+    LIMIT ${limit} OFFSET ${offset}
   `;
   return rows.map((row) => ({
     id: row.id,

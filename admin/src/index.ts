@@ -1,8 +1,10 @@
 import { ACCESS_TOKEN_HEADER, isValidTeamDomain, verifyAccessToken, type AccessConfig } from './access';
 import { cached } from './cache';
-import { connect, type Sql } from './db';
+import { connect } from './db';
 import type { Env } from './env';
-import { biggestMovers, dailyChanges, recentRuns, runsSummary, storeSummaries } from './queries';
+import { collectRuns } from './github';
+import { biggestMovers, countRuns, dailyChanges, recentRuns, runsSummary, storeSummaries } from './queries';
+import { collectSchedule } from './schedule';
 
 // The page loads only its own files; data comes from /api on the same origin.
 const SECURITY_HEADERS: Record<string, string> = {
@@ -31,24 +33,57 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 const CHANGE_DAYS = [7, 30, 90];
 const MOVERS_LIMIT = 10;
-const RUNS_LIMIT = 50;
+const RUNS_PAGE_SIZE = 20;
+const GITHUB_PAGE_SIZE = 10;
+// GitHub's API serves at most 1000 results per listing.
+const MAX_PAGE = 50;
 
-type DataRoute = (sql: Sql, url: URL) => { cacheKey: string; produce: () => Promise<unknown> } | null;
+/** A 1-based page number from ?page=, or null when it is not one. */
+function pageOf(url: URL): number | null {
+  const page = Number(url.searchParams.get('page') ?? '1');
+  return Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : null;
+}
+
+type DataRoute = (env: Env, url: URL) => { cacheKey: string; produce: () => Promise<unknown> } | null;
 
 const DATA_ROUTES: Record<string, DataRoute> = {
-  '/api/stores': (sql) => ({ cacheKey: 'stores', produce: () => storeSummaries(sql) }),
-  '/api/changes': (sql, url) => {
+  '/api/stores': (env) => ({ cacheKey: 'stores', produce: () => storeSummaries(connect(env)) }),
+  '/api/changes': (env, url) => {
     const days = Number(url.searchParams.get('days') ?? '30');
     if (!CHANGE_DAYS.includes(days)) return null;
     return {
       cacheKey: `changes:${days}`,
-      produce: async () => ({ daily: await dailyChanges(sql, days), movers: await biggestMovers(sql, days, MOVERS_LIMIT) }),
+      produce: async () => {
+        const sql = connect(env);
+        return { daily: await dailyChanges(sql, days), movers: await biggestMovers(sql, days, MOVERS_LIMIT) };
+      },
     };
   },
-  '/api/runs': (sql) => ({
-    cacheKey: 'runs',
-    produce: async () => ({ summary: await runsSummary(sql), runs: await recentRuns(sql, RUNS_LIMIT) }),
-  }),
+  '/api/runs': (env, url) => {
+    const page = pageOf(url);
+    if (page === null) return null;
+    return {
+      cacheKey: `runs:${page}`,
+      produce: async () => {
+        const sql = connect(env);
+        const [summary, total, runs] = await Promise.all([
+          runsSummary(sql),
+          countRuns(sql),
+          recentRuns(sql, RUNS_PAGE_SIZE, (page - 1) * RUNS_PAGE_SIZE),
+        ]);
+        return { summary, total, runs, page, pageSize: RUNS_PAGE_SIZE };
+      },
+    };
+  },
+  '/api/github-runs': (env, url) => {
+    const page = pageOf(url);
+    if (page === null) return null;
+    if (!env.GITHUB_TOKEN || !env.GITHUB_REPO || !env.COLLECT_WORKFLOW) {
+      return { cacheKey: 'github:unconfigured', produce: async () => ({ configured: false, runs: [], page, pageSize: GITHUB_PAGE_SIZE, total: 0 }) };
+    }
+    const config = { token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, workflow: env.COLLECT_WORKFLOW };
+    return { cacheKey: `github:${page}`, produce: () => collectRuns(config, page, GITHUB_PAGE_SIZE) };
+  },
 };
 
 function plainResponse(text: string, status: number): Response {
@@ -73,10 +108,13 @@ export async function handleRequest(request: Request, env: Env, fetcher: typeof 
   const { pathname } = new URL(request.url);
   if (pathname === '/api/me') return jsonResponse({ email: identity.email });
 
+  // Computed from the cron expressions and config/events.yaml: nothing to cache.
+  if (pathname === '/api/schedule') return jsonResponse({ data: collectSchedule(new Date(now)), generatedAt: new Date(now).toISOString() });
+
   const dataRoute = DATA_ROUTES[pathname];
   if (dataRoute) {
-    // The client is only opened when the answer is not cached; postgres.js connects lazily.
-    const route = dataRoute(connect(env), new URL(request.url));
+    // The database client is only opened when the answer is not cached.
+    const route = dataRoute(env, new URL(request.url));
     if (route === null) return jsonResponse({ error: 'bad_request' }, 400);
     const { value, storedAt } = await cached(route.cacheKey, route.produce, now);
     return jsonResponse({ data: value, generatedAt: new Date(storedAt).toISOString() });

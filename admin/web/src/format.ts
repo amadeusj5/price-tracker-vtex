@@ -53,3 +53,18 @@ export function formatAgo(iso: string, now: number = Date.now()): string {
   const hours = Math.round(minutes / 60);
   return hours === 1 ? 'hace 1 hora' : `hace ${hours} horas`;
 }
+
+/** "en 2 h 14 min", "en 5 min", "en menos de 1 min" until a moment after `now`. */
+export function formatUntil(iso: string, now: number = Date.now()): string {
+  const minutes = Math.max(0, Math.ceil((Date.parse(iso) - now) / 60000));
+  if (minutes < 1) return 'en menos de 1 min';
+  if (minutes < 60) return `en ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `en ${hours} h` : `en ${hours} h ${rest} min`;
+}
+
+/** A YYYY-MM-DD calendar day range, as "27 nov – 29 nov", or one day. */
+export function formatDayRange(start: string, end: string): string {
+  return start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`;
+}
