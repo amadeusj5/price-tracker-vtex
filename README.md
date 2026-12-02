@@ -38,28 +38,24 @@ Solo se guardan los cambios: una fila por SKU cada vez que cambia su precio, su 
 
 ## Desarrollo local
 
-Requisitos: Node 22.12+ (el repo trae `.tool-versions` para asdf), Python 3.12+ y Docker para un Postgres local. No hacen falta cuentas ni secretos del proyecto.
+Node 22.12+ (`.tool-versions`), Python 3.12+, Docker. Sin secretos.
 
 ```sh
 npm install
-npm run gen:config         # config/*.yaml → */src/*.generated.ts
+npm run gen:config
 ```
 
-### Ver la interfaz sin base de datos
+### UI
 
-| Qué | Comando |
-|---|---|
-| Widget con los fixtures (selector de caso, ancho y estado) | `npm run dev -w @price-tracker-vtex/widget` |
-| Landing con la API simulada | `npm run dev:mock -w landing` |
-| Landing contra la API pública | `API_BASE_URL=https://api.price-tracker-ni.workers.dev npm run dev -w landing` |
-| Extensión con datos de ejemplo | `npm run build:mock -w @price-tracker-vtex/extension` y cargar `extension/dist` en `chrome://extensions` (modo desarrollador → Cargar descomprimida) |
-| Extensión contra la API pública | `API_BASE_URL=https://api.price-tracker-ni.workers.dev npm run build -w @price-tracker-vtex/extension` |
+```sh
+npm run dev -w @price-tracker-vtex/widget                 # widget con fixtures
+npm run dev:mock -w landing                               # landing, API simulada
+npm run build:mock -w @price-tracker-vtex/extension       # extensión con fixtures → extension/dist
+```
 
-La API pública es de solo lectura: sirve para ver historiales reales, no para escribir.
+Con `API_BASE_URL=https://api.price-tracker-ni.workers.dev`, `dev -w landing` y `build -w @price-tracker-vtex/extension` usan la API pública (solo lectura).
 
-### Todo el sistema en local
-
-Un Postgres desechable con la API y el recolector apuntando a él:
+### Stack completo
 
 ```sh
 docker run -d --name ptni-worker-dev-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=ptni_dev \
@@ -68,39 +64,29 @@ docker exec ptni-worker-dev-pg psql -U postgres -c "CREATE DATABASE ptni_local"
 export DATABASE_URL=postgresql://postgres:dev@127.0.0.1:54329/ptni_local
 
 cd collector && python -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m collector migrate                               # esquema y tiendas
-docker exec -i ptni-worker-dev-pg psql -U postgres -d ptni_local < ../db/fixtures/dev_seed.sql   # muestra de SINSA y Simán
-.venv/bin/python -m collector collect --store walmart_ni --max-leaves 3 --out-dir out           # o precios reales de unas categorías
-.venv/bin/python -m collector probe https://tienda-vtex.com                                     # ¿sirve otra tienda?
-
-# Catálogo completo, igual que la página pública: 3 a 7 min por tienda
-for store in sinsa_ni siman_ni walmart_ni launion_ni; do .venv/bin/python -m collector collect --store $store --out-dir out; done
-.venv/bin/python -m collector analyze                                                         # estadísticas (mediana, mínimos…)
+.venv/bin/python -m collector migrate
+docker exec -i ptni-worker-dev-pg psql -U postgres -d ptni_local < ../db/fixtures/dev_seed.sql   # muestra
+for s in sinsa_ni siman_ni walmart_ni launion_ni; do .venv/bin/python -m collector collect --store $s --out-dir out; done   # catálogo completo, 3–7 min/tienda
+.venv/bin/python -m collector analyze
 cd ..
 
-# API en http://localhost:8787 sobre esa base. Corre en tu máquina: no necesita cuenta de Cloudflare;
-# la variable solo le indica a wrangler qué Postgres usar en lugar de Hyperdrive.
-CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$DATABASE_URL npm run dev -w worker
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=$DATABASE_URL npm run dev -w worker   # :8787, local, sin cuenta
 ```
 
-Con la API local corriendo, `npm run dev -w landing` y `npm run build -w @price-tracker-vtex/extension` sin `API_BASE_URL` usan `http://localhost:8787`.
-
-Todo esto corre en tu máquina; lo único que sale a internet son las consultas del recolector a las APIs públicas de las tiendas. El historial empieza con tu primera corrida y crece cada vez que vuelves a correr `collect`, como en producción. Simán rechaza algunas redes con su firewall; si te pasa, las otras tiendas funcionan igual.
+`--max-leaves N` limita `collect` a N subcategorías. Sin `API_BASE_URL`, landing y extensión apuntan a `localhost:8787`. Simán bloquea algunas IPs.
 
 ### Tests
 
 ```sh
-npm run check:fixtures     # valida fixtures/history contra los tipos de la API
+npm run check:fixtures
 npm test -w @price-tracker-vtex/widget
 npm test -w @price-tracker-vtex/extension
 npm test -w landing
 WORKER_TEST_PG_ADMIN_URL=postgres://postgres:dev@127.0.0.1:54329/ptni_dev npm test -w worker
-cd collector && TEST_DATABASE_URL=postgresql://postgres:dev@127.0.0.1:54329/<base desechable> .venv/bin/pytest
+cd collector && TEST_DATABASE_URL=postgresql://postgres:dev@127.0.0.1:54329/<desechable> .venv/bin/pytest
 ```
 
-Los tests del Worker y del recolector borran el esquema de su base: nunca apuntarlos a una base real.
-
-Lo que no se puede desde un clon: escribir en la base de producción, desplegar el Worker o la landing, ni lanzar las corridas programadas. Esos secretos viven en GitHub, Cloudflare y Netlify, no en el repo.
+Los tests del Worker y del recolector borran el esquema: usar solo bases desechables.
 
 ## Documentación
 
