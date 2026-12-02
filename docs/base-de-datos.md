@@ -8,6 +8,7 @@ Postgres en Neon. El esquema vive en `db/migrations/` y `python -m collector mig
 | `002_worker_ro.sql` | Rol `worker_ro` de solo lectura para el Worker |
 | `003_store_settings.sql` | `timezone` y `locale` en `stores` |
 | `004_sku_images.sql` | `image_urls` en `skus` |
+| `005_price_events_observed_at.sql` | Índice por `observed_at` en `price_events`, para los rangos del panel admin |
 
 La tabla `stores` sigue a `config/stores.yaml`: `migrate`, `sync-stores` (antes de cada `analyze`) y cada `collect` actualizan sus filas, y una tienda quitada del archivo pasa a `active = false`.
 

@@ -33,6 +33,7 @@ Solo el recolector y el cálculo de estadísticas escriben en la base de datos. 
 | `collector/` | Recolector, detector de cambios y estadísticas (Python 3.12) | [recolector.md](recolector.md) |
 | `db/migrations/` | Esquema de la base de datos (SQL versionado) | [base-de-datos.md](base-de-datos.md) |
 | `worker/` | API de solo lectura en Cloudflare Workers (TypeScript) | [api.md](api.md) |
+| `admin/` | Panel privado en otro Worker, detrás de Cloudflare Access: tiendas, collects, búsquedas y visitas | [admin.md](admin.md) |
 | `packages/widget/` | Gráfica de historial, compartida por la extensión y la landing | [widget.md](widget.md) |
 | `extension/` | Extensión de Chrome (Manifest V3) | [extension.md](extension.md) |
 | `landing/` | Página web estática para el celular | [landing.md](landing.md) |
@@ -56,7 +57,8 @@ Solo el recolector y el cálculo de estadísticas escriben en la base de datos. 
 | GitHub Actions | Recolector (lo lanzan los Cron Triggers del Worker), migraciones y despliegues | Gratis en repos públicos |
 | Artifacts de Actions | NDJSON crudo de cada corrida | Retención de 90 días |
 | Neon Postgres | Base de datos | 1 GB por proyecto, 100 CU-horas al mes; se suspende tras 5 min sin uso |
-| Cloudflare Workers | API y Cron Triggers que lanzan el recolector | 100,000 requests al día, 10 ms de CPU por request, 5 Cron Triggers por cuenta |
+| Cloudflare Workers | API, panel admin y Cron Triggers que lanzan el recolector | 100,000 requests al día, 10 ms de CPU por request, 5 Cron Triggers por cuenta |
+| Cloudflare Zero Trust (Access) | Login del panel admin, solo un correo | Gratis hasta 50 usuarios |
 | Cloudflare Hyperdrive | Conexión del Worker a Neon | 100,000 consultas al día |
 | Netlify | Hosting de la landing | Plan gratuito: 100 GB de transferencia y 300 minutos de build al mes; encabezados propios con `_headers` |
 
