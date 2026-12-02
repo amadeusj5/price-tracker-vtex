@@ -103,7 +103,7 @@ interface StoreEntry {
   country: string;
   hosts: string[];
   base_url: string;
-  /** Landing only; must be served from an image host the CSP allows (src/images.ts). */
+  /** Landing only: /logos/<file> from landing/public, or an image host the CSP allows (src/images.ts). */
   logo_url?: string;
   /** Landing only: keeps just the symbol at the start ("left") or end ("right") of a wide wordmark, for the round logo. */
   logo_crop?: 'left' | 'right';
@@ -170,9 +170,15 @@ function activeStores(): StoreEntry[] {
 // The store's logo from stores.yaml (logo_url), or else its initial.
 function storeLogo(store: StoreEntry): string {
   if (store.logo_url) {
-    const host = new URL(store.logo_url).hostname;
-    if (!store.logo_url.startsWith('https://') || !IMAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
-      throw new Error(`config/stores.yaml: store "${store.key}" logo_url must be https:// on ${IMAGE_HOST_SUFFIXES.join(' or ')}`);
+    // A local copy under landing/public/logos/ (img-src 'self'), or a VTEX image host the CSP allows.
+    const isLocal = /^\/logos\/[\w.-]+$/.test(store.logo_url);
+    const isVtexImage = store.logo_url.startsWith('https://')
+      && IMAGE_HOST_SUFFIXES.some((suffix) => new URL(store.logo_url!).hostname.endsWith(suffix));
+    if (!isLocal && !isVtexImage) {
+      throw new Error(`config/stores.yaml: store "${store.key}" logo_url must be /logos/<file> or https:// on ${IMAGE_HOST_SUFFIXES.join(' or ')}`);
+    }
+    if (isLocal && !existsSync(fileURLToPath(new URL(`./public${store.logo_url}`, import.meta.url)))) {
+      throw new Error(`config/stores.yaml: store "${store.key}" logo_url ${store.logo_url} is not in landing/public`);
     }
     if (store.logo_crop !== undefined && store.logo_crop !== 'left' && store.logo_crop !== 'right') {
       throw new Error(`config/stores.yaml: store "${store.key}" logo_crop must be "left" or "right"`);

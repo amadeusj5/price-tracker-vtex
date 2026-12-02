@@ -80,7 +80,7 @@ Agregar una tienda VTEX es agregar una entrada; el código no cambia. `python -m
 | `variants` | `true` si un producto tiene varios SKUs (tallas, colores, tamaños) |
 | `seller` | `first` (la oferta de la tienda, `sellers[0]`) o `cheapest` (el precio más bajo con stock, para marketplaces) |
 | `sales_channel` | Si tiene valor, se envía como `sc=` en las búsquedas; `null` no lo envía |
-| `logo_url` | Opcional, solo para la landing: logo de la tienda, en un servidor de imágenes de VTEX (`*.vteximg.com.br` o `*.vtexassets.com`, los que permite la CSP). Sin él la tarjeta muestra la inicial |
+| `logo_url` | Opcional, solo para la landing: logo de la tienda: una copia en `landing/public/logos/` (`/logos/<archivo>`) o una URL de un servidor de imágenes de VTEX (`*.vteximg.com.br` o `*.vtexassets.com`, los que permite la CSP). Sin él la tarjeta muestra la inicial |
 | `logo_crop` | Opcional, solo para la landing: `left` o `right` muestra solo el símbolo al inicio o al final de un logo ancho, para que se lea en el círculo |
 | `description` | Opcional, solo para la landing: una línea sobre qué vende la tienda, en su tarjeta |
 | `active` | Si se recolecta. Una tienda quitada del archivo pasa a inactiva; su historial no se borra |

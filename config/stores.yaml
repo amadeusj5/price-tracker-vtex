@@ -47,7 +47,7 @@ stores:
     timezone: America/Managua
     locale: es-NI
     base_url: https://www.walmart.com.ni
-    logo_url: https://walmartni.vtexassets.com/arquivos/favicon-196x196.png   # landing: the spark, transparent
+    logo_url: /logos/walmart.webp   # landing: the spark, a 56 px copy of walmartni.vtexassets.com/arquivos/favicon-196x196.png
     description: Supermercado con abarrotes, frescos, electrónica y artículos para el hogar.   # landing
     hosts: [www.walmart.com.ni, walmart.com.ni]
     platform: vtex
