@@ -1,6 +1,6 @@
 # Public texts of the extension and the landing.
 extension:
-  store_url: ""   # Chrome Web Store page; empty shows "Próximamente"
+  store_url: https://chromewebstore.google.com/detail/gpimmdemcdidbhlafebckkphdlmjalli   # Chrome Web Store page; empty shows "Próximamente"
   name: Historial de precios · Tiendas de Nicaragua
   description: Muestra el historial de precio de cada producto de SINSA, Simán, Walmart y La Unión en Nicaragua, debajo de sus fotos.
 landing:
