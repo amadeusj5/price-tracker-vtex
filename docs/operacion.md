@@ -4,8 +4,8 @@
 
 | Workflow | Cuándo corre | Qué hace |
 |---|---|---|
-| `collect.yml` | Cada 6 h (00:07, 06:07, 12:07 y 18:07 UTC) y a mano | El job `gate` arma la matriz con `list-stores` (las tiendas activas de `stores.yaml`); `collect` por tienda en paralelo, sube el NDJSON como artifact (90 días); `sync-stores` y `analyze` |
-| `collect.yml` (extra) | Cada 2 h en las horas intermedias | `gate` corre `list-stores --in-event-window`: solo las tiendas dentro de un evento de su país o sus 7 días previos |
+| `collect.yml` | Cada 6 h (00:07, 06:07, 12:07 y 18:07 UTC), lanzado por los Cron Triggers del Worker (`worker/src/schedule.ts`); y a mano. El workflow no tiene `schedule`: en el plan gratis GitHub dispara los cron con horas de atraso o se los salta, mientras que un `workflow_dispatch` arranca en segundos | El job `gate` arma la matriz con `list-stores` (las tiendas activas de `stores.yaml`); `collect` por tienda en paralelo, sube el NDJSON como artifact (90 días); `sync-stores` y `analyze` |
+| `collect.yml` (extra) | Cada 2 h en las horas intermedias, lanzado por el Worker con `event_only=true` | `gate` corre `list-stores --in-event-window`: solo las tiendas dentro de un evento de su país o sus 7 días previos |
 | `migrate.yml` | A mano | `python -m collector migrate` contra Neon |
 | `deploy-worker.yml` | Push a `main` que toca `worker/`, `config/`, `db/migrations/`, `packages/widget/src/api-types.ts`, `scripts/gen-config.mjs`, `package-lock.json` o el workflow; y a mano | Tests contra un Postgres de servicio y `wrangler deploy` |
 
@@ -41,7 +41,8 @@ En *Settings → Secrets and variables → Actions*:
    - En *Storage & Databases → Hyperdrive*, crear una configuración para una base pública: host de Neon sin `-pooler`, puerto `5432`, base `neondb`, usuario `worker_ro` y su contraseña. Guardar su ID como `HYPERDRIVE_ID`.
 6. **Netlify.** *Add new site → Import an existing project*, elegir el repo y la rama `main`. La configuración sale de `netlify.toml` (build, carpeta publicada, Node 22, `API_BASE_URL` y `REPO_URL`); si la URL del Worker es otra, cambiarla ahí.
 7. **Push a `main`.** Publica el Worker; Netlify corre los tests de la landing, la compila y la publica.
-8. **Primera recolección.** *Actions → collect → Run workflow* sin `max_leaves`. Después el cron sigue solo.
+8. **Token para lanzar el recolector.** En GitHub, *Settings → Developer settings → Fine-grained tokens*: solo este repo, permiso *Actions: Read and write*, vencimiento de 1 año. Guardarlo en el Worker con `cd worker && npx wrangler secret put GITHUB_DISPATCH_TOKEN`.
+9. **Primera recolección.** *Actions → collect → Run workflow* sin `max_leaves`. Después la lanzan los Cron Triggers del Worker.
 
 Comprobar: `GET https://api.<subdominio>.workers.dev/v1/health` y la landing en la URL `*.netlify.app` del sitio.
 
@@ -59,7 +60,7 @@ Cada tienda suma filas en Neon (la primera corrida de SINSA y Simán escribió ~
 
 ## Mantenimiento
 
-- **Actividad del repo.** GitHub apaga los workflows programados de un repo público tras 60 días sin actividad, y no documenta qué cuenta como actividad. Hay que hacer un commit en `main` al menos cada 45 días. Si el cron ya se apagó: *Actions → collect → Enable workflow*, o `gh workflow enable collect.yml`.
+- **Token del recolector.** `GITHUB_DISPATCH_TOKEN` vence al año: sin él el Worker no puede lanzar `collect.yml` y el registro del Worker muestra `collect dispatch failed: 401`. Crear uno nuevo con los mismos permisos y volver a correr `wrangler secret put GITHUB_DISPATCH_TOKEN`.
 - **Espacio en Neon.** El plan gratuito tiene 1 GB. La primera corrida completa escribe un evento por cada SKU (~105 mil); las siguientes solo escriben los cambios. Revisar el uso en el panel de Neon.
 - **Cómputo en Neon.** 100 CU-horas al mes. Cada corrida completa dura ~7 min, y Neon se suspende tras 5 min sin uso.
 - **Artifacts.** Cada corrida completa sube ~85 MB de NDJSON, que se borran a los 90 días.

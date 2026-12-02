@@ -15,6 +15,13 @@ dataset = "price_tracker_searches"
 
 [vars]
 LANDING_ORIGIN = "https://price-tracker-vtex.netlify.app"
+GITHUB_REPO = "amadeusj5/price-tracker-vtex"
+COLLECT_WORKFLOW = "collect.yml"
+
+# They start the collector through GitHub's API (src/schedule.ts); GitHub's own schedule fires hours late or not at all on the free plan.
+# The second one only collects stores inside an event window. Needs the GITHUB_DISPATCH_TOKEN secret.
+[triggers]
+crons = ["7 */6 * * *", "7 2,4,8,10,14,16,20,22 * * *"]
 
 [observability]
 enabled = true

@@ -6,7 +6,7 @@ Price Tracker VTEX guarda el historial de precios públicos de tiendas VTEX (hoy
 flowchart LR
   vtex["Tiendas VTEX"] -->|catálogo por subcategoría| collector
 
-  subgraph write["Escritura · GitHub Actions (cron)"]
+  subgraph write["Escritura · GitHub Actions (lo lanza el cron del Worker)"]
     collector[Recolector Python] --> detector["Detector de cambios<br/>solo escribe cambios"]
     collector --> raw["NDJSON crudo<br/>artifact de Actions, 90 días"]
     stats[Estadísticas por SKU]
@@ -53,10 +53,10 @@ Solo el recolector y el cálculo de estadísticas escriben en la base de datos. 
 
 | Servicio | Uso | Límite relevante |
 |---|---|---|
-| GitHub Actions | Cron del recolector, migraciones y despliegues | Gratis en repos públicos. Los workflows programados se apagan tras 60 días sin actividad en el repo |
+| GitHub Actions | Recolector (lo lanzan los Cron Triggers del Worker), migraciones y despliegues | Gratis en repos públicos |
 | Artifacts de Actions | NDJSON crudo de cada corrida | Retención de 90 días |
 | Neon Postgres | Base de datos | 1 GB por proyecto, 100 CU-horas al mes; se suspende tras 5 min sin uso |
-| Cloudflare Workers | API | 100,000 requests al día, 10 ms de CPU por request |
+| Cloudflare Workers | API y Cron Triggers que lanzan el recolector | 100,000 requests al día, 10 ms de CPU por request, 5 Cron Triggers por cuenta |
 | Cloudflare Hyperdrive | Conexión del Worker a Neon | 100,000 consultas al día |
 | Netlify | Hosting de la landing | Plan gratuito: 100 GB de transferencia y 300 minutos de build al mes; encabezados propios con `_headers` |
 
