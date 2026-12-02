@@ -95,3 +95,25 @@ export interface GithubRunsPage {
   pageSize: number;
   total: number;
 }
+
+export interface SearchStats {
+  days: number;
+  /** One row per calendar day (Managua) and source: landing, extension or other. */
+  daily: { day: string; source: string; searches: number }[];
+  /** Searches by outcome: found, not_tracked, error. */
+  outcomes: Record<string, number>;
+  /** Most searched products: the SKU id or URL slug the API logged, and its name when the catalog knows it. */
+  top: { storeKey: string; product: string; searches: number; name: string | null }[];
+}
+
+export interface VisitStats {
+  days: number;
+  daily: { day: string; pageViews: number; visits: number }[];
+  countries: { name: string; pageViews: number }[];
+  referers: { host: string; pageViews: number }[];
+  /** 75th percentiles as Web Analytics reports them. */
+  vitals: { lcp: number | null; inp: number | null; cls: number | null };
+}
+
+/** An analytics card's answer: its data, or why it has none. */
+export type AnalyticsAnswer<T> = { configured: false } | { configured: true; error: string } | { configured: true; stats: T };

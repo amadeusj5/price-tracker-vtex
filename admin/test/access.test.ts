@@ -192,6 +192,14 @@ describe('handleRequest', () => {
     }
   });
 
+  it('says the analytics cards are not configured while the Cloudflare secrets are missing', async () => {
+    const token = await sign(key, validPayload());
+    for (const path of ['/api/searches', '/api/visits']) {
+      const response = await handleRequest(await request(path, token), env, certsFetcher([key]), NOW);
+      expect(((await response.json()) as { data: { configured: boolean } }).data).toEqual({ configured: false });
+    }
+  });
+
   it('says GitHub is not configured while GITHUB_TOKEN is missing', async () => {
     const response = await handleRequest(await request('/api/github-runs', await sign(key, validPayload())), env, certsFetcher([key]), NOW);
     expect(((await response.json()) as { data: { configured: boolean } }).data.configured).toBe(false);

@@ -1,5 +1,5 @@
 import './styles.css';
-import { api, ApiFailure, type ChangesData, type CollectSchedule, type GithubRun, type GithubRunsPage, type RunRow, type RunsPage, type StoreSummary } from './api';
+import { api, ApiFailure, type AnalyticsAnswer, type SearchStats, type VisitStats, type ChangesData, type CollectSchedule, type GithubRun, type GithubRunsPage, type RunRow, type RunsPage, type StoreSummary } from './api';
 import { STORES } from '../../src/stores.generated';
 import { formatAgo, formatChange, formatDateTime, formatDay, formatDayRange, formatDuration, formatInteger, formatMoney, formatSeconds, formatUntil } from './format';
 
@@ -309,6 +309,164 @@ function renderRanges(selected: number, onPick: (days: number) => void): void {
   );
 }
 
+const SOURCE_ORDER = ['other', 'extension', 'landing'];
+const OUTCOME_LABEL: Record<string, string> = { found: 'Con historial', not_tracked: 'Sin historial', error: 'Error' };
+
+/** The last `days` calendar days in Managua, oldest first, as YYYY-MM-DD. */
+function recentDays(days: number): string[] {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Managua' }).format(new Date());
+  return Array.from({ length: days }, (_, i) => {
+    const date = new Date(`${today}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - (days - 1 - i));
+    return date.toISOString().slice(0, 10);
+  });
+}
+
+function renderAxis(container: HTMLElement, days: string[]): void {
+  const picks = [days[0], days[Math.floor(days.length / 2)], days[days.length - 1]].filter(Boolean);
+  container.replaceChildren(...picks.map((day) => el('span', undefined, formatDay(day))));
+}
+
+/** Shows why an analytics card has no data, and clears its skeletons. Returns the stats when there are some. */
+function analyticsStats<T>(answer: AnalyticsAnswer<T>, noteId: string, clear: string[]): T | null {
+  const note = byId(noteId);
+  if ('stats' in answer) {
+    note.hidden = true;
+    return answer.stats;
+  }
+  note.hidden = false;
+  note.textContent = answer.configured
+    ? `No se pudo consultar Cloudflare: ${answer.error}`
+    : 'Faltan los secrets CF_ACCOUNT_ID, CF_API_TOKEN o WEB_ANALYTICS_SITE_TAG del Worker admin (docs/admin.md).';
+  for (const id of clear) byId(id).replaceChildren();
+  return null;
+}
+
+function renderSearches(answer: AnalyticsAnswer<SearchStats>): void {
+  byId('searches-chart').classList.remove('loading');
+  const stats = analyticsStats(answer, 'searches-note', ['searches-chart', 'top-searched', 'searches-stats']);
+  if (stats === null) return;
+
+  const days = recentDays(stats.days);
+  const perDay = new Map<string, Record<string, number>>();
+  for (const row of stats.daily) {
+    const counts = perDay.get(row.day) ?? {};
+    const source = SOURCE_ORDER.includes(row.source) ? row.source : 'other';
+    counts[source] = (counts[source] ?? 0) + row.searches;
+    perDay.set(row.day, counts);
+  }
+  const totalOf = (counts: Record<string, number> | undefined) => SOURCE_ORDER.reduce((sum, source) => sum + (counts?.[source] ?? 0), 0);
+  const highest = Math.max(1, ...days.map((day) => totalOf(perDay.get(day))));
+  const chart = byId('searches-chart');
+  chart.replaceChildren(
+    ...days.map((day) => {
+      const counts = perDay.get(day) ?? {};
+      const segments = SOURCE_ORDER.map((source) => {
+        const segment = el('div', `bar-${source}`);
+        segment.style.height = `${((counts[source] ?? 0) / highest) * 100}%`;
+        return segment;
+      });
+      const bar = el('div', 'bar', ...segments);
+      bar.title = `${formatDay(day)}: ${formatInteger(counts.landing ?? 0)} landing, ${formatInteger(counts.extension ?? 0)} extensión, ${formatInteger(counts.other ?? 0)} otro`;
+      return bar;
+    }),
+  );
+  const total = Object.values(stats.outcomes).reduce((sum, value) => sum + value, 0);
+  chart.setAttribute('aria-label', `Búsquedas por día en los últimos ${stats.days} días: ${formatInteger(total)} en total.`);
+  renderAxis(byId('searches-axis'), days);
+
+  const share = (outcome: string) => (total > 0 ? `${Math.round(((stats.outcomes[outcome] ?? 0) / total) * 100)} %` : '—');
+  byId('searches-stats').replaceChildren(
+    el('span', undefined, 'Total: ', el('strong', undefined, formatInteger(total))),
+    ...['found', 'not_tracked', 'error'].map((outcome) => el('span', undefined, `${OUTCOME_LABEL[outcome]}: `, el('strong', undefined, share(outcome)))),
+  );
+
+  const list = byId('top-searched');
+  if (stats.top.length === 0) {
+    list.replaceChildren(el('li', 'empty', 'Todavía no hay búsquedas.'));
+    return;
+  }
+  const most = stats.top[0].searches;
+  list.replaceChildren(
+    ...stats.top.map((item, index) => {
+      const fill = el('div', 'rank-fill');
+      fill.style.width = `${(item.searches / most) * 100}%`;
+      return el(
+        'li',
+        undefined,
+        el('span', 'rank', String(index + 1)),
+        el(
+          'div',
+          'rank-body',
+          el('div', 'rank-line', el('span', 'rank-name', item.name ?? item.product), el('span', 'rank-count', formatInteger(item.searches))),
+          el('span', 'rank-store', storeName(item.storeKey)),
+          el('div', 'rank-track', fill),
+        ),
+      );
+    }),
+  );
+}
+
+// Web Analytics reports these timings in microseconds.
+function formatTiming(microseconds: number | null): string {
+  if (microseconds === null) return '—';
+  const ms = microseconds / 1000;
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+}
+
+function renderVisits(answer: AnalyticsAnswer<VisitStats>): void {
+  byId('visits-chart').classList.remove('loading');
+  const stats = analyticsStats(answer, 'visits-note', ['visits-chart', 'visits-kpis', 'countries', 'referers']);
+  if (stats === null) return;
+
+  const days = recentDays(stats.days);
+  const perDay = new Map(stats.daily.map((row) => [row.day, row]));
+  const pageViews = stats.daily.reduce((sum, row) => sum + row.pageViews, 0);
+  const visits = stats.daily.reduce((sum, row) => sum + row.visits, 0);
+  const kpis: [string, string][] = [
+    ['Páginas vistas', formatInteger(pageViews)],
+    ['Visitas', formatInteger(visits)],
+    ['LCP p75', formatTiming(stats.vitals.lcp)],
+    ['INP p75', formatTiming(stats.vitals.inp)],
+  ];
+  byId('visits-kpis').replaceChildren(
+    ...kpis.map(([label, value]) => el('div', 'mini-kpi', el('span', 'kpi-label', label), el('span', 'mini-kpi-value', value))),
+  );
+
+  const highest = Math.max(1, ...days.map((day) => perDay.get(day)?.pageViews ?? 0));
+  const chart = byId('visits-chart');
+  chart.replaceChildren(
+    ...days.map((day) => {
+      const value = perDay.get(day)?.pageViews ?? 0;
+      const fill = el('div', 'bar-visits');
+      fill.style.height = `${(value / highest) * 100}%`;
+      const bar = el('div', 'bar', fill);
+      bar.title = `${formatDay(day)}: ${formatInteger(value)} páginas vistas`;
+      return bar;
+    }),
+  );
+  chart.setAttribute('aria-label', `Páginas vistas por día en los últimos ${stats.days} días: ${formatInteger(pageViews)} en total.`);
+  renderAxis(byId('visits-axis'), days);
+
+  const shareList = (id: string, rows: { label: string; pageViews: number }[]) => {
+    byId(id).replaceChildren(
+      ...(rows.length === 0
+        ? [el('li', 'empty', 'Sin datos.')]
+        : rows.map((row) =>
+            el('li', undefined, el('span', 'share-name', row.label), el('span', 'num', pageViews > 0 ? `${Math.round((row.pageViews / pageViews) * 100)} %` : '—')),
+          )),
+    );
+  };
+  // Web Analytics names countries by ISO code.
+  const countryNames = new Intl.DisplayNames(['es'], { type: 'region' });
+  const countryLabel = (code: string) => {
+    if (!/^[A-Z]{2}$/.test(code)) return code || 'Desconocido';
+    return countryNames.of(code) ?? code;
+  };
+  shareList('countries', stats.countries.map((row) => ({ label: countryLabel(row.name), pageViews: row.pageViews })));
+  shareList('referers', stats.referers.map((row) => ({ label: row.host || 'Directo', pageViews: row.pageViews })));
+}
+
 function showSkeletons(): void {
   skeletonBlocks(byId('kpis'), 5, 'div', 'kpi');
   skeletonRows(byId('github-runs'), GITHUB_PAGE_ROWS, 5);
@@ -317,6 +475,12 @@ function showSkeletons(): void {
   skeletonBlocks(byId('movers'), 6, 'li', 'mover-skeleton');
   byId('changes-chart').classList.add('loading');
   byId('next-in').replaceChildren(el('span', 'skeleton skeleton-on-dark skeleton-title'));
+  byId('searches-chart').classList.add('loading');
+  byId('visits-chart').classList.add('loading');
+  skeletonBlocks(byId('top-searched'), 6, 'li', 'mover-skeleton');
+  skeletonBlocks(byId('visits-kpis'), 4, 'div', 'mini-kpi');
+  skeletonBlocks(byId('countries'), 4, 'li', 'mover-skeleton');
+  skeletonBlocks(byId('referers'), 4, 'li', 'mover-skeleton');
 }
 
 function sumWeek(days: { drops: number; rises: number }[]) {
@@ -336,6 +500,9 @@ async function start(): Promise<void> {
     note.textContent = 'No se pudo consultar GitHub.';
     byId('github-runs').replaceChildren();
   });
+
+  api.searches().then(({ data }) => renderSearches(data), showError);
+  api.visits().then(({ data }) => renderVisits(data), showError);
 
   Promise.all([api.stores(), api.changes(7)]).then(([stores, week]) => {
     renderKpis(stores.data, sumWeek(week.data.daily));

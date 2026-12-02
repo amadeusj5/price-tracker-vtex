@@ -1,6 +1,6 @@
 import type postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { biggestMovers, countRuns, dailyChanges, recentRuns, runsSummary, storeSummaries } from '../src/queries';
+import { biggestMovers, countRuns, dailyChanges, productNames, recentRuns, runsSummary, storeSummaries } from '../src/queries';
 import { prepareReadOnlyDatabase } from './db';
 
 let sql: postgres.Sql;
@@ -91,5 +91,21 @@ describe('runs', () => {
 
   it('summarises the finished runs of the last 7 days', async () => {
     expect(await runsSummary(sql)).toEqual({ finished7d: 2, successful7d: 1, averageDurationSeconds7d: 450 });
+  });
+});
+
+describe('productNames', () => {
+  it('names products logged by SKU id or by URL slug, per store, and leaves out unknown ones', async () => {
+    const names = await productNames(sql, [
+      { storeKey: 'sinsa_ni', product: '11' },
+      { storeKey: 'sinsa_ni', product: 'pintura-2' },
+      { storeKey: 'siman_ni', product: '11' },
+      { storeKey: 'sinsa_ni', product: 'no-existe' },
+    ]);
+    expect(Object.fromEntries(names)).toEqual({ 'sinsa_ni:11': 'Cemento 42.5 kg', 'sinsa_ni:pintura-2': 'Pintura' });
+  });
+
+  it('asks nothing for an empty list', async () => {
+    expect((await productNames(sql, [])).size).toBe(0);
   });
 });

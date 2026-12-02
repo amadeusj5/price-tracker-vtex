@@ -156,3 +156,24 @@ export async function runsSummary(sql: Sql): Promise<RunsSummary> {
     averageDurationSeconds7d: row.average_seconds === null ? null : Math.round(row.average_seconds),
   };
 }
+
+/**
+ * Names for the products the API logged: the search kept the SKU id, or the URL slug when the link
+ * had no skuId (worker/src/usage.ts). Unknown ones are left out.
+ */
+export async function productNames(sql: Sql, products: { storeKey: string; product: string }[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (products.length === 0) return names;
+  // Sent as JSON: with fetch_types off (db.ts) postgres.js does not serialize arrays.
+  const wanted = JSON.stringify(products.map((item) => ({ store_key: item.storeKey, product: item.product })));
+  const rows = await sql`
+    WITH wanted AS (SELECT * FROM jsonb_to_recordset(${wanted}::text::jsonb) AS w(store_key text, product text))
+    SELECT w.store_key, w.product, COALESCE(k.name, p.name) AS name
+    FROM wanted w
+    LEFT JOIN skus k ON k.store_key = w.store_key AND k.sku_id = w.product
+    LEFT JOIN products p ON p.store_key = w.store_key AND p.link_text = w.product
+    WHERE COALESCE(k.name, p.name) IS NOT NULL
+  `;
+  for (const row of rows) names.set(`${row.store_key}:${row.product}`, row.name);
+  return names;
+}

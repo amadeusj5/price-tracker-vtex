@@ -20,6 +20,11 @@ describe('cached', () => {
     expect((await cached('other', produce, CACHE_TTL_MS)).value).toBe(3);
   });
 
+  it('does not keep an answer the caller rejects', async () => {
+    await cached('k', async () => 'error', 0, (value) => value !== 'error');
+    expect((await cached('k', async () => 'ok', 1)).value).toBe('ok');
+  });
+
   it('does not keep a failed answer', async () => {
     await expect(cached('k', async () => { throw new Error('down'); }, 0)).rejects.toThrow('down');
     expect((await cached('k', async () => 'ok', 1)).value).toBe('ok');

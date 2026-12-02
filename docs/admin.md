@@ -18,6 +18,8 @@ Panel privado en `admin/`: un Worker aparte (`admin`) que sirve la página y su 
 
 El próximo collect sale de las expresiones de `worker/src/schedule.ts` (en UTC, como las Cron Triggers) y de `config/events.yaml`, con la misma regla que el collector: un slot de evento recolecta las tiendas que están, en su día local, entre 7 días antes del evento y su último día. `src/cron.ts` solo entiende minutos y horas con `*`, listas, rangos y pasos; día, mes y día de la semana deben ser `*`.
 
+Búsquedas y visitas responden `{ "configured": false }` sin los secrets de Cloudflare, o `{ "configured": true, "error": "…" }` si la API de Cloudflare falla; ese error no se guarda en caché. Las búsquedas guardan el SKU o el slug (`worker/src/usage.ts`): el nombre sale de `skus.sku_id` o `products.link_text` de la misma tienda.
+
 Un run de GitHub creado al minuto :07 UTC se muestra como "Cron del Worker"; otro `workflow_dispatch`, como "A mano". Las variaciones de 200 % o más se marcan como posible error de precio en la tienda.
 
 Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior del mismo SKU: el primer evento de un SKU y los que solo cambian `list_price` o `available` no cuentan. Los días son del calendario de Managua. Un SKU activo está "sin revisar" si su `last_checked_at` tiene más de 24 h.
@@ -31,6 +33,8 @@ Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior
 | `GET /api/changes?days=7\|30\|90` | Bajadas y subidas por día y las 10 mayores variaciones (por cambio relativo) del rango |
 | `GET /api/runs?page=N` | Collects de 10 en 10, el más nuevo primero, con el total y, de los terminados en 7 días, cuántos, cuántos con éxito y la duración media |
 | `GET /api/schedule` | Próximo collect que recolecta algo (hora, slot regular o de evento, tiendas), evento activo y siguiente evento |
+| `GET /api/searches` | Búsquedas de 30 días desde Analytics Engine (`price_tracker_searches`): por día y origen, por resultado y los 6 productos más buscados, con su nombre si está en el catálogo |
+| `GET /api/visits` | Visitas de 30 días a la landing desde Web Analytics: páginas vistas y visitas por día, países, referrers, LCP, INP y CLS p75 |
 | `GET /api/github-runs?page=N` | Ejecuciones de `collect.yml` en GitHub, de 6 en 6: estado, origen (cron del Worker o a mano) y enlace. Sin `GITHUB_TOKEN` responde `configured: false` |
 
 Las de datos responden `{ "data": …, "generatedAt": "<ISO>" }`; `generatedAt` es cuándo se consultó Neon.
@@ -48,6 +52,9 @@ cd admin
 npx wrangler secret put ACCESS_TEAM_DOMAIN   # <equipo>.cloudflareaccess.com
 npx wrangler secret put ACCESS_AUD
 npx wrangler secret put GITHUB_TOKEN         # fine-grained, solo este repo, Actions: Read-only
+npx wrangler secret put CF_ACCOUNT_ID
+npx wrangler secret put CF_API_TOKEN           # token de cuenta con Account Analytics: Read
+npx wrangler secret put WEB_ANALYTICS_SITE_TAG # el siteTag del sitio de la landing en Web Analytics
 ```
 
 ## Desarrollo

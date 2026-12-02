@@ -1,6 +1,6 @@
-import type { CollectSchedule, DailyChanges, GithubRun, GithubRunsPage, PriceMover, RunRow, RunsPage, RunsSummary, StoreSummary } from '../../src/types';
+import type { AnalyticsAnswer, SearchStats, VisitStats, CollectSchedule, DailyChanges, GithubRun, GithubRunsPage, PriceMover, RunRow, RunsPage, RunsSummary, StoreSummary } from '../../src/types';
 
-export type { CollectSchedule, DailyChanges, GithubRun, GithubRunsPage, PriceMover, RunRow, RunsPage, RunsSummary, StoreSummary };
+export type { AnalyticsAnswer, SearchStats, VisitStats, CollectSchedule, DailyChanges, GithubRun, GithubRunsPage, PriceMover, RunRow, RunsPage, RunsSummary, StoreSummary };
 
 export interface Envelope<T> {
   data: T;
@@ -31,5 +31,7 @@ export const api = {
   changes: (days: number) => getJson<Envelope<ChangesData>>(`/api/changes?days=${days}`),
   runs: (page: number) => getJson<Envelope<RunsPage>>(`/api/runs?page=${page}`),
   githubRuns: (page: number) => getJson<Envelope<GithubRunsPage>>(`/api/github-runs?page=${page}`),
+  searches: () => getJson<Envelope<AnalyticsAnswer<SearchStats>>>('/api/searches'),
+  visits: () => getJson<Envelope<AnalyticsAnswer<VisitStats>>>('/api/visits'),
   schedule: () => getJson<Envelope<CollectSchedule>>('/api/schedule'),
 };

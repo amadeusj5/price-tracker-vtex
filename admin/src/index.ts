@@ -2,8 +2,9 @@ import { ACCESS_TOKEN_HEADER, isValidTeamDomain, verifyAccessToken, type AccessC
 import { cached } from './cache';
 import { connect } from './db';
 import type { Env } from './env';
+import { searchStats, visitStats } from './analytics';
 import { collectRuns } from './github';
-import { biggestMovers, countRuns, dailyChanges, recentRuns, runsSummary, storeSummaries } from './queries';
+import { biggestMovers, countRuns, dailyChanges, productNames, recentRuns, runsSummary, storeSummaries } from './queries';
 import { collectSchedule } from './schedule';
 
 // The page loads only its own files; data comes from /api on the same origin.
@@ -35,6 +36,8 @@ const CHANGE_DAYS = [7, 30, 90];
 const MOVERS_LIMIT = 6;
 const RUNS_PAGE_SIZE = 10;
 const GITHUB_PAGE_SIZE = 6;
+const ANALYTICS_DAYS = 30;
+const TOP_SEARCHED = 6;
 // GitHub's API serves at most 1000 results per listing.
 const MAX_PAGE = 50;
 
@@ -42,6 +45,16 @@ const MAX_PAGE = 50;
 function pageOf(url: URL): number | null {
   const page = Number(url.searchParams.get('page') ?? '1');
   return Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : null;
+}
+
+/** An analytics card never fails the request: an API error becomes a message on that card. */
+async function analyticsAnswer<T>(produce: () => Promise<T>): Promise<{ configured: true; stats: T } | { configured: true; error: string }> {
+  try {
+    return { configured: true, stats: await produce() };
+  } catch (error) {
+    console.error('analytics error', error);
+    return { configured: true, error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 type DataRoute = (env: Env, url: URL) => { cacheKey: string; produce: () => Promise<unknown> } | null;
@@ -74,6 +87,27 @@ const DATA_ROUTES: Record<string, DataRoute> = {
         return { summary, total, runs, page, pageSize: RUNS_PAGE_SIZE };
       },
     };
+  },
+  '/api/searches': (env) => {
+    if (!env.CF_ACCOUNT_ID || !env.CF_API_TOKEN) return { cacheKey: 'searches:unconfigured', produce: async () => ({ configured: false }) };
+    const config = { accountId: env.CF_ACCOUNT_ID, token: env.CF_API_TOKEN };
+    return {
+      cacheKey: 'searches',
+      produce: () =>
+        analyticsAnswer(async () => {
+          const stats = await searchStats(config, ANALYTICS_DAYS, TOP_SEARCHED);
+          const names = await productNames(connect(env), stats.top);
+          return { ...stats, top: stats.top.map((item) => ({ ...item, name: names.get(`${item.storeKey}:${item.product}`) ?? null })) };
+        }),
+    };
+  },
+  '/api/visits': (env) => {
+    if (!env.CF_ACCOUNT_ID || !env.CF_API_TOKEN || !env.WEB_ANALYTICS_SITE_TAG) {
+      return { cacheKey: 'visits:unconfigured', produce: async () => ({ configured: false }) };
+    }
+    const config = { accountId: env.CF_ACCOUNT_ID, token: env.CF_API_TOKEN };
+    const siteTag = env.WEB_ANALYTICS_SITE_TAG;
+    return { cacheKey: 'visits', produce: () => analyticsAnswer(() => visitStats(config, siteTag, ANALYTICS_DAYS, new Date())) };
   },
   '/api/github-runs': (env, url) => {
     const page = pageOf(url);
@@ -116,7 +150,8 @@ export async function handleRequest(request: Request, env: Env, fetcher: typeof 
     // The database client is only opened when the answer is not cached.
     const route = dataRoute(env, new URL(request.url));
     if (route === null) return jsonResponse({ error: 'bad_request' }, 400);
-    const { value, storedAt } = await cached(route.cacheKey, route.produce, now);
+    const isError = (value: unknown) => typeof value === 'object' && value !== null && 'error' in value;
+    const { value, storedAt } = await cached(route.cacheKey, route.produce, now, (value) => !isError(value));
     return jsonResponse({ data: value, generatedAt: new Date(storedAt).toISOString() });
   }
   if (pathname.startsWith('/api/')) return jsonResponse({ error: 'not_found' }, 404);
