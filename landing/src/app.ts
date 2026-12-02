@@ -3,6 +3,7 @@ import { fetchHistory, type FetchFailure, type HistoryQuery } from './api';
 import { thumbnailUrl } from './images';
 import { MESSAGES, SHARE_COPIED, SHARE_FAILED } from './messages';
 import { parseProductUrl, variantUrl, type ParseError } from './parse-url';
+import { rotatePlaceholder } from './placeholder';
 
 export interface AppDeps {
   doc: Document;
@@ -10,8 +11,10 @@ export interface AppDeps {
   fetchImpl: typeof fetch;
   apiBaseUrl: string;
   mountWidget: MountWidget;
-  /** Product loaded by the "o mira un ejemplo" button; without it the button stays hidden. */
-  exampleUrl?: string;
+  /** Products the "o mira un ejemplo" button loads, one per click in turn; without any the button stays hidden. */
+  exampleUrls?: readonly string[];
+  /** Sample links the input's placeholder cycles through. */
+  placeholders?: readonly string[];
 }
 
 interface Elements {
@@ -255,14 +258,19 @@ export function createApp(deps: AppDeps): App {
 
 
   const exampleButton = doc.getElementById('example-button');
-  if (exampleButton !== null && deps.exampleUrl) {
-    const exampleUrl = deps.exampleUrl;
+  const exampleUrls = deps.exampleUrls ?? [];
+  if (exampleButton !== null && exampleUrls.length > 0) {
+    let nextExample = 0;
     exampleButton.hidden = false;
     exampleButton.addEventListener('click', () => {
+      const exampleUrl = exampleUrls[nextExample];
+      nextExample = (nextExample + 1) % exampleUrls.length;
       el.input.value = exampleUrl;
       void search(exampleUrl);
     });
   }
+
+  if (deps.placeholders) rotatePlaceholder(el.input, deps.placeholders, win);
 
   const initialUrl = new URL(win.location.href).searchParams.get('url');
   if (initialUrl !== null) {

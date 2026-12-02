@@ -93,7 +93,7 @@ Lista de `name`, `start` y `end` (fechas `YYYY-MM-DD`) y, opcional, `countries` 
 
 ### Textos públicos (`config/site.yaml`)
 
-Nombre, descripción y enlace a la Chrome Web Store (`store_url`) de la extensión, y nombre de la barra superior (`brand`), título, encabezado, subtítulo, descripción para compartir producto de ejemplo (`example_url`) y enlace de donaciones (`donate_url`) de la landing.
+Nombre, descripción y enlace a la Chrome Web Store (`store_url`) de la extensión, y nombre de la barra superior (`brand`), título, encabezado, subtítulo, descripción para compartir productos de ejemplo (`example_urls`) y enlace de donaciones (`donate_url`) de la landing.
 
 ### Ventanas de las estadísticas (`config/analysis.yaml`)
 

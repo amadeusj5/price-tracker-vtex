@@ -29,7 +29,7 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 
 | Sección | Contenido |
 |---|---|
-| Portada | Tiendas, título, subtítulo, buscador y botón **o mira un ejemplo** (`example_url` de `site.yaml`) |
+| Portada | Tiendas, título, subtítulo y buscador. El placeholder del campo va escribiendo y borrando un enlace de ejemplo de cada tienda (sin animación con movimiento reducido, y se detiene mientras escribes). **o mira un ejemplo** carga en cada clic el siguiente producto de `example_urls` de `site.yaml` |
 | Resultado | Mensajes, el widget y el producto (hasta 3 fotos del SKU, nombre, tienda, **Abrir en la tienda** y **Compartir**); aparece al buscar y la página se desplaza hasta él |
 | Cómo funciona | Tres pasos: copiar, pegar, ver el historial |
 | Tiendas que seguimos | Una tarjeta por tienda activa de `stores.yaml`, con su logo (`logo_url`, o la inicial) en un recuadro azul, nombre, descripción (`description`), host y país; toda la tarjeta abre la tienda en otra pestaña |
@@ -39,7 +39,7 @@ La landing no puede leer el HTML de la tienda (otro dominio), así que no hay pr
 | Privacidad | Página aparte, `/privacidad/` (`privacidad/index.html`): qué se envía al servidor, qué hace la extensión y qué registro técnico guarda el alojamiento, sin nombrar proveedores ni servicios internos. Es la política que pide la Chrome Web Store |
 | Pie | Una sola fila: el aviso de datos públicos con el enlace a **Privacidad** y, a la derecha, el botón **¿Un cafecito?** de Ko-fi (`landing.donate_url` de `site.yaml`; oculto si está vacío), copiado en HTML y CSS en lugar del widget de Ko-fi para no cargar scripts de terceros y el ícono de GitHub hacia el código (`REPO_URL`; oculto si está vacío) |
 
-El nombre de la barra superior, el título, el encabezado, el subtítulo, la descripción para compartir y el ejemplo salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
+El nombre de la barra superior, el título, el encabezado, el subtítulo, la descripción para compartir y los ejemplos salen de `config/site.yaml`; las tiendas, de `config/stores.yaml`. El build reemplaza los marcadores `%SITE_…%` de `index.html`.
 
 ## Diseño
 

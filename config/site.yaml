@@ -10,4 +10,8 @@ landing:
   subtitle: Pega el enlace de un producto y mira su historial de precio
   share_description: Pega el enlace de un producto y mira cuánto ha costado antes.
   donate_url: https://ko-fi.com/amadeusj5   # "¿Un cafecito?" button in the footer; empty hides it
-  example_url: https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p   # "o mira un ejemplo"
+  example_urls:   # "o mira un ejemplo": each click loads the next one
+    - https://ni.siman.com/cafetera-4-en-1-filtro-5tz-103534563/p?skuId=6855044
+    - https://www.walmart.com.ni/cereal-corn-flakes-kellogs-370-gr/p
+    - https://www.sinsa.com.ni/cemento-gris-canal-425kgs-100397771/p
+    - https://www.launion.com.ni/muslo-deshuesado-fresco-lb/p

@@ -1,5 +1,6 @@
 import './styles.css';
 import { createApp } from './app';
+import { STORES } from './stores.generated';
 import { mountHistoryWidget } from './widget';
 
 function showLink(id: string, href: string): void {
@@ -20,7 +21,8 @@ async function start(): Promise<void> {
     fetchImpl,
     apiBaseUrl: __API_BASE_URL__,
     mountWidget: mountHistoryWidget,
-    exampleUrl: __EXAMPLE_URL__,
+    exampleUrls: __EXAMPLE_URLS__,
+    placeholders: STORES.map((store) => `https://${store.hosts[0]}/…/p`),
   });
 }
 

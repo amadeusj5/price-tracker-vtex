@@ -152,6 +152,15 @@ function extensionCta(storeUrl: string | undefined): string {
   ].join('');
 }
 
+/** "o mira un ejemplo" products from site.yaml, loaded one per click in turn. */
+function readExampleUrls(): string[] {
+  const urls: unknown = readSite().example_urls ?? [];
+  if (!Array.isArray(urls) || urls.some((url) => typeof url !== 'string' || !url.startsWith('https://'))) {
+    throw new Error('config/site.yaml: landing.example_urls must be a list of https:// product links');
+  }
+  return urls;
+}
+
 function activeStores(): StoreEntry[] {
   const stores: StoreEntry[] = parse(readFileSync(`${CONFIG_DIR}stores.yaml`, 'utf8')).stores;
   return stores.filter((store) => store.active);
@@ -234,7 +243,7 @@ export default defineConfig(({ mode, command }) => {
   const apiBaseUrl = resolveApiBaseUrl(mode, command, env.API_BASE_URL);
   const repoUrl = env.REPO_URL ?? '';
   const analyticsToken = webAnalyticsToken(env.WEB_ANALYTICS_TOKEN);
-  const exampleUrl: string = readSite().example_url ?? '';
+  const exampleUrls = readExampleUrls();
   // Subpath the site is served under; Netlify serves it at the root.
   const basePath = env.BASE_PATH ?? '/';
 
@@ -246,7 +255,7 @@ export default defineConfig(({ mode, command }) => {
     define: {
       __API_BASE_URL__: JSON.stringify(apiBaseUrl),
       __REPO_URL__: JSON.stringify(repoUrl),
-      __EXAMPLE_URL__: JSON.stringify(exampleUrl),
+      __EXAMPLE_URLS__: JSON.stringify(exampleUrls),
     },
     plugins: [siteTexts(analyticsToken), securityHeaders(apiBaseUrl, mode, analyticsToken)],
     build: {

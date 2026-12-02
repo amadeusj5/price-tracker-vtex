@@ -36,7 +36,7 @@ function liveWidget(): FakeWidget | undefined {
   return widgets.filter((widget) => !widget.destroyed).at(-1);
 }
 
-function start(pageQuery = '', fetchImpl: typeof fetch = createMockFetch(0), exampleUrl?: string) {
+function start(pageQuery = '', fetchImpl: typeof fetch = createMockFetch(0), exampleUrls?: string[]) {
   document.body.innerHTML = INDEX_HTML.slice(INDEX_HTML.indexOf('<main'), INDEX_HTML.indexOf('</body>'));
   window.history.replaceState(null, '', `/${pageQuery}`);
   const recordingFetch: typeof fetch = (input, init) => {
@@ -49,7 +49,7 @@ function start(pageQuery = '', fetchImpl: typeof fetch = createMockFetch(0), exa
     fetchImpl: recordingFetch,
     apiBaseUrl: API,
     mountWidget: fakeMount,
-    exampleUrl,
+    exampleUrls,
   });
 }
 
@@ -88,13 +88,23 @@ describe('example product', () => {
   });
 
   it('loads the configured example product', async () => {
-    start('', createMockFetch(0), SINSA);
+    start('', createMockFetch(0), [SINSA]);
     expect($('example-button').hidden).toBe(false);
 
     $('example-button').click();
     await vi.waitFor(() => expect(requests).toEqual([`${API}/v1/history?url=${encodeURIComponent(SINSA)}`]));
 
     expect($<HTMLInputElement>('url-input').value).toBe(SINSA);
+  });
+
+  it('loads the next example on each click and starts over after the last', async () => {
+    const SIMAN = 'https://ni.siman.com/frag-happy-w-100ml-421786/p';
+    start('', createMockFetch(0), [SINSA, SIMAN]);
+
+    for (const expected of [SINSA, SIMAN, SINSA]) {
+      $('example-button').click();
+      await vi.waitFor(() => expect($<HTMLInputElement>('url-input').value).toBe(expected));
+    }
   });
 });
 
