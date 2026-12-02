@@ -276,22 +276,19 @@ function renderChanges({ daily, movers }: ChangesData): void {
   list.replaceChildren(
     ...movers.map((mover) => {
       const direction = mover.change < 0 ? 'drop' : 'rise';
+      // Grid: name and change on the first line, store under the name, prices across the whole row.
       const item = el(
         'li',
-        undefined,
-        el(
-          'div',
-          'mover-text',
-          storeLink(mover.url, mover.skuName),
-          el('span', 'mover-detail', storeName(mover.storeKey)),
-          el('span', 'mover-prices', `${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
-        ),
+        'mover',
+        storeLink(mover.url, mover.skuName),
         el(
           'span',
           `mover-pct ${direction}${Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? ' suspicious' : ''}`,
           formatChange(mover.change),
           ...(Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? [el('span', 'visually-hidden', ', posible error de precio')] : []),
         ),
+        el('span', 'mover-detail', storeName(mover.storeKey)),
+        el('span', 'mover-prices', `${formatMoney(mover.previousPrice)} → ${formatMoney(mover.price)}`),
       );
       if (Math.abs(mover.change) >= SUSPICIOUS_CHANGE) item.title = 'Cambio de 200 % o más: posible error de precio en la tienda';
       return item;
