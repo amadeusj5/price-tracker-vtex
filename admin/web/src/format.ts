@@ -1,0 +1,55 @@
+// Display helpers for the dashboard; Nicaragua's locale and time zone, like the stores.
+const LOCALE = 'es-NI';
+const TIME_ZONE = 'America/Managua';
+
+const integer = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'NIO', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 2 });
+const dateTime = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+const shortDay = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', day: 'numeric', month: 'short' });
+
+export function formatInteger(value: number): string {
+  return integer.format(value);
+}
+
+export function formatMoney(value: number): string {
+  return money.format(value);
+}
+
+export function formatDateTime(iso: string): string {
+  return dateTime.format(new Date(iso));
+}
+
+/** A YYYY-MM-DD calendar day, as "2 dic". */
+export function formatDay(day: string): string {
+  return shortDay.format(new Date(`${day}T00:00:00Z`));
+}
+
+/** Signed percentage of a fraction: −0.35 → "−35 %", 0.221 → "+22 %". */
+export function formatChange(fraction: number): string {
+  const percent = Math.round(fraction * 100);
+  if (percent === 0) return '0 %';
+  return percent > 0 ? `+${percent} %` : `−${Math.abs(percent)} %`;
+}
+
+/** Run length from start to finish: "45 s", "11 min", "1 h 05 min"; null while it is still running. */
+export function formatDuration(startedAt: string, finishedAt: string | null): string | null {
+  if (finishedAt === null) return null;
+  return formatSeconds(Math.max(0, Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / 1000)));
+}
+
+export function formatSeconds(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours} h ${String(minutes % 60).padStart(2, '0')} min`;
+}
+
+/** "hace 3 min" for a moment before `now`. */
+export function formatAgo(iso: string, now: number = Date.now()): string {
+  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+  if (minutes < 1) return 'hace menos de 1 min';
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  return hours === 1 ? 'hace 1 hora' : `hace ${hours} horas`;
+}

@@ -1,0 +1,92 @@
+import type postgres from 'postgres';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { biggestMovers, dailyChanges, recentRuns, runsSummary, storeSummaries } from '../src/queries';
+import { prepareReadOnlyDatabase } from './db';
+
+let sql: postgres.Sql;
+
+beforeAll(async () => {
+  sql = await prepareReadOnlyDatabase();
+});
+
+afterAll(async () => {
+  await sql?.end();
+});
+
+describe('storeSummaries', () => {
+  it('counts active products and SKUs, new products and stale SKUs per active store', async () => {
+    const stores = await storeSummaries(sql);
+    const sinsa = stores.find((store) => store.key === 'sinsa_ni')!;
+    expect(sinsa).toMatchObject({
+      name: 'SINSA',
+      productsActive: 2,
+      skusActive: 2,
+      productsNew7d: 1,
+      skusStale: 1,
+    });
+  });
+
+  it('counts price drops and rises of the last 7 days, not first sightings or list-price-only events', async () => {
+    const stores = await storeSummaries(sql);
+    expect(stores.find((store) => store.key === 'sinsa_ni')).toMatchObject({ priceDrops7d: 1, priceRises7d: 1 });
+    expect(stores.find((store) => store.key === 'siman_ni')).toMatchObject({ priceDrops7d: 0, priceRises7d: 0 });
+  });
+
+  it('gives each store its latest run, including one still running', async () => {
+    const stores = await storeSummaries(sql);
+    expect(stores.find((store) => store.key === 'sinsa_ni')!.lastRun).toMatchObject({ status: 'running', finishedAt: null });
+    expect(stores.find((store) => store.key === 'siman_ni')!.lastRun?.status).toBe('partial');
+  });
+});
+
+describe('dailyChanges', () => {
+  it('returns one row per calendar day, oldest first, ending today in Managua', async () => {
+    const days = await dailyChanges(sql, 30);
+    const todayInManagua = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Managua' }).format(new Date());
+    expect(days).toHaveLength(30);
+    expect(days[days.length - 1].day).toBe(todayInManagua);
+    expect(days.map((day) => day.day)).toEqual([...days.map((day) => day.day)].sort());
+  });
+
+  it('adds up the drops and rises inside the range only', async () => {
+    const sum = (rows: { drops: number; rises: number }[]) =>
+      rows.reduce((total, row) => ({ drops: total.drops + row.drops, rises: total.rises + row.rises }), { drops: 0, rises: 0 });
+    expect(sum(await dailyChanges(sql, 7))).toEqual({ drops: 1, rises: 1 });
+    expect(sum(await dailyChanges(sql, 30))).toEqual({ drops: 1, rises: 2 });
+  });
+});
+
+describe('biggestMovers', () => {
+  it('orders the changes of the range by size of the relative change', async () => {
+    const movers = await biggestMovers(sql, 30, 10);
+    expect(movers.map((mover) => [mover.skuName, mover.previousPrice, mover.price])).toEqual([
+      ['Perfume 50 ml', 200, 300],
+      ['Cemento 42.5 kg', 100, 80],
+      ['Cemento 42.5 kg', 80, 90],
+    ]);
+    expect(movers[0].change).toBeCloseTo(0.5);
+    expect(movers[1].change).toBeCloseTo(-0.2);
+  });
+
+  it('respects the range and the limit', async () => {
+    expect(await biggestMovers(sql, 7, 10)).toHaveLength(2);
+    expect(await biggestMovers(sql, 30, 1)).toHaveLength(1);
+  });
+});
+
+describe('runs', () => {
+  it('lists the newest runs first, with their counters and number of errors', async () => {
+    const runs = await recentRuns(sql, 50);
+    expect(runs.map((run) => run.id)).toEqual([4, 3, 2, 1]);
+    expect(runs[2]).toMatchObject({ storeKey: 'sinsa_ni', status: 'failed', categoriesFail: 5, errorCount: 2 });
+    expect(runs[0].finishedAt).toBeNull();
+  });
+
+  it('respects the limit', async () => {
+    expect(await recentRuns(sql, 2)).toHaveLength(2);
+  });
+
+  it('summarises the finished runs of the last 7 days', async () => {
+    expect(await runsSummary(sql)).toEqual({ finished7d: 2, successful7d: 1, averageDurationSeconds7d: 450 });
+  });
+});

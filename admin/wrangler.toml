@@ -2,10 +2,17 @@
 name = "admin"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
 
-# The page itself; every request still goes through the Worker first so nothing is served without a valid Access token.
+# The real id is injected at deploy time from the HYPERDRIVE_ID secret, as for the API (deploy-admin.yml).
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "HYPERDRIVE_ID_PLACEHOLDER"
+
+# The page, built from web/ by `npm run build -w admin`. Every request still goes through the Worker
+# first, so nothing is served without a valid Access token.
 [assets]
-directory = "./public"
+directory = "./dist"
 binding = "ASSETS"
 run_worker_first = true
 

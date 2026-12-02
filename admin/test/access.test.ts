@@ -143,7 +143,8 @@ describe('verifyAccessToken', () => {
 
 describe('handleRequest', () => {
   const assets = { fetch: async () => new Response('<html>page</html>', { status: 200 }) } as unknown as Fetcher;
-  const env: Env = { ASSETS: assets, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
+  const hyperdrive = { connectionString: 'postgres://unused' } as Hyperdrive;
+  const env: Env = { ASSETS: assets, HYPERDRIVE: hyperdrive, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
 
   async function request(path: string, token: string | null, method = 'GET'): Promise<Request> {
     const headers: Record<string, string> = token ? { 'Cf-Access-Jwt-Assertion': token } : {};
@@ -153,7 +154,7 @@ describe('handleRequest', () => {
   it('answers 503 to everything while the Access settings are missing or invalid', async () => {
     const token = await sign(key, validPayload());
     for (const broken of [{ ACCESS_AUD: AUD }, { ACCESS_TEAM_DOMAIN: TEAM }, { ACCESS_TEAM_DOMAIN: 'evil.example.com', ACCESS_AUD: AUD }]) {
-      const response = await handleRequest(await request('/', token), { ASSETS: assets, ...broken }, certsFetcher([key]), NOW);
+      const response = await handleRequest(await request('/', token), { ASSETS: assets, HYPERDRIVE: hyperdrive, ...broken }, certsFetcher([key]), NOW);
       expect(response.status).toBe(503);
     }
   });
@@ -174,6 +175,14 @@ describe('handleRequest', () => {
   it('returns the viewer email from /api/me', async () => {
     const response = await handleRequest(await request('/api/me', await sign(key, validPayload())), env, certsFetcher([key]), NOW);
     expect(await response.json()).toEqual({ email: 'me@example.com' });
+  });
+
+  it('answers 400 to a range the dashboard does not offer', async () => {
+    const token = await sign(key, validPayload());
+    for (const days of ['14', 'abc', '-1']) {
+      const response = await handleRequest(await request(`/api/changes?days=${days}`, token), env, certsFetcher([key]), NOW);
+      expect(response.status).toBe(400);
+    }
   });
 
   it('answers 404 to an unknown API path and 405 to writes', async () => {

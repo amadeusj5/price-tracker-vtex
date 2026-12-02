@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin · Historial de Precios</title>
+    <link rel="icon" href="data:," />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <strong>Historial de Precios</strong>
+          <span class="badge">Admin</span>
+        </div>
+        <span class="updated" id="updated"></span>
+        <span class="who" id="who"></span>
+      </div>
+    </header>
+
+    <main class="page">
+      <h1>Resumen</h1>
+      <p class="error" id="error" role="alert" hidden></p>
+
+      <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+      <section class="card" aria-labelledby="h-runs">
+        <div class="card-head">
+          <h2 id="h-runs">Últimos collects</h2>
+          <span class="muted" id="runs-summary"></span>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Inicio</th><th>Tienda</th><th>Estado</th><th class="right">Duración</th>
+                <th class="right">Categorías</th><th class="right">Productos</th><th class="right">Cambios</th><th class="right">Errores</th>
+              </tr>
+            </thead>
+            <tbody id="runs"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-stores">
+        <div class="card-head"><h2 id="h-stores">Tiendas</h2></div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Tienda</th><th class="right">Productos activos</th><th class="right">SKUs</th><th class="right">Nuevos 7 d</th>
+                <th class="right">Bajadas 7 d</th><th class="right">Subidas 7 d</th><th class="right">Sin revisar &gt;24 h</th><th>Último run</th>
+              </tr>
+            </thead>
+            <tbody id="stores"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="row">
+        <section class="card grow" aria-labelledby="h-changes">
+          <div class="card-head">
+            <h2 id="h-changes">Cambios de precio por día</h2>
+            <div class="legend">
+              <span><span class="swatch swatch-drop"></span>Bajadas</span>
+              <span><span class="swatch swatch-rise"></span>Subidas</span>
+            </div>
+            <div class="segmented" id="ranges" role="group" aria-label="Rango"></div>
+          </div>
+          <div class="bars" id="changes-chart" role="img"></div>
+          <div class="axis" id="changes-axis"></div>
+        </section>
+
+        <section class="card side" aria-labelledby="h-movers">
+          <h2 id="h-movers">Mayores variaciones</h2>
+          <ol class="movers" id="movers"></ol>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

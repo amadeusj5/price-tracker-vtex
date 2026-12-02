@@ -1,5 +1,8 @@
 import { ACCESS_TOKEN_HEADER, isValidTeamDomain, verifyAccessToken, type AccessConfig } from './access';
+import { cached } from './cache';
+import { connect, type Sql } from './db';
 import type { Env } from './env';
+import { biggestMovers, dailyChanges, recentRuns, runsSummary, storeSummaries } from './queries';
 
 // The page loads only its own files; data comes from /api on the same origin.
 const SECURITY_HEADERS: Record<string, string> = {
@@ -26,6 +29,28 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+const CHANGE_DAYS = [7, 30, 90];
+const MOVERS_LIMIT = 10;
+const RUNS_LIMIT = 50;
+
+type DataRoute = (sql: Sql, url: URL) => { cacheKey: string; produce: () => Promise<unknown> } | null;
+
+const DATA_ROUTES: Record<string, DataRoute> = {
+  '/api/stores': (sql) => ({ cacheKey: 'stores', produce: () => storeSummaries(sql) }),
+  '/api/changes': (sql, url) => {
+    const days = Number(url.searchParams.get('days') ?? '30');
+    if (!CHANGE_DAYS.includes(days)) return null;
+    return {
+      cacheKey: `changes:${days}`,
+      produce: async () => ({ daily: await dailyChanges(sql, days), movers: await biggestMovers(sql, days, MOVERS_LIMIT) }),
+    };
+  },
+  '/api/runs': (sql) => ({
+    cacheKey: 'runs',
+    produce: async () => ({ summary: await runsSummary(sql), runs: await recentRuns(sql, RUNS_LIMIT) }),
+  }),
+};
+
 function plainResponse(text: string, status: number): Response {
   return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
@@ -47,6 +72,15 @@ export async function handleRequest(request: Request, env: Env, fetcher: typeof 
 
   const { pathname } = new URL(request.url);
   if (pathname === '/api/me') return jsonResponse({ email: identity.email });
+
+  const dataRoute = DATA_ROUTES[pathname];
+  if (dataRoute) {
+    // The client is only opened when the answer is not cached; postgres.js connects lazily.
+    const route = dataRoute(connect(env), new URL(request.url));
+    if (route === null) return jsonResponse({ error: 'bad_request' }, 400);
+    const { value, storedAt } = await cached(route.cacheKey, route.produce, now);
+    return jsonResponse({ data: value, generatedAt: new Date(storedAt).toISOString() });
+  }
   if (pathname.startsWith('/api/')) return jsonResponse({ error: 'not_found' }, 404);
 
   return env.ASSETS.fetch(request);

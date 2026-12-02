@@ -5,17 +5,33 @@ Panel privado en `admin/`: un Worker aparte (`admin`) que sirve la página y su 
 - URL: `https://admin.<subdominio>.workers.dev/`.
 - Toda petición pasa primero por el Worker (`run_worker_first`), incluidos los archivos de `public/`. Sin `ACCESS_TEAM_DOMAIN` y `ACCESS_AUD` responde 503; sin un JWT de Access válido, 403.
 - `src/access.ts` valida `Cf-Access-Jwt-Assertion`: firma RS256 con las claves de `https://<equipo>.cloudflareaccess.com/cdn-cgi/access/certs` (en caché 1 h, se vuelven a pedir ante un `kid` desconocido), `aud`, `iss`, `exp`, `nbf` y `email`.
-- Respuestas con `Cache-Control: private, no-store` y CSP `'self'`.
+- Respuestas con `Cache-Control: private, no-store` y CSP `'self'`. La página arma el DOM solo con texto (`textContent`), nunca con HTML de la API.
+- Lee Neon por la misma configuración de Hyperdrive que la API (rol `worker_ro`, solo `SELECT`). Las respuestas de `/api/*` se guardan 5 min en memoria del isolate (`src/cache.ts`): la Cache API no funciona en `workers.dev` y así una recarga no despierta Neon.
+
+| Archivo | Qué hace |
+|---|---|
+| `src/index.ts` | Verificación de Access, rutas y cabeceras |
+| `src/access.ts` | Validación del JWT de Access |
+| `src/queries.ts` | Consultas a Neon |
+| `src/types.ts` | Forma de las respuestas, compartida con la página |
+| `web/` | La página (Vite + TypeScript, sin framework); `npm run build -w admin` la deja en `dist/` |
+
+Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior del mismo SKU: el primer evento de un SKU y los que solo cambian `list_price` o `available` no cuentan. Los días son del calendario de Managua. Un SKU activo está "sin revisar" si su `last_checked_at` tiene más de 24 h.
 
 ## API
 
 | Ruta | Respuesta |
 |---|---|
 | `GET /api/me` | `{ "email": "…" }` de quien inició sesión |
+| `GET /api/stores` | Por tienda activa: productos y SKUs activos, productos nuevos en 7 días, bajadas y subidas en 7 días, SKUs sin revisar, último run |
+| `GET /api/changes?days=7\|30\|90` | Bajadas y subidas por día y las 10 mayores variaciones (por cambio relativo) del rango |
+| `GET /api/runs` | Los últimos 50 collects y, de los terminados en 7 días, cuántos, cuántos con éxito y la duración media |
+
+Las de datos responden `{ "data": …, "generatedAt": "<ISO>" }`; `generatedAt` es cuándo se consultó Neon.
 
 ## Puesta en marcha
 
-1. Deploy (`deploy-admin.yml` con cada push a `main` que toque `admin/`, o `npm run deploy -w admin`). Sin secrets responde 503.
+1. Deploy (`deploy-admin.yml` con cada push a `main` que toque `admin/` o `db/migrations/`). Usa los secrets de GitHub `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y `HYPERDRIVE_ID`, los mismos de `deploy-worker.yml`. Sin los secrets de Access responde 503.
 2. Zero Trust → crear la organización; el dominio queda en `<equipo>.cloudflareaccess.com`.
 3. Workers & Pages → `admin` → Settings → Domains & Routes → `workers.dev` → activar Cloudflare Access. Crea una aplicación de Access para el hostname.
 4. Zero Trust → Access → Applications → esa aplicación: política *Allow* solo con el correo propio; copiar el **Application Audience (AUD) Tag**.
@@ -30,6 +46,9 @@ npx wrangler secret put ACCESS_AUD
 ## Desarrollo
 
 ```sh
-npm test -w admin
+# Postgres desechable (el de README.md, otra base): los tests borran su esquema public
+docker exec ptni-worker-dev-pg psql -U postgres -c "CREATE DATABASE ptni_admin_test"
+ADMIN_TEST_PG_ADMIN_URL=postgres://postgres:dev@127.0.0.1:54329/ptni_admin_test npm test -w admin
 npm run typecheck -w admin
+npm run build -w admin
 ```
