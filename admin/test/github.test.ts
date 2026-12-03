@@ -55,3 +55,43 @@ describe('collectRuns', () => {
     await expect(collectRuns(config, 1, 10, fakeGithub([], {}, 401))).rejects.toThrow('401');
   });
 });
+
+describe('collectRuns for one store', () => {
+  const job = (name: string, overrides: Record<string, unknown> = {}) => ({
+    name, status: 'completed', conclusion: 'success', started_at: '2026-12-02T12:08:00Z', completed_at: '2026-12-02T12:12:00Z',
+    html_url: `https://github.com/owner/repo/actions/runs/1/job/${name}`, ...overrides,
+  });
+  const jobsByRun: Record<number, unknown[]> = {
+    1: [job('gate'), job('collect (siman_ni)', { conclusion: 'failure' }), job('collect (sinsa_ni)'), job('analyze')],
+    2: [job('gate'), job('collect', { conclusion: 'skipped' }), job('analyze', { conclusion: 'skipped' })],
+  };
+  const urls: string[] = [];
+  const fetcher = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    const jobs = url.match(/\/runs\/(\d+)\/jobs/);
+    if (jobs) return new Response(JSON.stringify({ jobs: jobsByRun[Number(jobs[1])] }));
+    return new Response(JSON.stringify({ total_count: 2, workflow_runs: [run({ id: 1 }), run({ id: 2 })] }));
+  }) as typeof fetch;
+
+  it("gives each run the picked store's job, or null when the run had none", async () => {
+    const page = await collectRuns(config, 1, 6, fetcher, 'siman_ni');
+    expect(page.runs[0].state).toBe('success');
+    expect(page.runs[0].storeJob).toEqual({
+      state: 'failure', startedAt: '2026-12-02T12:08:00Z', completedAt: '2026-12-02T12:12:00Z',
+      url: 'https://github.com/owner/repo/actions/runs/1/job/collect (siman_ni)',
+    });
+    expect(page.runs[1].storeJob).toBeNull();
+    expect(urls.filter((url) => url.includes('/jobs'))).toEqual([
+      'https://api.github.com/repos/owner/repo/actions/runs/1/jobs?per_page=30',
+      'https://api.github.com/repos/owner/repo/actions/runs/2/jobs?per_page=30',
+    ]);
+  });
+
+  it('asks for no jobs when every store is shown', async () => {
+    urls.length = 0;
+    const page = await collectRuns(config, 1, 6, fetcher);
+    expect(urls.some((url) => url.includes('/jobs'))).toBe(false);
+    expect(page.runs[0].storeJob).toBeUndefined();
+  });
+});

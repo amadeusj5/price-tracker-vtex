@@ -128,12 +128,13 @@ const DATA_ROUTES: Record<string, DataRoute> = {
   },
   '/api/github-runs': (env, url) => {
     const page = pageOf(url);
-    if (page === null) return null;
+    const store = storeOf(url);
+    if (page === null || store === undefined) return null;
     if (!env.GITHUB_TOKEN || !env.GITHUB_REPO || !env.COLLECT_WORKFLOW) {
       return { cacheKey: 'github:unconfigured', produce: async () => ({ configured: false, runs: [], page, pageSize: GITHUB_PAGE_SIZE, total: 0 }) };
     }
     const config = { token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, workflow: env.COLLECT_WORKFLOW };
-    return { cacheKey: `github:${page}`, produce: () => collectRuns(config, page, GITHUB_PAGE_SIZE) };
+    return { cacheKey: `github:${page}:${storeSuffix(store)}`, produce: () => collectRuns(config, page, GITHUB_PAGE_SIZE, fetch, store) };
   },
 };
 

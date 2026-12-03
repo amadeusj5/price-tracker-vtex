@@ -187,7 +187,7 @@ describe('handleRequest', () => {
 
   it('answers 400 to a store that is not in config/stores.yaml', async () => {
     const token = await sign(key, validPayload());
-    for (const path of ['/api/changes?store=nope', '/api/runs?store=SINSA_NI', "/api/searches?store=sinsa_ni'--"]) {
+    for (const path of ['/api/changes?store=nope', '/api/runs?store=SINSA_NI', "/api/searches?store=sinsa_ni'--", '/api/github-runs?store=x']) {
       expect((await handleRequest(await request(path, token), env, certsFetcher([key]), NOW)).status).toBe(400);
     }
   });

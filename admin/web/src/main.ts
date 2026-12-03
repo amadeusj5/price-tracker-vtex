@@ -225,25 +225,43 @@ function renderGithub(data: GithubRunsPage): void {
   note.textContent = data.configured ? '' : 'Falta el secret GITHUB_TOKEN del Worker admin (docs/admin.md).';
   byId('github-runs').replaceChildren(
     ...data.runs.map((run) => {
+      // With a store picked, the row describes that store's job in the run instead of the whole run.
+      const job = selectedStore === null ? undefined : run.storeJob;
       const link = el('a', undefined, `#${run.number}`) as HTMLAnchorElement;
-      link.href = run.url;
+      link.href = job ? job.url : run.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      const finished = run.state !== 'queued' && run.state !== 'in_progress';
+
+      let status: Node | string;
+      let duration: string | null;
+      if (job === undefined) {
+        const finished = run.state !== 'queued' && run.state !== 'in_progress';
+        status = chip(run.state, GITHUB_ICON[run.state], GITHUB_LABEL[run.state]);
+        duration = finished ? formatDuration(run.createdAt, run.updatedAt) : null;
+      } else if (job === null) {
+        status = el('span', 'muted', 'No incluida');
+        duration = null;
+      } else {
+        status = chip(job.state, GITHUB_ICON[job.state], GITHUB_LABEL[job.state]);
+        duration = job.startedAt && job.completedAt ? formatDuration(job.startedAt, job.completedAt) : null;
+      }
       return el(
         'tr',
         undefined,
         cell(link),
         cell(formatDateTime(run.createdAt)),
         cell(TRIGGER_LABEL[run.trigger]),
-        cell(chip(run.state, GITHUB_ICON[run.state], GITHUB_LABEL[run.state])),
-        cell((finished ? formatDuration(run.createdAt, run.updatedAt) : null) ?? '—', 'right'),
+        cell(status),
+        cell(duration ?? '—', 'right'),
       );
     }),
   );
   renderPager(byId('github-pager'), data.page, data.pageSize, data.total, (target) => {
     skeletonRows(byId('github-runs'), GITHUB_PAGE_ROWS, 5);
-    api.githubRuns(target).then(({ data: next }) => renderGithub(next), showError);
+    const generation = storeGeneration;
+    api.githubRuns(target, selectedStore).then(({ data: next }) => {
+      if (generation === storeGeneration) renderGithub(next);
+    }, showError);
   });
 }
 
@@ -593,13 +611,6 @@ async function start(): Promise<void> {
 
   // Each card shows up as soon as its own data arrives; one failure does not hide the others.
   api.schedule().then(({ data }) => renderSchedule(data), showError);
-  api.githubRuns(1).then(({ data }) => renderGithub(data), () => {
-    const note = byId('github-note');
-    note.hidden = false;
-    note.textContent = 'No se pudo consultar GitHub.';
-    byId('github-runs').replaceChildren();
-  });
-
   api.visits().then(({ data }) => renderVisits(data), showError);
 
   const pickRange = async (days: number) => {
@@ -624,6 +635,7 @@ async function start(): Promise<void> {
 
 // Titles of the cards the store filter narrows.
 const FILTERED_TITLES: Record<string, string> = {
+  'h-github': 'Ejecuciones en GitHub',
   'h-runs': 'Últimos collects',
   'h-changes': 'Cambios de precio por día',
   'h-movers': 'Mayores variaciones',
@@ -644,6 +656,15 @@ function loadStoreCards(): void {
   const current = () => generation === storeGeneration;
   for (const [id, title] of Object.entries(FILTERED_TITLES)) setCardTitle(id, title);
   for (const note of document.querySelectorAll<HTMLElement>('.scope-note')) note.hidden = selectedStore === null;
+
+  skeletonRows(byId('github-runs'), GITHUB_PAGE_ROWS, 5);
+  api.githubRuns(1, selectedStore).then(({ data }) => current() && renderGithub(data), () => {
+    if (!current()) return;
+    const note = byId('github-note');
+    note.hidden = false;
+    note.textContent = 'No se pudo consultar GitHub.';
+    byId('github-runs').replaceChildren();
+  });
 
   skeletonRows(byId('runs'), RUNS_PAGE_ROWS, 8);
   api.runs(1, selectedStore).then(({ data }) => current() && renderRuns(data), showError);

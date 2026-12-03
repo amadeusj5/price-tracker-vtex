@@ -35,7 +35,7 @@ Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior
 | `GET /api/schedule` | Próxima ejecución que recolecta algo (hora, slot regular o de evento, tiendas), evento activo y siguiente evento |
 | `GET /api/searches[?store=]` | Búsquedas de 30 días desde Analytics Engine (`price_tracker_searches`): por día y origen, por resultado y los 6 productos más buscados, con su nombre si está en el catálogo |
 | `GET /api/visits` | Visitas de 30 días a la landing desde Web Analytics: páginas vistas y visitas por día, países, referrers, LCP, INP y CLS p75 |
-| `GET /api/github-runs?page=N` | Ejecuciones de `collect.yml` en GitHub, de 6 en 6: estado, origen (cron del Worker o a mano) y enlace. Sin `GITHUB_TOKEN` responde `configured: false` |
+| `GET /api/github-runs?page=N[&store=]` | Ejecuciones de `collect.yml` en GitHub, de 6 en 6: estado, origen (cron del Worker o a mano) y enlace. Con `store`, cada una trae además el job `collect (<store>)` de esa tienda (estado, inicio, fin, enlace) o `null` si el run no la incluyó: una llamada más a GitHub por run. Sin `GITHUB_TOKEN` responde `configured: false` |
 
 `store` es la clave de una tienda de `config/stores.yaml` (`siman_ni`) y deja solo sus datos; sin él son todas. Otra clave responde `400`. En el panel la elige el selector de tiendas y queda en `?tienda=`.
 

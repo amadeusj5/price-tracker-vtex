@@ -88,6 +88,18 @@ export interface GithubRun {
   createdAt: string;
   updatedAt: string;
   url: string;
+  /**
+   * Only when a store is picked: that store's job in the run, or null when the run had none
+   * (an event slot that left the store out, or a slot with no store to collect).
+   */
+  storeJob?: GithubJob | null;
+}
+
+export interface GithubJob {
+  state: GithubRunState;
+  startedAt: string | null;
+  completedAt: string | null;
+  url: string;
 }
 
 export interface GithubRunsPage {

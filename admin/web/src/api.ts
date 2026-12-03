@@ -38,7 +38,7 @@ export const api = {
   stores: () => getJson<Envelope<StoreSummary[]>>('/api/stores'),
   changes: (days: number, store: string | null) => getJson<Envelope<ChangesData>>(withQuery('/api/changes', { days, store })),
   runs: (page: number, store: string | null) => getJson<Envelope<RunsPage>>(withQuery('/api/runs', { page, store })),
-  githubRuns: (page: number) => getJson<Envelope<GithubRunsPage>>(`/api/github-runs?page=${page}`),
+  githubRuns: (page: number, store: string | null) => getJson<Envelope<GithubRunsPage>>(withQuery('/api/github-runs', { page, store })),
   searches: (store: string | null) => getJson<Envelope<AnalyticsAnswer<SearchStats>>>(withQuery('/api/searches', { store })),
   visits: () => getJson<Envelope<AnalyticsAnswer<VisitStats>>>('/api/visits'),
   schedule: () => getJson<Envelope<CollectSchedule>>('/api/schedule'),
