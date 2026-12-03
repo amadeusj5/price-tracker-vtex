@@ -21,7 +21,13 @@
     </header>
 
     <main class="page">
-      <h1>Resumen</h1>
+      <div class="page-head">
+        <h1>Resumen</h1>
+        <label class="store-picker">
+          <span>Tienda</span>
+          <select id="store-filter"></select>
+        </label>
+      </div>
       <p class="error" id="error" role="alert" hidden></p>
 
       <section class="kpis" id="kpis" aria-label="Indicadores"></section>
@@ -43,7 +49,7 @@
         <section class="card grow" aria-labelledby="h-github">
           <div class="card-head">
             <h2 id="h-github">Ejecuciones en GitHub</h2>
-            <span class="muted">collect.yml</span>
+            <span class="muted">collect.yml<span class="scope-note" hidden> · todas las tiendas</span></span>
           </div>
           <p class="muted" id="github-note" hidden></p>
           <div class="table-box">
@@ -136,7 +142,10 @@
 
       <div class="row">
         <section class="card grow" aria-labelledby="h-visits">
-          <h2 id="h-visits">Visitas a la landing · 30 días</h2>
+          <div class="card-head">
+            <h2 id="h-visits">Visitas a la landing · 30 días</h2>
+            <span class="muted scope-note" hidden>todas las tiendas</span>
+          </div>
           <p class="muted" id="visits-note" hidden></p>
           <div class="mini-kpis" id="visits-kpis"></div>
           <div class="bars bars-short" id="visits-chart" role="img"></div>

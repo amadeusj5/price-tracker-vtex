@@ -37,6 +37,19 @@ describe('searchStats', () => {
     }
   });
 
+  it('narrows every query to the picked store', async () => {
+    const calls: Call[] = [];
+    await searchStats(config, 30, 6, fakeCloudflare(answer, calls), 'siman_ni');
+    expect(calls).toHaveLength(3);
+    for (const call of calls) expect(call.body).toContain("AND blob2 = 'siman_ni'");
+  });
+
+  it('refuses a store that is not a plain key, before asking Cloudflare', async () => {
+    const calls: Call[] = [];
+    await expect(searchStats(config, 30, 6, fakeCloudflare(answer, calls), "x' OR 1=1 --")).rejects.toThrow('Not a store key');
+    expect(calls).toHaveLength(0);
+  });
+
   it('turns the rows into numbers, days and the top list', async () => {
     const stats = await searchStats(config, 30, 6, fakeCloudflare(answer));
     expect(stats.daily).toEqual([

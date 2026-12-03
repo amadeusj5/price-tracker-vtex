@@ -185,6 +185,13 @@ describe('handleRequest', () => {
     }
   });
 
+  it('answers 400 to a store that is not in config/stores.yaml', async () => {
+    const token = await sign(key, validPayload());
+    for (const path of ['/api/changes?store=nope', '/api/runs?store=SINSA_NI', "/api/searches?store=sinsa_ni'--"]) {
+      expect((await handleRequest(await request(path, token), env, certsFetcher([key]), NOW)).status).toBe(400);
+    }
+  });
+
   it('answers 400 to a page number out of range', async () => {
     const token = await sign(key, validPayload());
     for (const path of ['/api/runs?page=0', '/api/runs?page=1.5', '/api/github-runs?page=51']) {

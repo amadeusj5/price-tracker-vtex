@@ -6,6 +6,7 @@ import { searchStats, visitStats } from './analytics';
 import { collectRuns } from './github';
 import { biggestMovers, countRuns, dailyChanges, productNames, recentRuns, runsSummary, storeSummaries } from './queries';
 import { collectSchedule } from './schedule';
+import { STORES } from './stores.generated';
 
 // The page loads only its own files; data comes from /api on the same origin.
 const SECURITY_HEADERS: Record<string, string> = {
@@ -57,45 +58,61 @@ async function analyticsAnswer<T>(produce: () => Promise<T>): Promise<{ configur
   }
 }
 
+const STORE_KEYS = new Set<string>(STORES.map((store) => store.key));
+
+/** ?store= as one of config/stores.yaml, null for every store, or undefined when it is not a known store. */
+function storeOf(url: URL): string | null | undefined {
+  const store = url.searchParams.get('store');
+  if (store === null || store === '') return null;
+  return STORE_KEYS.has(store) ? store : undefined;
+}
+
+/** Cache key suffix: one entry per store and one for all of them. */
+const storeSuffix = (store: string | null) => store ?? 'all';
+
 type DataRoute = (env: Env, url: URL) => { cacheKey: string; produce: () => Promise<unknown> } | null;
 
 const DATA_ROUTES: Record<string, DataRoute> = {
   '/api/stores': (env) => ({ cacheKey: 'stores', produce: () => storeSummaries(connect(env)) }),
   '/api/changes': (env, url) => {
     const days = Number(url.searchParams.get('days') ?? '30');
-    if (!CHANGE_DAYS.includes(days)) return null;
+    const store = storeOf(url);
+    if (!CHANGE_DAYS.includes(days) || store === undefined) return null;
     return {
-      cacheKey: `changes:${days}`,
+      cacheKey: `changes:${days}:${storeSuffix(store)}`,
       produce: async () => {
         const sql = connect(env);
-        return { daily: await dailyChanges(sql, days), movers: await biggestMovers(sql, days, MOVERS_LIMIT) };
+        return { daily: await dailyChanges(sql, days, store), movers: await biggestMovers(sql, days, MOVERS_LIMIT, store) };
       },
     };
   },
   '/api/runs': (env, url) => {
     const page = pageOf(url);
-    if (page === null) return null;
+    const store = storeOf(url);
+    if (page === null || store === undefined) return null;
     return {
-      cacheKey: `runs:${page}`,
+      cacheKey: `runs:${page}:${storeSuffix(store)}`,
       produce: async () => {
         const sql = connect(env);
         const [summary, total, runs] = await Promise.all([
-          runsSummary(sql),
-          countRuns(sql),
-          recentRuns(sql, RUNS_PAGE_SIZE, (page - 1) * RUNS_PAGE_SIZE),
+          runsSummary(sql, store),
+          countRuns(sql, store),
+          recentRuns(sql, RUNS_PAGE_SIZE, (page - 1) * RUNS_PAGE_SIZE, store),
         ]);
         return { summary, total, runs, page, pageSize: RUNS_PAGE_SIZE };
       },
     };
   },
-  '/api/searches': (env) => {
+  '/api/searches': (env, url) => {
+    const store = storeOf(url);
+    if (store === undefined) return null;
     if (!env.CF_ACCOUNT_ID || !env.CF_API_TOKEN) return { cacheKey: 'searches:unconfigured', produce: async () => ({ configured: false }) };
     const config = { accountId: env.CF_ACCOUNT_ID, token: env.CF_API_TOKEN };
     return {
-      cacheKey: 'searches',
+      cacheKey: `searches:${storeSuffix(store)}`,
       produce: () =>
         analyticsAnswer(async () => {
-          const stats = await searchStats(config, ANALYTICS_DAYS, TOP_SEARCHED);
+          const stats = await searchStats(config, ANALYTICS_DAYS, TOP_SEARCHED, fetch, store);
           const names = await productNames(connect(env), stats.top);
           return { ...stats, top: stats.top.map((item) => ({ ...item, name: names.get(`${item.storeKey}:${item.product}`) ?? null })) };
         }),

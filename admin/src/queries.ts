@@ -9,7 +9,12 @@ const STALE_AFTER = '24 hours';
 
 // A change is a price event whose price differs from the SKU's previous event. The first event of a
 // SKU, and events where only list_price or availability changed, are not changes.
-function changesSince(sql: Sql, days: number) {
+/** `AND <column> = store` when a store is picked, nothing for every store. */
+function storeFilter(sql: Sql, column: string, store: string | null) {
+  return store === null ? sql`` : sql`AND ${sql(column)} = ${store}`;
+}
+
+function changesSince(sql: Sql, days: number, store: string | null) {
   return sql`
     SELECT k.store_key, k.name AS sku_name, k.sku_id, pr.link_text, st.base_url,
            e.observed_at, e.price::float8 AS price, prev.price::float8 AS previous_price
@@ -25,12 +30,13 @@ function changesSince(sql: Sql, days: number) {
     ) prev ON TRUE
     WHERE e.observed_at >= now() - make_interval(days => ${days})
       AND e.price <> prev.price
+      ${storeFilter(sql, 'k.store_key', store)}
   `;
 }
 
 export async function storeSummaries(sql: Sql): Promise<StoreSummary[]> {
   const rows = await sql`
-    WITH changes AS (${changesSince(sql, 7)})
+    WITH changes AS (${changesSince(sql, 7, null)})
     SELECT
       s.key,
       s.name,
@@ -74,9 +80,9 @@ export async function storeSummaries(sql: Sql): Promise<StoreSummary[]> {
   }));
 }
 
-export async function dailyChanges(sql: Sql, days: number): Promise<DailyChanges[]> {
+export async function dailyChanges(sql: Sql, days: number, store: string | null = null): Promise<DailyChanges[]> {
   const rows = await sql`
-    WITH changes AS (${changesSince(sql, days)}),
+    WITH changes AS (${changesSince(sql, days, store)}),
     days AS (
       SELECT generate_series(
         (now() AT TIME ZONE ${DASHBOARD_TIMEZONE})::date - (${days} - 1),
@@ -101,9 +107,9 @@ export function productUrl(baseUrl: string, linkText: string, skuId: string): st
   return `${baseUrl.replace(/\/+$/, '')}/${encodeURIComponent(linkText)}/p?skuId=${encodeURIComponent(skuId)}`;
 }
 
-export async function biggestMovers(sql: Sql, days: number, limit: number): Promise<PriceMover[]> {
+export async function biggestMovers(sql: Sql, days: number, limit: number, store: string | null = null): Promise<PriceMover[]> {
   const rows = await sql`
-    WITH changes AS (${changesSince(sql, days)})
+    WITH changes AS (${changesSince(sql, days, store)})
     SELECT store_key, sku_name, sku_id, link_text, base_url, previous_price, price, observed_at,
            (price - previous_price) / previous_price AS change
     FROM changes
@@ -122,16 +128,17 @@ export async function biggestMovers(sql: Sql, days: number, limit: number): Prom
   }));
 }
 
-export async function countRuns(sql: Sql): Promise<number> {
-  const [row] = await sql`SELECT count(*)::int AS total FROM collector_runs`;
+export async function countRuns(sql: Sql, store: string | null = null): Promise<number> {
+  const [row] = await sql`SELECT count(*)::int AS total FROM collector_runs WHERE TRUE ${storeFilter(sql, 'store_key', store)}`;
   return row.total;
 }
 
-export async function recentRuns(sql: Sql, limit: number, offset = 0): Promise<RunRow[]> {
+export async function recentRuns(sql: Sql, limit: number, offset = 0, store: string | null = null): Promise<RunRow[]> {
   const rows = await sql`
     SELECT id::int, store_key, status, started_at, finished_at, categories_ok, categories_fail,
            products_seen, skus_seen, events_written, jsonb_array_length(errors) AS error_count
     FROM collector_runs
+    WHERE TRUE ${storeFilter(sql, 'store_key', store)}
     ORDER BY started_at DESC, id DESC
     LIMIT ${limit} OFFSET ${offset}
   `;
@@ -150,7 +157,7 @@ export async function recentRuns(sql: Sql, limit: number, offset = 0): Promise<R
   }));
 }
 
-export async function runsSummary(sql: Sql): Promise<RunsSummary> {
+export async function runsSummary(sql: Sql, store: string | null = null): Promise<RunsSummary> {
   const [row] = await sql`
     SELECT
       count(*)::int AS finished,
@@ -158,6 +165,7 @@ export async function runsSummary(sql: Sql): Promise<RunsSummary> {
       avg(extract(epoch FROM finished_at - started_at))::float8 AS average_seconds
     FROM collector_runs
     WHERE finished_at IS NOT NULL AND started_at >= now() - interval '7 days'
+      ${storeFilter(sql, 'store_key', store)}
   `;
   return {
     finished7d: row.finished,

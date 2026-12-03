@@ -29,9 +29,20 @@ async function sqlQuery<T>(config: CloudflareConfig, query: string, fetcher: typ
   return (JSON.parse(text) as { data: T[] }).data;
 }
 
+// The SQL API takes no parameters: a store key is written into the query, so only this shape is let in.
+const STORE_KEY = /^[a-z0-9_]+$/;
+
 /** Analytics Engine samples under load: every row stands for _sample_interval data points. */
-export async function searchStats(config: CloudflareConfig, days: number, topLimit: number, fetcher: typeof fetch = fetch): Promise<SearchStats> {
-  const since = `timestamp > NOW() - INTERVAL '${days}' DAY`;
+export async function searchStats(
+  config: CloudflareConfig,
+  days: number,
+  topLimit: number,
+  fetcher: typeof fetch = fetch,
+  store: string | null = null,
+): Promise<SearchStats> {
+  if (store !== null && !STORE_KEY.test(store)) throw new CloudflareApiError(`Not a store key: ${store.slice(0, 40)}`);
+  const storeClause = store === null ? '' : ` AND blob2 = '${store}'`;
+  const since = `timestamp > NOW() - INTERVAL '${days}' DAY${storeClause}`;
   const [daily, outcomes, top] = await Promise.all([
     sqlQuery<{ day: string; source: string; searches: string | number }>(
       config,

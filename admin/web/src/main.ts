@@ -19,6 +19,18 @@ const SUSPICIOUS_CHANGE = 2;
 const STORE_NAMES = new Map<string, string>(STORES.map((store) => [store.key, store.name]));
 const storeName = (key: string) => STORE_NAMES.get(key) ?? key;
 const RUNS_PAGE_ROWS = 10;
+
+// The store every filterable card shows; null for all of them. Kept in ?tienda= so a reload keeps it.
+const STORE_PARAM = 'tienda';
+function storeFromUrl(): string | null {
+  const key = new URLSearchParams(window.location.search).get(STORE_PARAM);
+  return key !== null && STORE_NAMES.has(key) ? key : null;
+}
+let selectedStore: string | null = storeFromUrl();
+// Bumped on every store change: an answer for an earlier pick is dropped, never drawn.
+let storeGeneration = 0;
+let selectedDays = 30;
+let storeSummaryRows: StoreSummary[] = [];
 const GITHUB_PAGE_ROWS = 6;
 
 // Builds DOM nodes with text only: nothing from the API is ever parsed as HTML.
@@ -129,10 +141,11 @@ function cell(content: Node | string, className?: string): HTMLElement {
   return el('td', className, content);
 }
 
-function renderKpis(stores: StoreSummary[], changesWeek: { drops: number; rises: number }): void {
+function renderKpis(allStores: StoreSummary[], changesWeek: { drops: number; rises: number }): void {
+  const stores = selectedStore === null ? allStores : allStores.filter((store) => store.key === selectedStore);
   const sum = (pick: (store: StoreSummary) => number) => stores.reduce((total, store) => total + pick(store), 0);
   const kpis: [string, string, Node | string][] = [
-    ['Productos activos', formatInteger(sum((s) => s.productsActive)), `${stores.length} tiendas`],
+    ['Productos activos', formatInteger(sum((s) => s.productsActive)), selectedStore === null ? `${stores.length} tiendas` : storeName(selectedStore)],
     ['SKUs activos', formatInteger(sum((s) => s.skusActive)), 'variantes con precio'],
     ['Productos nuevos', formatInteger(sum((s) => s.productsNew7d)), 'en 7 días'],
     [
@@ -159,7 +172,7 @@ function renderStores(stores: StoreSummary[]): void {
     ...stores.map((store) =>
       el(
         'tr',
-        undefined,
+        store.key === selectedStore ? 'selected' : undefined,
         cell(el('strong', undefined, store.name)),
         cell(formatInteger(store.productsActive), 'right'),
         cell(formatInteger(store.skusActive), 'right'),
@@ -199,7 +212,10 @@ function renderRuns({ summary, runs, page, pageSize, total }: RunsPage): void {
   );
   renderPager(byId('runs-pager'), page, pageSize, total, (target) => {
     skeletonRows(byId('runs'), RUNS_PAGE_ROWS, 8);
-    api.runs(target).then(({ data }) => renderRuns(data), showError);
+    const generation = storeGeneration;
+    api.runs(target, selectedStore).then(({ data }) => {
+      if (generation === storeGeneration) renderRuns(data);
+    }, showError);
   });
 }
 
@@ -568,7 +584,6 @@ async function start(): Promise<void> {
 
   // Each card shows up as soon as its own data arrives; one failure does not hide the others.
   api.schedule().then(({ data }) => renderSchedule(data), showError);
-  api.runs(1).then(({ data }) => renderRuns(data), showError);
   api.githubRuns(1).then(({ data }) => renderGithub(data), () => {
     const note = byId('github-note');
     note.hidden = false;
@@ -576,31 +591,84 @@ async function start(): Promise<void> {
     byId('github-runs').replaceChildren();
   });
 
-  api.searches().then(({ data }) => renderSearches(data), showError);
   api.visits().then(({ data }) => renderVisits(data), showError);
 
-  Promise.all([api.stores(), api.changes(7)]).then(([stores, week]) => {
+  const pickRange = async (days: number) => {
+    selectedDays = days;
+    renderRanges(days, pickRange);
+    byId('changes-chart').classList.add('loading');
+    const generation = storeGeneration;
+    try {
+      const { data } = await api.changes(days, selectedStore);
+      if (generation === storeGeneration) renderChanges(data);
+    } catch (error) {
+      showError(error);
+    } finally {
+      if (generation === storeGeneration) byId('changes-chart').classList.remove('loading');
+    }
+  };
+  renderRanges(selectedDays, pickRange);
+
+  renderStoreFilter();
+  loadStoreCards();
+}
+
+/** Loads every card that can be narrowed to one store, for the store picked now. */
+function loadStoreCards(): void {
+  const generation = ++storeGeneration;
+  const current = () => generation === storeGeneration;
+  for (const note of document.querySelectorAll<HTMLElement>('.scope-note')) note.hidden = selectedStore === null;
+
+  skeletonRows(byId('runs'), RUNS_PAGE_ROWS, 8);
+  api.runs(1, selectedStore).then(({ data }) => current() && renderRuns(data), showError);
+
+  byId('searches-chart').classList.add('loading');
+  skeletonBlocks(byId('top-searched'), 6, 'li', 'mover-skeleton');
+  api.searches(selectedStore).then(({ data }) => current() && renderSearches(data), showError);
+
+  byId('changes-chart').classList.add('loading');
+  skeletonBlocks(byId('movers'), 6, 'li', 'mover-skeleton');
+  api.changes(selectedDays, selectedStore).then(({ data }) => {
+    if (!current()) return;
+    renderChanges(data);
+    byId('changes-chart').classList.remove('loading');
+  }, showError);
+
+  skeletonBlocks(byId('kpis'), 5, 'div', 'kpi');
+  // The 7-day change counts come from the changes of the picked store; the rest from /api/stores.
+  Promise.all([api.stores(), api.changes(7, selectedStore)]).then(([stores, week]) => {
+    if (!current()) return;
+    storeSummaryRows = stores.data;
     renderKpis(stores.data, sumWeek(week.data.daily));
     renderStores(stores.data);
     byId('updated').textContent = `Datos ${formatAgo(stores.generatedAt)}`;
   }, showError);
+}
 
-  const pickRange = async (days: number) => {
-    renderRanges(days, pickRange);
-    byId('changes-chart').classList.add('loading');
-    try {
-      renderChanges((await api.changes(days)).data);
-    } catch (error) {
-      showError(error);
-    } finally {
-      byId('changes-chart').classList.remove('loading');
-    }
+function renderStoreFilter(): void {
+  const select = byId('store-filter') as HTMLSelectElement;
+  // Same order as the stores table.
+  const byKey = [...STORES].sort((a, b) => a.key.localeCompare(b.key));
+  const options: [string, string][] = [['', 'Todas las tiendas'], ...byKey.map((store): [string, string] => [store.key, store.name])];
+  select.replaceChildren(
+    ...options.map(([key, label]) => {
+      const option = el('option', undefined, label) as HTMLOptionElement;
+      option.value = key;
+      return option;
+    }),
+  );
+  select.value = selectedStore ?? '';
+  select.onchange = () => {
+    const key = select.value === '' ? null : select.value;
+    if (key === selectedStore) return;
+    selectedStore = key;
+    const url = new URL(window.location.href);
+    if (key === null) url.searchParams.delete(STORE_PARAM);
+    else url.searchParams.set(STORE_PARAM, key);
+    window.history.replaceState(null, '', url);
+    if (storeSummaryRows.length > 0) renderStores(storeSummaryRows);
+    loadStoreCards();
   };
-  renderRanges(30, pickRange);
-  api.changes(30).then(({ data }) => {
-    renderChanges(data);
-    byId('changes-chart').classList.remove('loading');
-  }, showError);
 }
 
 void start();

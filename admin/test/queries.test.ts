@@ -54,6 +54,14 @@ describe('dailyChanges', () => {
     expect(sum(await dailyChanges(sql, 7))).toEqual({ drops: 1, rises: 1 });
     expect(sum(await dailyChanges(sql, 30))).toEqual({ drops: 1, rises: 2 });
   });
+
+  it('counts only the picked store, still one row per day', async () => {
+    const sum = (rows: { drops: number; rises: number }[]) => rows.reduce((acc, row) => ({ drops: acc.drops + row.drops, rises: acc.rises + row.rises }), { drops: 0, rises: 0 });
+    const siman = await dailyChanges(sql, 30, 'siman_ni');
+    expect(siman).toHaveLength(30);
+    expect(sum(siman)).toEqual({ drops: 0, rises: 1 });
+    expect(sum(await dailyChanges(sql, 30, 'sinsa_ni'))).toEqual({ drops: 1, rises: 1 });
+  });
 });
 
 describe('biggestMovers', () => {
@@ -75,6 +83,12 @@ describe('biggestMovers', () => {
 
   it('builds store links from the base URL, slug and SKU', () => {
     expect(productUrl('https://www.sinsa.com.ni/', 'cemento-gris', '100397771')).toBe('https://www.sinsa.com.ni/cemento-gris/p?skuId=100397771');
+  });
+
+  it('keeps only the changes of the picked store', async () => {
+    const siman = await biggestMovers(sql, 30, 10, 'siman_ni');
+    expect(siman.map((mover) => mover.skuName)).toEqual(['Perfume 50 ml']);
+    expect(await biggestMovers(sql, 30, 10, 'walmart_ni')).toEqual([]);
   });
 
   it('respects the range and the limit', async () => {
@@ -100,6 +114,13 @@ describe('runs', () => {
 
   it('summarises the finished runs of the last 7 days', async () => {
     expect(await runsSummary(sql)).toEqual({ finished7d: 2, successful7d: 1, averageDurationSeconds7d: 450 });
+  });
+
+  it('lists, counts and summarises only the runs of the picked store', async () => {
+    expect((await recentRuns(sql, 10, 0, 'siman_ni')).map((run) => run.id)).toEqual([1]);
+    expect(await countRuns(sql, 'sinsa_ni')).toBe(3);
+    expect(await runsSummary(sql, 'sinsa_ni')).toEqual({ finished7d: 2, successful7d: 1, averageDurationSeconds7d: 450 });
+    expect(await runsSummary(sql, 'siman_ni')).toEqual({ finished7d: 0, successful7d: 0, averageDurationSeconds7d: null });
   });
 });
 

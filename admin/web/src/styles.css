@@ -192,3 +192,16 @@ a:hover { color: var(--brand-strong); }
 .delta { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .nowrap { white-space: nowrap; }
 .kpi-changes .arrow { margin-right: 3px; }
+
+/* Store filter */
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+/* The chevron is a data: image, which the page's img-src allows. */
+.store-picker { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-2); }
+.store-picker select {
+  appearance: none; min-height: 40px; min-width: 220px; padding: 0 40px 0 14px; border: 1px solid var(--border-strong); border-radius: 10px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23474747' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 16px;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer;
+}
+.store-picker select:hover { border-color: var(--text-2); }
+.store-picker select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+tr.selected td { background: var(--brand-soft); }
