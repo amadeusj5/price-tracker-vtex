@@ -62,14 +62,15 @@ export function formatAgo(iso: string, now: number = Date.now()): string {
   return hours === 1 ? 'hace 1 hora' : `hace ${hours} horas`;
 }
 
-/** "en 2 h 14 min", "en 5 min", "en menos de 1 min" until a moment after `now`. */
+/** Countdown to a moment after `now`, always with seconds: "en 2 h 14 min 05 s", "en 9 min 03 s", "en 42 s". */
 export function formatUntil(iso: string, now: number = Date.now()): string {
-  const minutes = Math.max(0, Math.ceil((Date.parse(iso) - now) / 60000));
-  if (minutes < 1) return 'en menos de 1 min';
-  if (minutes < 60) return `en ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest === 0 ? `en ${hours} h` : `en ${hours} h ${rest} min`;
+  const total = Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, '0');
+  if (hours > 0) return `en ${hours} h ${String(minutes).padStart(2, '0')} min ${seconds} s`;
+  if (minutes > 0) return `en ${minutes} min ${seconds} s`;
+  return `en ${total} s`;
 }
 
 /** A YYYY-MM-DD calendar day range, as "27 nov – 29 nov", or one day. */

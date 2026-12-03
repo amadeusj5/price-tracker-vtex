@@ -209,10 +209,19 @@ function renderGithub(data: GithubRunsPage): void {
   });
 }
 
+let countdown: number | undefined;
+
 function renderSchedule(schedule: CollectSchedule): void {
   const nextAt = Date.parse(schedule.next.at);
   const slotMs = (schedule.next.kind === 'regular' ? 6 : 2) * 3600_000;
   const paint = () => {
+    if (Date.now() >= nextAt) {
+      // The run has started: ask for the next one once GitHub has had time to pick it up.
+      window.clearInterval(countdown);
+      byId('next-in').textContent = 'en curso';
+      window.setTimeout(() => api.schedule().then(({ data }) => renderSchedule(data), showError), 60_000);
+      return;
+    }
     byId('next-in').textContent = formatUntil(schedule.next.at);
     // How much of the wait since the previous slot of the same kind has gone by.
     const elapsed = Math.min(1, Math.max(0, 1 - (nextAt - Date.now()) / slotMs));
@@ -220,8 +229,9 @@ function renderSchedule(schedule: CollectSchedule): void {
     byId('next-progress-label').textContent = `${Math.round(elapsed * 100)} % del intervalo`;
   };
   byId('next-progress').hidden = false;
+  window.clearInterval(countdown);
+  countdown = window.setInterval(paint, 1000);
   paint();
-  window.setInterval(paint, 30_000);
 
   const kind = schedule.next.kind === 'regular' ? 'slot regular (cada 6 h)' : 'slot de evento (cada 2 h)';
   byId('next-at').textContent = `${formatDateTime(schedule.next.at)} hora de Nicaragua · ${kind}`;
@@ -231,15 +241,17 @@ function renderSchedule(schedule: CollectSchedule): void {
   const facts: [string, string][] = [
     ['Horarios', slotTimes.join(' · ')],
     ['Tiendas', schedule.next.stores.length === STORES.length ? `las ${STORES.length} tiendas` : schedule.next.stores.map(storeName).join(', ') || '—'],
-    ['Evento activo', schedule.activeEvent ? `${schedule.activeEvent.name} (${formatDayRange(schedule.activeEvent.start, schedule.activeEvent.end)})` : 'ninguno'],
+    ['Evento activo', schedule.activeEvent ? `${schedule.activeEvent.name} (${formatDayRange(schedule.activeEvent.start, schedule.activeEvent.end)})` : 'Ninguno'],
     [
       'Siguiente evento',
       schedule.upcomingEvent
         ? `${schedule.upcomingEvent.name}: cada 2 h desde ${formatDay(schedule.upcomingEvent.windowStart)}`
-        : 'ninguno en config/events.yaml',
+        : 'Ninguno',
     ],
   ];
-  byId('next-facts').replaceChildren(...facts.flatMap(([term, value]) => [el('dt', undefined, term), el('dd', undefined, value)]));
+  byId('next-facts').replaceChildren(
+    ...facts.flatMap(([term, value]) => [el('dt', undefined, term), el('dd', term === 'Horarios' ? 'nowrap' : undefined, value)]),
+  );
 }
 
 function renderChanges({ daily, movers }: ChangesData): void {
@@ -269,6 +281,7 @@ function renderChanges({ daily, movers }: ChangesData): void {
   );
 
   const list = byId('movers');
+  byId('h-movers').textContent = `Mayores variaciones (${formatInteger(movers.length)})`;
   if (movers.length === 0) {
     list.replaceChildren(el('li', 'empty', 'Sin cambios de precio en este rango.'));
     return;
