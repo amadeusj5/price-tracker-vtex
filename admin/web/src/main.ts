@@ -252,6 +252,24 @@ let countdown: number | undefined;
 function renderSchedule(schedule: CollectSchedule): void {
   const nextAt = Date.parse(schedule.next.at);
   const slotMs = (schedule.next.kind === 'regular' ? 6 : 2) * 3600_000;
+
+  const kind = schedule.next.kind === 'regular' ? 'cada 6 h' : 'cada 2 h por evento';
+  byId('next-at').textContent = `${formatDateTime(schedule.next.at)} · hora de Nicaragua`;
+
+  // The day's slots in Managua time; the next run is one of them.
+  const timeOnly = new Intl.DateTimeFormat('es-NI', { timeZone: 'America/Managua', hour: '2-digit', minute: '2-digit', hour12: false });
+  const slotTimes = Array.from({ length: (24 * 3600_000) / slotMs }, (_, i) => timeOnly.format(new Date(nextAt + i * slotMs))).sort();
+  const nextIndex = slotTimes.indexOf(timeOnly.format(new Date(nextAt)));
+
+  // One segment per slot of the day: full once its time has passed, empty until then.
+  const segments = slotTimes.map((time, index) => {
+    const segment = el('div', index < nextIndex ? 'next-slot past' : 'next-slot');
+    segment.title = index === nextIndex ? `${time} (próxima)` : time;
+    return segment;
+  });
+  byId('next-slots').replaceChildren(...segments);
+  byId('next-progress-label').textContent = `${nextIndex} de ${slotTimes.length} ejecuciones del día · ${kind}`;
+
   const paint = () => {
     if (Date.now() >= nextAt) {
       // The run has started: ask for the next one once GitHub has had time to pick it up.
@@ -261,21 +279,12 @@ function renderSchedule(schedule: CollectSchedule): void {
       return;
     }
     byId('next-in').textContent = formatUntil(schedule.next.at);
-    // How much of the wait since the previous slot of the same kind has gone by.
-    const elapsed = Math.min(1, Math.max(0, 1 - (nextAt - Date.now()) / slotMs));
-    byId('next-fill').style.width = `${Math.round(elapsed * 100)}%`;
-    byId('next-progress-label').textContent = `${Math.round(elapsed * 100)} % del intervalo`;
   };
   byId('next-progress').hidden = false;
   window.clearInterval(countdown);
   countdown = window.setInterval(paint, 1000);
   paint();
 
-  const kind = schedule.next.kind === 'regular' ? 'slot regular (cada 6 h)' : 'slot de evento (cada 2 h)';
-  byId('next-at').textContent = `${formatDateTime(schedule.next.at)} hora de Nicaragua · ${kind}`;
-
-  const timeOnly = new Intl.DateTimeFormat('es-NI', { timeZone: 'America/Managua', hour: '2-digit', minute: '2-digit', hour12: false });
-  const slotTimes = Array.from({ length: 24 * 3600_000 / slotMs }, (_, i) => timeOnly.format(new Date(nextAt + i * slotMs))).sort();
   const facts: [string, string][] = [
     ['Horarios', slotTimes.join(' · ')],
     ['Tiendas', schedule.next.stores.length === STORES.length ? `las ${STORES.length} tiendas` : schedule.next.stores.map(storeName).join(', ') || '—'],
