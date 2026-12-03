@@ -337,7 +337,7 @@ function renderChanges({ daily, movers }: ChangesData): void {
   );
 
   const list = byId('movers');
-  byId('h-movers').textContent = `Mayores variaciones (${formatInteger(movers.length)})`;
+  setCardTitle('h-movers', `Mayores variaciones (${formatInteger(movers.length)})`);
   if (movers.length === 0) {
     list.replaceChildren(el('li', 'empty', 'Sin cambios de precio en este rango.'));
     return;
@@ -622,10 +622,27 @@ async function start(): Promise<void> {
   loadStoreCards();
 }
 
+// Titles of the cards the store filter narrows.
+const FILTERED_TITLES: Record<string, string> = {
+  'h-runs': 'Últimos collects',
+  'h-changes': 'Cambios de precio por día',
+  'h-movers': 'Mayores variaciones',
+  'h-searches': 'Búsquedas por día · 30 días',
+  'h-top': 'Más buscados · 30 días',
+};
+
+/** A filtered card's title, followed by the store it shows when one is picked. */
+function setCardTitle(id: string, title: string): void {
+  const heading = byId(id);
+  if (selectedStore === null) heading.replaceChildren(title);
+  else heading.replaceChildren(title, el('span', 'title-sep', ' · '), el('span', 'title-store', storeName(selectedStore)));
+}
+
 /** Loads every card that can be narrowed to one store, for the store picked now. */
 function loadStoreCards(): void {
   const generation = ++storeGeneration;
   const current = () => generation === storeGeneration;
+  for (const [id, title] of Object.entries(FILTERED_TITLES)) setCardTitle(id, title);
   for (const note of document.querySelectorAll<HTMLElement>('.scope-note')) note.hidden = selectedStore === null;
 
   skeletonRows(byId('runs'), RUNS_PAGE_ROWS, 8);

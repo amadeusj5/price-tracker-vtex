@@ -206,3 +206,8 @@ a:hover { color: var(--brand-strong); }
 .store-picker select:hover { border-color: var(--text-2); }
 .store-picker select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 tr.selected td { background: var(--brand-soft); }
+.title-sep, .title-store { color: var(--text-2); font-weight: 400; font-size: 14px; }
+.title-store { white-space: nowrap; }
+/* Narrow side cards: the store goes on its own line under the title. */
+.side .title-sep { display: none; }
+.side .title-store { display: block; font-size: 13px; margin-top: 2px; }
