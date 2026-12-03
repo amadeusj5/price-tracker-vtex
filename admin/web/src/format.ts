@@ -31,6 +31,13 @@ export function formatDay(day: string): string {
   return shortDay.format(new Date(`${day}T00:00:00Z`));
 }
 
+const weekdayDay = new Intl.DateTimeFormat('es-NI', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+
+/** A calendar day with its weekday: "2026-12-03" → "jueves, 3 de diciembre". */
+export function formatWeekday(day: string): string {
+  return weekdayDay.format(new Date(`${day}T00:00:00Z`));
+}
+
 /** Signed percentage of a fraction: −0.35 → "−35 %", 0.221 → "+22 %". */
 export function formatChange(fraction: number): string {
   const percent = Math.round(fraction * 100);

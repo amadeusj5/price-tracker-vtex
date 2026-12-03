@@ -29,8 +29,8 @@ Un cambio de precio es un `price_event` cuyo `price` difiere del evento anterior
 | Ruta | Respuesta |
 |---|---|
 | `GET /api/me` | `{ "email": "…" }` de quien inició sesión |
-| `GET /api/stores` | Por tienda activa: productos y SKUs activos, productos nuevos en 7 días, bajadas y subidas en 7 días, SKUs sin revisar, último run |
-| `GET /api/changes?days=7\|30\|90` | Bajadas y subidas por día y las 6 mayores variaciones (por cambio relativo) del rango, cada una con el enlace a la página del SKU en su tienda (`/<slug>/p?skuId=`) |
+| `GET /api/stores` | Por tienda activa: productos y SKUs activos, productos nuevos en 7 días, alzas y bajas en 7 días, SKUs sin revisar, último run |
+| `GET /api/changes?days=7\|30\|90` | Alzas y bajas por día y las 6 mayores variaciones (por cambio relativo) del rango, cada una con el enlace a la página del SKU en su tienda (`/<slug>/p?skuId=`) |
 | `GET /api/runs?page=N` | Collects de 10 en 10, el más nuevo primero, con el total y, de los terminados en 7 días, cuántos, cuántos con éxito y la duración media |
 | `GET /api/schedule` | Próxima ejecución que recolecta algo (hora, slot regular o de evento, tiendas), evento activo y siguiente evento |
 | `GET /api/searches` | Búsquedas de 30 días desde Analytics Engine (`price_tracker_searches`): por día y origen, por resultado y los 6 productos más buscados, con su nombre si está en el catálogo |

@@ -1,7 +1,8 @@
 import './styles.css';
 import { api, ApiFailure, type AnalyticsAnswer, type SearchStats, type VisitStats, type ChangesData, type CollectSchedule, type GithubRun, type GithubRunsPage, type RunRow, type RunsPage, type StoreSummary } from './api';
 import { STORES } from '../../src/stores.generated';
-import { formatAgo, formatChange, formatDateTime, formatDay, formatDayRange, formatDuration, formatInteger, formatMoney, formatSeconds, formatUntil } from './format';
+import { formatAgo, formatChange, formatDateTime, formatDay, formatDayRange, formatDuration, formatInteger, formatMoney, formatSeconds, formatUntil, formatWeekday } from './format';
+import { attachTooltip } from './tooltip';
 
 type RunStatus = RunRow['status'];
 
@@ -26,6 +27,20 @@ function el(tag: string, className?: string, ...children: (Node | string)[]): HT
   if (className) node.className = className;
   node.append(...children);
   return node;
+}
+
+const ARROW_PATHS = { drop: 'M6 2v8M2.5 6.5 6 10l3.5-3.5', rise: 'M6 10V2M2.5 5.5 6 2l3.5 3.5' } as const;
+
+/** ▼ for a price drop, ▲ for a rise: the direction never depends on colour alone. */
+function arrow(direction: 'drop' | 'rise'): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', `arrow arrow-${direction}`);
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', ARROW_PATHS[direction]);
+  svg.append(path);
+  return svg;
 }
 
 function byId(id: string): HTMLElement {
@@ -116,14 +131,21 @@ function cell(content: Node | string, className?: string): HTMLElement {
 
 function renderKpis(stores: StoreSummary[], changesWeek: { drops: number; rises: number }): void {
   const sum = (pick: (store: StoreSummary) => number) => stores.reduce((total, store) => total + pick(store), 0);
-  const kpis: [string, string, string][] = [
+  const kpis: [string, string, Node | string][] = [
     ['Productos activos', formatInteger(sum((s) => s.productsActive)), `${stores.length} tiendas`],
     ['SKUs activos', formatInteger(sum((s) => s.skusActive)), 'variantes con precio'],
     ['Productos nuevos', formatInteger(sum((s) => s.productsNew7d)), 'en 7 días'],
     [
-      'Cambios de precio',
+      'Cambios de precio · 7 días',
       formatInteger(changesWeek.drops + changesWeek.rises),
-      `${formatInteger(changesWeek.drops)} bajadas · ${formatInteger(changesWeek.rises)} subidas en 7 días`,
+      el(
+        'span',
+        'kpi-changes',
+        // Each half stays whole: on a narrow card the line breaks only after the dot.
+        el('span', 'nowrap', arrow('drop'), `${formatInteger(changesWeek.drops)} bajas`),
+        ' · ',
+        el('span', 'nowrap', arrow('rise'), `${formatInteger(changesWeek.rises)} alzas`),
+      ),
     ],
     ['Sin revisar >24 h', formatInteger(sum((s) => s.skusStale)), 'SKUs activos'],
   ];
@@ -142,8 +164,8 @@ function renderStores(stores: StoreSummary[]): void {
         cell(formatInteger(store.productsActive), 'right'),
         cell(formatInteger(store.skusActive), 'right'),
         cell(formatInteger(store.productsNew7d), 'right'),
-        cell(formatInteger(store.priceDrops7d), 'right drop'),
-        cell(formatInteger(store.priceRises7d), 'right rise'),
+        cell(el('span', 'delta drop', arrow('drop'), formatInteger(store.priceDrops7d)), 'right'),
+        cell(el('span', 'delta rise', arrow('rise'), formatInteger(store.priceRises7d)), 'right'),
         cell(formatInteger(store.skusStale), store.skusStale > 0 ? 'right stale' : 'right'),
         cell(store.lastRun ? el('span', undefined, statusChip(store.lastRun.status), ' ', formatDateTime(store.lastRun.startedAt)) : '—'),
       ),
@@ -264,15 +286,24 @@ function renderChanges({ daily, movers }: ChangesData): void {
       // CSSOM writes are allowed under the page's style-src 'self'; style="" attributes are not.
       rise.style.height = `${(day.rises / highest) * 100}%`;
       drop.style.height = `${(day.drops / highest) * 100}%`;
-      const bar = el('div', 'bar', rise, drop);
-      bar.title = `${formatDay(day.day)}: ${formatInteger(day.drops)} bajadas, ${formatInteger(day.rises)} subidas`;
-      return bar;
+      return el('div', 'bar', rise, drop);
     }),
+  );
+  attachTooltip(
+    chart,
+    daily.map((day) => ({
+      title: formatWeekday(day.day),
+      rows: [
+        { label: 'Bajas', value: formatInteger(day.drops), icon: arrow('drop') },
+        { label: 'Alzas', value: formatInteger(day.rises), icon: arrow('rise') },
+      ],
+      total: { label: 'Cambios', value: formatInteger(day.drops + day.rises) },
+    })),
   );
   const total = daily.reduce((sum, day) => ({ drops: sum.drops + day.drops, rises: sum.rises + day.rises }), { drops: 0, rises: 0 });
   chart.setAttribute(
     'aria-label',
-    `Bajadas y subidas de precio por día en los últimos ${daily.length} días: ${formatInteger(total.drops)} bajadas y ${formatInteger(total.rises)} subidas.`,
+    `Alzas y bajas de precio por día en los últimos ${daily.length} días: ${formatInteger(total.rises)} alzas y ${formatInteger(total.drops)} bajas.`,
   );
 
   const middle = daily[Math.floor(daily.length / 2)];
@@ -297,6 +328,7 @@ function renderChanges({ daily, movers }: ChangesData): void {
         el(
           'span',
           `mover-pct ${direction}${Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? ' suspicious' : ''}`,
+          arrow(direction),
           formatChange(mover.change),
           ...(Math.abs(mover.change) >= SUSPICIOUS_CHANGE ? [el('span', 'visually-hidden', ', posible error de precio')] : []),
         ),
@@ -388,9 +420,22 @@ function renderSearches(answer: AnalyticsAnswer<SearchStats>): void {
         segment.style.height = `${((counts[source] ?? 0) / highest) * 100}%`;
         return segment;
       });
-      const bar = el('div', 'bar', ...segments);
-      bar.title = `${formatDay(day)}: ${formatInteger(counts.landing ?? 0)} landing, ${formatInteger(counts.extension ?? 0)} extensión, ${formatInteger(counts.other ?? 0)} otro`;
-      return bar;
+      return el('div', 'bar', ...segments);
+    }),
+  );
+  attachTooltip(
+    chart,
+    days.map((day) => {
+      const counts = perDay.get(day) ?? {};
+      return {
+        title: formatWeekday(day),
+        rows: [
+          { label: 'Landing', value: formatInteger(counts.landing ?? 0), swatch: 'bar-landing' },
+          { label: 'Extensión', value: formatInteger(counts.extension ?? 0), swatch: 'bar-extension' },
+          { label: 'Otro', value: formatInteger(counts.other ?? 0), swatch: 'bar-other' },
+        ],
+        total: { label: 'Búsquedas', value: formatInteger(totalOf(counts)) },
+      };
     }),
   );
   const total = Object.values(stats.outcomes).reduce((sum, value) => sum + value, 0);
@@ -462,10 +507,18 @@ function renderVisits(answer: AnalyticsAnswer<VisitStats>): void {
       const value = perDay.get(day)?.pageViews ?? 0;
       const fill = el('div', 'bar-visits');
       fill.style.height = `${(value / highest) * 100}%`;
-      const bar = el('div', 'bar', fill);
-      bar.title = `${formatDay(day)}: ${formatInteger(value)} páginas vistas`;
-      return bar;
+      return el('div', 'bar', fill);
     }),
+  );
+  attachTooltip(
+    chart,
+    days.map((day) => ({
+      title: formatWeekday(day),
+      rows: [
+        { label: 'Páginas vistas', value: formatInteger(perDay.get(day)?.pageViews ?? 0), swatch: 'bar-visits' },
+        { label: 'Visitas', value: formatInteger(perDay.get(day)?.visits ?? 0) },
+      ],
+    })),
   );
   chart.setAttribute('aria-label', `Páginas vistas por día en los últimos ${stats.days} días: ${formatInteger(pageViews)} en total.`);
   renderAxis(byId('visits-axis'), days);
